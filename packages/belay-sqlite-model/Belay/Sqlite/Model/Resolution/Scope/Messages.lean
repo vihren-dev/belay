@@ -84,6 +84,8 @@ names. The name can be absent from the statement's text, for example the parent 
 foreign key; a tool then shows the error at the statement. For example
 {assert}`(PrepareError.noSuchTable (name! "u")).name? = some (name! "u")`. -/
 def PrepareError.name? : PrepareError → Option Identifier
+  | .unknownDatabase name | .foreignSchema _ _ name => some name
+  | .temporaryQualified | .temporaryTriggerQualified => none
   | .viewVariables | .viewNotIndexed | .viewAddColumn | .renameNoSuchColumn _ => none
   | .tableExists name | .viewExists name | .indexNameUsed name | .tableNameUsed name | .indexExists name
   | .noSuchTable name | .noSuchView name | .useDropTable name | .useDropView name
@@ -183,6 +185,12 @@ def quotedName (name : Identifier) : String :=
 
 /-- SQLite's message for a prepare error, for example {lit}`no such table: t`. -/
 def PrepareError.message : PrepareError → String
+  | .unknownDatabase name => s!"unknown database {name}"
+  | .temporaryQualified => "temporary table name must be unqualified"
+  | .temporaryTriggerQualified => "temporary trigger may not have qualified name"
+  | .foreignSchema isView object schema =>
+    let kind := if isView then "view" else "trigger"
+    s!"{kind} {object} cannot reference objects in database {schema}"
   | .viewVariables => "parameters are not allowed in views"
   | .tableExists name => s!"table {name} already exists"
   | .viewExists name => s!"view {name} already exists"

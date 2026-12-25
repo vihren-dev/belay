@@ -133,7 +133,7 @@ error at its position in the text. The term holds the database as a literal and 
 
 /-- Elaborate {lit}`db! "SQL"`: translate the text, give an error at each parameter
 ({name}`parameterDiagnostic`), or else run the text on the empty database and log each error
-of {name}`runDiagnostics` at its range of the text ({name}`textRange`). After an error, the term
+of {name}`databaseDiagnostics` at its range of the text ({name}`textRange`). After an error, the term
 is a {lit}`sorry` that Lean shows no second error for. Otherwise the term is
 {name}`databaseTerm` of the database, and its error is an error at the literal. A successful value retains its source text as
 replay metadata, which replay consumers validate against the actual database. It also records, for the
@@ -149,18 +149,18 @@ def elabDbBang : TermElab := fun term _ => do
   let items ← literalStatements literal
   let statements := items.toList.map (·.statement)
   let parameters := items.toList.flatMap (·.parameters)
-  let (diagnostics, connection) := if parameters.isEmpty then runDiagnostics text.toUTF8 statements
-    else (parameters.map parameterDiagnostic, Database.empty.raw.connection)
+  let (diagnostics, raw) := if parameters.isEmpty then databaseDiagnostics text.toUTF8 statements
+    else (parameters.map parameterDiagnostic, Database.empty.raw)
   for diagnostic in diagnostics do
     logErrorAt (textRange literal text diagnostic.start diagnostic.stop) diagnostic.message
   let (contexts, outputs) := executedContexts 0 Database.empty.raw.connection statements
   if !diagnostics.isEmpty then
     if parameters.isEmpty then emitSqlEditorInfo (.literal literal text) statements {} contexts
     return ← mkLabeledSorry (mkConst ``Database) (synthetic := true) (unique := false)
-  match databaseTerm connection.state.database with
+  match databaseTerm raw with
   | .error message => throwErrorAt literal message
   | .ok database =>
-    registerTableOrigins (.literal literal text) statements connection.state.database.catalog database
+    registerTableOrigins (.literal literal text) statements contexts raw.catalog database
     emitSqlEditorInfo (.literal literal text) statements {} contexts
     logOrderWarnings literal text (orderRunWarnings statements outputs)
     return withSource databaseSourceKey literal text (← getFileName) database

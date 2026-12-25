@@ -30,7 +30,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- Every successful {name}`resolveStatement` gives a {name}`ResolverCertificate`. Its state
+/-- Every successful {name}`resolveStatementRun` gives a {name}`ResolverCertificate` for the chosen
+local catalog, for any read environment. Its state
 equation needs no validity or mode premise; its schema link accepts any valid
 current-catalog limits; its next-state validity requires execution mode and
 valid current and saved input catalogs at the context profile limits.
@@ -38,9 +39,10 @@ For example, the state equation also applies in resolution-only mode. Use the
 certificate fields separately when only one guarantee is needed. Proof sketch:
 transaction cases copy the appropriate catalogs; ordinary and wrapped writes
 use their leaf resolver facts through the two certificate transport laws. -/
-theorem resolveStatement_certificate (context : ResolveContext) (state next : ResolveState)
+theorem resolveStatementRun_certificate (context : ResolveContext) (state next : ResolveState)
     (statement : Syntax.Statement) (resolved : Resolved.Statement)
-    (ok : resolveStatement context state statement = .ok (resolved, next)) :
+    (env : ReadEnvironment)
+    (ok : (resolveStatementRun context state statement env).drop = .ok (resolved, next)) :
     ResolverCertificate context state resolved next := by
   cases statement
   all_goals simp only [statement_arms] at ok
@@ -185,6 +187,15 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
     exact ⟨same.trans unchanged.symm, control, fun _ _ => resolveSelect_schemaLink _ _ _ _ _ _ found,
       fun _ valid => same ▸ valid⟩
 
+/-- Single-image resolution inherits the local catalog guarantees.
+Proof sketch: {name}`resolveStatement_local` supplies the successful run
+in the default read environment. -/
+theorem resolveStatement_certificate (context : ResolveContext) (state next : ResolveState)
+    (statement : Syntax.Statement) (resolved : Resolved.Statement)
+    (ok : resolveStatement context state statement = .ok (resolved, next)) :
+    ResolverCertificate context state resolved next :=
+  resolveStatementRun_certificate context state next statement resolved {} (resolveStatement_local ok)
+
 /-! {name}`resolveStatement_certificate` proves state equality, schema linkage and
 execution-mode validity in one syntax dispatch. Script, frame and admission
 proofs use its fields with their separate premises; catalog and write attachments
@@ -195,26 +206,32 @@ execution mode, the catalog that {lit}`Resolved.Statement.applyCatalog` gives fo
 valid, and the index of a resolved CREATE INDEX is supported for the width of its table. These are the
 facts that the statement theorems of "catalog supported" and of "keys unique" ask for CREATE INDEX. -/
 
-/-- For every context in execution mode, state, statement and resolution: if the state is valid under the
-limits of the profile of the context ({name}`ResolveState.Valid`), the catalog that
-{name}`Resolved.Statement.applyCatalog` gives for the resolved statement on the catalog of the state is
-valid under the limits. Proof sketch: for transaction control and a setting the catalog does not change;
-for every other statement the next state has this catalog ({name}`resolveStatement_certificate`,
-{name}`ResolveState.after_of_isControl`) and is valid ({name}`resolveStatement_certificate`). -/
-theorem resolveStatement_applyCatalog_valid (context : ResolveContext) (state next : ResolveState)
-    (statement : Syntax.Statement) (resolved : Resolved.Statement) (execution : context.mode = .execution)
-    (valid : state.Valid context.profile.limits)
-    (ok : resolveStatement context state statement = .ok (resolved, next)) :
+/-- The catalog effect of a certified statement preserves validity in execution mode.
+Proof sketch: control statements leave the catalog intact. For every other
+statement, the certificate identifies the result with the next valid catalog. -/
+theorem ResolverCertificate.applyCatalog_valid {context : ResolveContext}
+    {state next : ResolveState} {resolved : Resolved.Statement}
+    (certificate : ResolverCertificate context state resolved next) (execution : context.mode = .execution)
+    (valid : state.Valid context.profile.limits) :
     (resolved.applyCatalog state.catalog).Valid context.profile.limits := by
   cases control : resolved.isControl
-  · have certificate := resolveStatement_certificate context state next statement resolved ok
-    have after := certificate.after
+  · have after := certificate.after
     rw [state.after_of_isControl control] at after
     have valid' := certificate.valid execution valid
     rw [after] at valid'
     exact ((ResolveState.valid_iff _ _).mp valid').1
   · rw [Resolved.Statement.applyCatalog_of_control control]
     exact ((ResolveState.valid_iff _ _).mp valid).1
+
+/-- Single-image resolution preserves catalog validity in execution mode.
+Proof sketch: apply {name}`ResolverCertificate.applyCatalog_valid` to the certificate
+of the resolved statement. -/
+theorem resolveStatement_applyCatalog_valid (context : ResolveContext) (state next : ResolveState)
+    (statement : Syntax.Statement) (resolved : Resolved.Statement) (execution : context.mode = .execution)
+    (valid : state.Valid context.profile.limits)
+    (ok : resolveStatement context state statement = .ok (resolved, next)) :
+    (resolved.applyCatalog state.catalog).Valid context.profile.limits :=
+  (resolveStatement_certificate context state next statement resolved ok).applyCatalog_valid execution valid
 
 /-- The catalog and row-store guards used by execution for a resolved statement.
 * CREATE TABLE, VIEW and TRIGGER append at the end of aligned catalog and row lists.

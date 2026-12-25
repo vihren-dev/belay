@@ -32,6 +32,8 @@ three atoms from these laws. -/
 
 namespace Belay.Sqlite.Model
 
+variable {sourceImage : Database}
+
 /-- Every read default of an ordinary column passing NOT NULL and CHECK qualifies as a
 constant cell. Proof sketch: affinity preserves the read default and the strict test uses
 that same value. -/
@@ -188,7 +190,7 @@ passed {lit}`LiteralData.checkedRow` and has the catalog entry of the table, so 
 the rows reach has the atom, also the table before a failed row, which a FAIL failure keeps. It
 follows {lit}`KeysUniqueUpsert`. -/
 
-/-- For every atom, clock value, counters, parameter list, INSERT with {lit}`ON CONFLICT` clauses or a
+/-- For every read image, atom, clock value, counters, parameter list, INSERT with {lit}`ON CONFLICT` clauses or a
 conflict algorithm without foreign key rules and trigger programs
 ({lean}`(none : Option Resolved.WriteRules)`), and database: if the atom is a
 {name}`RowLocalAtom` and every table of the database has it, every table of the database of the
@@ -203,15 +205,15 @@ theorem runStatement_upsert_rowLocal {atom : Table → Prop} (rowLocal : RowLoca
     (algorithm : Option ConflictAlgorithm) (subqueries : List Resolved.Query) {database : Database}
     (every : database.EachTable atom) :
     (effectDatabase (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).effect).EachTable atom := by
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).effect).EachTable atom := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys]
   split
   · exact every
   · rename_i table found
     have summary := LiteralData.upsertSummary_rowLocal rowLocal
-      (Resolved.statementContext clock counters parameters database subqueries)
+      (Resolved.statementContext clock counters parameters sourceImage subqueries)
       (database.keys target table) (database.catalog.writePolicy target table.shape algorithm) clauses
-      (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns rows)
+      (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns rows)
       ((Database.EveryTable_iff _ _).mp every target table found)
     dsimp only
     split
@@ -234,7 +236,7 @@ row engine (no foreign keys checked and no trigger programs), and for the statem
 row: a query, a setting, a prepare error, BEGIN, COMMIT and ROLLBACK. {lit}`ValidAtomsStatement`
 states them for each atom. -/
 
-/-- For every atom, clock value, counters, parameter list, database and statement that writes no row (a
+/-- For every read image, atom, clock value, counters, parameter list, database and statement that writes no row (a
 query, a setting, a prepare error, BEGIN, COMMIT or ROLLBACK): if every table of the database has
 the atom, the effect of {name}`runStatement` satisfies "every table has the atom"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
@@ -244,7 +246,7 @@ theorem runStatement_writesNone_rowLocal {atom : Table → Prop} (clock : Int) (
     {database : Database} (every : database.EachTable atom) (statement : Resolved.Statement)
     (writesNone : (∃ query subqueries, statement = .query query subqueries) ∨ (∃ setting on, statement = .setting setting on) ∨
       (∃ error, statement = .prepareError error) ∨ statement = .begin ∨ statement = .commit ∨ statement = .rollback) :
-    (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom :=
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies fun after => after.EachTable atom :=
   Effect.satisfies_of_database every (runStatement_keeps_database clock counters parameters database statement writesNone)
 
 /-! Effects of CREATE statements on properties that depend only on each table. -/
@@ -329,7 +331,7 @@ theorem runStatement_createIndex_rowLocal {atom : Table → Prop} (rowLocal : Ro
       · exact Effect.satisfies_of_effectDatabase (every.appendEmpty rowLocal.toTableAtom fits.2 _)
   · exact Effect.satisfies_of_database every rfl
 
-/-- For every atom, clock value, counters, parameter list, plain INSERT (no foreign key rules and no trigger
+/-- For every read image, atom, clock value, counters, parameter list, plain INSERT (no foreign key rules and no trigger
 programs: {lean}`(none : Option Resolved.WriteRules)`) and database: if the atom is a
 {name}`RowLocalAtom` and every table of the database has it, the effect of {name}`runStatement`
 satisfies "every table has the atom" ({name}`Effect.Satisfies`): the database of a success and that
@@ -340,12 +342,12 @@ theorem runStatement_insert_rowLocal {atom : Table → Prop} (rowLocal : RowLoca
     (counters : Counters) (parameters : List Value) (target : Nat) (rows : List (List Resolved.Cell))
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (every : database.EachTable atom) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies
       fun after => after.EachTable atom :=
   runStatement_insert_atom clock counters parameters target rows returning subqueries every
     fun _ _ passed => rowLocal.constraints _ _ (Bool.and_eq_true_iff.mp passed).1
 
-/-- For every atom, clock value, counters, parameter list, plain UPDATE (no foreign key rules and no trigger
+/-- For every read image, atom, clock value, counters, parameter list, plain UPDATE (no foreign key rules and no trigger
 programs) and database: if the atom is a {name}`RowLocalAtom` and every table of the database has
 it, the effect of {name}`runStatement` satisfies "every table has the atom"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
@@ -357,12 +359,12 @@ theorem runStatement_update_rowLocal {atom : Table → Prop} (rowLocal : RowLoca
     (counters : Counters) (parameters : List Value) (target : Nat) (assignments : List (Nat × Resolved.Expr))
     (filter : Option Resolved.Expr) (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query)
     {database : Database} (every : database.EachTable atom) :
-    (runStatement clock counters parameters (.update target assignments filter returning subqueries none) database).effect.Satisfies
+    (runStatement clock counters parameters (.update target assignments filter returning subqueries none) database none sourceImage).effect.Satisfies
       fun after => after.EachTable atom :=
   runStatement_update_atom clock counters parameters target assignments filter returning subqueries every
     fun _ _ _ passed => rowLocal.constraints _ _ (Bool.and_eq_true_iff.mp passed).1
 
-/-- For every atom, clock value, counters, parameter list, plain DELETE (no foreign key rules and no trigger
+/-- For every read image, atom, clock value, counters, parameter list, plain DELETE (no foreign key rules and no trigger
 programs) and database: if the atom is a {name}`RowLocalAtom` and every table of the database has
 it, the effect of {name}`runStatement` satisfies "every table has the atom"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
@@ -374,7 +376,7 @@ theorem runStatement_delete_rowLocal {atom : Table → Prop} (rowLocal : RowLoca
     (counters : Counters) (parameters : List Value) (target : Nat) (filter : Option Resolved.Expr)
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (every : database.EachTable atom) :
-    (runStatement clock counters parameters (.delete target filter returning subqueries none) database).effect.Satisfies
+    (runStatement clock counters parameters (.delete target filter returning subqueries none) database none sourceImage).effect.Satisfies
       fun after => after.EachTable atom :=
   runStatement_delete_tableAtom rowLocal.toTableAtom clock counters parameters target filter returning subqueries every
 

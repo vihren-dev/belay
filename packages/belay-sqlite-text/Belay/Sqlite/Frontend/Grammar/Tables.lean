@@ -4,8 +4,7 @@ set_option doc.verso true
 
 /-! CREATE TABLE and ALTER TABLE ADD COLUMN. The port of the table part of
 {lit}`belay/sqlite/syntax_definitions.py`: each production maps to one constructor without
-reading the schema; IF NOT EXISTS is a flag, and TEMP and a schema name are refused with
-their range. -/
+reading the schema. Keep the TEMP keyword and schema name separate for resolution. -/
 
 namespace Belay.Sqlite.Translation
 
@@ -89,8 +88,8 @@ def createTable (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syn
   let parts := tree.children command
   let header ← require tree parts[0]! ["createkw", "temp", "TABLE", "ifnotexists", "nm", "dbnm"]
   let body ← require tree parts[1]! ["LP", "columnlist", "conslist_opt", "RP", "table_option_set"]
-  absent header[1]! "TEMP"
-  absent header[5]! "A schema name"
+  let temporary := temporaryKeyword tree header[1]!
+  let (tableName, schema) ← nameWithSchema tree header[4]! header[5]!
   let mut columns : Array (Located Syntax.ColumnDefinition) := #[]
   let mut current : Option String := none
   for item in ← leftList tree body[1]! [(2, ["columnname", "carglist"]), (4, ["columnlist", "COMMA", "columnname", "carglist"])] do
@@ -99,21 +98,20 @@ def createTable (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syn
     current := named
   let constraints ← if body[2]!.children.isEmpty then pure #[] else
     tableConstraints tree (← require tree body[2]! ["COMMA", "conslist"])[1]! current
-  let tableName ← identifierName tree header[4]!
   let columnList := sequence columns body[1]!.start body[1]!.stop
   let constraintList := sequence constraints body[2]!.start body[2]!.stop
   let options ← tableOptions tree body[4]!
   return composite (.createTable tableName.value columnList.value constraintList.value options.value
-      (!header[3]!.children.isEmpty)) command.start
-    command.stop #[tableName.span, columnList.span, constraintList.span, options.span, spanOf header[3]!]
+      (!header[3]!.children.isEmpty) schema.value temporary.value) command.start
+    command.stop #[tableName.span, columnList.span, constraintList.span, options.span, spanOf header[3]!, schema.span, temporary.span]
 
-/-- {lit}`ALTER TABLE ADD [COLUMN]` for an unqualified table name. -/
+/-- {lit}`ALTER TABLE ADD [COLUMN]` with an optional table schema. -/
 def addColumn (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts ← require tree command ["ALTER", "TABLE", "add_column_fullname", "ADD", "kwcolumn_opt", "columnname", "carglist"]
   let full := (← require tree parts[2]! ["fullname"])[0]!
-  let table := (← require tree full ["nm"])[0]!
-  let tableName ← identifierName tree table
+  let (tableName, schema) ← fullName tree full
   let (column, _) ← columnDefinition tree parts[5]! parts[6]!
-  return composite (.addColumn tableName.value column.value) command.start command.stop #[tableName.span, column.span]
+  return composite (.addColumn tableName.value column.value schema.value) command.start command.stop
+    #[tableName.span, column.span, schema.span]
 
 end Belay.Sqlite.Translation

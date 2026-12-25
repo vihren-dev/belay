@@ -23,25 +23,50 @@ def restrictionDiagnostic (item : Located Syntax.Statement) (restriction : NodeR
   let (start, stop) := item.span.select restriction.path
   { start, stop, message := restriction.reason }
 
-/-! The errors that {lit}`sql! db r"..."` shows in the SQL text, as byte ranges of the text, so
-that the elaborator only maps each range into the Lean file. A model restriction has a node path
-and shows at the node that the path selects. A prepare error has only the names of its message,
-so it shows at the one place of the statement's text that writes that name, or at the statement
-when the text writes the name at no place or at more than one place. -/
+/-- The editor starts a script with its supplied MAIN, an empty TEMP and
+the settings and counters of its connection. -/
+def editorSession (connection : Connection) : SchemaConnection :=
+  let pair := fun (db : Model.Database) => Schemas.pair db ({} : Model.Database)
+  { state := { database := pair connection.state.database, snapshot := connection.state.snapshot.map pair,
+               clock := connection.state.clock, counters := connection.state.counters },
+    foreignKeys := connection.foreignKeys, recursiveTriggers := connection.recursiveTriggers }
 
-/-- The errors of the statements, resolved in order from the state with the surface's context
-({name}`resolveStatement`, {name}`runContext`), step for step as {name}`resolveFrom` resolves
-them: each prepare error, and the first model restriction. Resolution stops at the restriction,
-so the statements after it show no error. For example, the text {lit}`SELECT nmae FROM t`
-against a catalog with the table {lit}`t(a)` gives {lit}`no such column: nmae` at the bytes
-from 7 to 11. -/
-def scriptDiagnostics (state : ResolveState) (bytes : ByteArray) :
+/-- A script that only prepares statements needs the starting catalog and settings.
+Supply the MAIN rows for hovers when they are known. -/
+def preparationSession (state : ResolveState) (rows : List (List Row) := []) : SchemaConnection :=
+  editorSession { state := { database := { catalog := state.catalog, rows },
+                              snapshot := state.saved.map fun catalog => { catalog } },
+                  foreignKeys := state.foreignKeys, recursiveTriggers := state.recursiveTriggers }
+
+/-- Predict the catalogs after successful execution without evaluating statements.
+The planner supplies the local catalog. Publication applies transaction control to
+both schemas. Rows after a possible write are unknown to the editor. -/
+def predictedSession (connection : SchemaConnection) (plan : SchemaPlan) : Option SchemaConnection := do
+  let target ← connection.focus plan.slot
+  let after := plan.after
+  connection.publish plan
+    { state := { target.state with
+        database := { target.state.database with catalog := after.catalog }
+        snapshot := after.saved.map fun catalog => { catalog } },
+      foreignKeys := after.foreignKeys, recursiveTriggers := after.recursiveTriggers }
+
+/-- Prepare the script in order. A prepare error leaves both catalogs
+unchanged. A restriction ends the traversal at its exact syntax path. -/
+private def sessionDiagnostics (connection : SchemaConnection) (bytes : ByteArray) :
     List (Located Syntax.Statement) → List Diagnostic
   | [] => []
-  | item :: rest => match resolveStatement runContext state item.value with
+  | item :: rest => match (connection.prepareTraced runContext item.value).1 with
     | .error restriction => [restrictionDiagnostic item restriction]
-    | .ok (resolved, next) =>
-      (resolved.prepareError?.map (prepareDiagnostic bytes item)).toList ++
-        scriptDiagnostics next bytes rest
+    | .ok plan =>
+      let diagnostics := (plan.statement.prepareError?.map (prepareDiagnostic bytes item)).toList
+      match predictedSession connection plan with
+      | none => diagnostics
+      | some next => diagnostics ++ sessionDiagnostics next bytes rest
+
+/-- Errors of a script that starts with the supplied MAIN catalog and an empty TEMP.
+For example, {lit}`SELECT nmae FROM t` against {lit}`t(a)` highlights bytes 7 to 11. -/
+def scriptDiagnostics (state : ResolveState) (bytes : ByteArray) (items : List (Located Syntax.Statement)) :
+    List Diagnostic :=
+  sessionDiagnostics (preparationSession state) bytes items
 
 end Belay.Sqlite

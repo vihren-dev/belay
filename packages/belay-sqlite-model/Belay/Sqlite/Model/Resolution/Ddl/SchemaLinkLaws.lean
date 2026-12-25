@@ -83,7 +83,8 @@ prepare error or a CREATE TABLE. -/
 theorem resolveCreateTable_schemaLinkFor (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
     (options : Syntax.TableOptions) (statement : Resolved.Statement)
-    (ok : resolveCreateTable context catalog name columns constraints options = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveCreateTable context catalog name columns constraints options owner = .ok (statement, after)) :
     statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveCreateTable at ok
   simp only [issueResolution, prepareError, restrict] at ok
@@ -127,7 +128,8 @@ theorem resolveInsert_schemaLinkFor (context : ResolveContext) (catalog after : 
     (conflicts : List Syntax.ConflictClause) (algorithm : Option ConflictAlgorithm)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveInsert context catalog tableName names rows conflicts algorithm returning subqueries shapes =
+    {env : ReadEnvironment}
+    (ok : resolveInsert context catalog tableName names rows conflicts algorithm returning subqueries shapes none env =
       .ok (statement, after)) : statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveInsert resolveInsertTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok
@@ -143,7 +145,8 @@ theorem resolveUpdate_schemaLinkFor (context : ResolveContext) (catalog after : 
     (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes =
+    {env : ReadEnvironment}
+    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes none env =
       .ok (statement, after)) : statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveUpdate resolveUpdateTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok
@@ -157,7 +160,8 @@ or a prepare error. -/
 theorem resolveDelete_schemaLinkFor (context : ResolveContext) (catalog after : Catalog)
     (tableName : Identifier) (alias : Option Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
     (subqueries : List Resolved.Query) (shapes : SubqueryShapes) (statement : Resolved.Statement)
-    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes = .ok (statement, after)) :
+    {env : ReadEnvironment}
+    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes none env = .ok (statement, after)) :
     statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveDelete resolveDeleteTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok
@@ -169,7 +173,8 @@ theorem resolveDelete_schemaLinkFor (context : ResolveContext) (catalog after : 
 or a prepare error. -/
 theorem resolveSelect_schemaLinkFor (context : ResolveContext) (catalog after : Catalog)
     (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) (statement : Resolved.Statement)
-    (ok : resolveSelect context catalog query subqueries = .ok (statement, after)) :
+    {env : ReadEnvironment}
+    (ok : resolveSelect context catalog query subqueries none env = .ok (statement, after)) :
     statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveSelect resolveSelectTraced at ok
   dsimp only [Traced.drop] at ok
@@ -197,7 +202,8 @@ theorem resolveCommonTableWrite_schemaLinkFor (context : ResolveContext) (catalo
     (statement : Resolved.Statement)
     (each : ∀ index resolved shapes after statement, resolveWrite index resolved shapes = .ok (statement, after) →
       statement.SchemaLinkFor rewriteOk catalog)
-    (ok : resolveCommonTableWrite context catalog field tableName scopeOf subqueries resolveWrite =
+    {env : ReadEnvironment}
+    (ok : resolveCommonTableWrite context catalog field tableName scopeOf subqueries resolveWrite env =
       .ok (statement, after)) : statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveCommonTableWrite resolveCommonTableWriteTraced resolveViewTargetTraced at ok
   simp only [resolveWriteSubqueriesTraced, traced_drop, prepareError, restrict, issueResolution, Except.mapError] at ok
@@ -228,7 +234,8 @@ no positions. Proof sketch: split the resolver and use {name}`Catalog.DropClosed
 for an empty drop. -/
 theorem resolveCreateView_schemaLinkFor (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (view : CatalogView) (statement : Resolved.Statement)
-    (ok : resolveCreateView catalog name ifNotExists view = .ok (statement, after)) :
+    {owner : Option Identifier}
+    (ok : resolveCreateView catalog name ifNotExists view owner = .ok (statement, after)) :
     statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveCreateView at ok
   simp only [prepareError] at ok
@@ -242,7 +249,8 @@ prepare error, or the ADD COLUMN of a column whose strict default fits
 It holds for either value of {lit}`enforced`, which sets only the refusal field of an ADD COLUMN statement. -/
 theorem resolveAddColumn_schemaLinkFor (context : ResolveContext) (enforced : Bool) (catalog after : Catalog)
     (tableName : Identifier) (definition : Syntax.ColumnDefinition) (statement : Resolved.Statement)
-    (ok : resolveAddColumn context catalog enforced tableName definition = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveAddColumn context catalog enforced tableName definition owner = .ok (statement, after)) :
     statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveAddColumn at ok
   simp only [prepareError, restrict] at ok
@@ -361,14 +369,15 @@ sketch: a view branch is a query or a prepare error; every other pragma is
 {name}`resolvePragma_schemaLinkFor`. -/
 theorem resolveStatementPragma_schemaLinkFor {context : ResolveContext} {state next : ResolveState}
     {pragma : Syntax.Pragma} {resolved : Resolved.Statement}
-    (ok : resolveStatementPragma context state pragma = .ok (resolved, next)) :
+    {env : ReadEnvironment}
+    (ok : resolveStatementPragma context state pragma env = .ok (resolved, next)) :
     resolved.SchemaLinkFor rewriteOk state.catalog := by
   unfold resolveStatementPragma at ok
   split at ok
   · rename_i table
     split at ok
     · unfold resolveViewTableInfo at ok
-      cases read : viewColumns context state.catalog table with
+      cases read : viewColumns context state.catalog table env with
       | ok columns =>
         rw [read] at ok
         cases ok

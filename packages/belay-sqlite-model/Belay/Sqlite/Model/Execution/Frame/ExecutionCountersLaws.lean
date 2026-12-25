@@ -110,7 +110,8 @@ theorem SqlState.statementRun_counters {first second : SqlState} (same : first.L
     second.statementRun value parameters statement = first.statementRun value parameters statement := by
   obtain ⟨database, _, _, counters⟩ := same
   obtain ⟨view, secondKnown⟩ := counters.view_eq known
-  simp only [SqlState.statementRun, database, view, secondKnown, known]
+  unfold SqlState.statementRun
+  rw [database, view, secondKnown, known]
 
 /-- For every clock value, values, statement and run, two states where the first knows fewer
 counters and the first state knows every counter that the statement reads, and two transitions in

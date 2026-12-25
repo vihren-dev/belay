@@ -40,7 +40,8 @@ or a statement of the form of CREATE TABLE. -/
 theorem resolveCreateTable_single (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
     (options : Syntax.TableOptions) (statement : Resolved.Statement)
-    (ok : resolveCreateTable context catalog name columns constraints options = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveCreateTable context catalog name columns constraints options owner = .ok (statement, after)) :
     statement.fromQuery = false := by
   unfold resolveCreateTable at ok
   simp only [issueResolution, prepareError, restrict] at ok
@@ -213,6 +214,7 @@ theorem resolveStatement_single (context : ResolveContext) (state next : Resolve
     · simp only [ResolveState.withCatalog, Except.map, Except.ok.injEq, Prod.mk.injEq] at ok
       obtain ⟨rfl, _⟩ := ok
       exact each _ _ rfl
+  have ok := resolveStatement_local ok
   cases statement
   all_goals simp only [statement_arms] at ok
   case begin => cases ok; rfl

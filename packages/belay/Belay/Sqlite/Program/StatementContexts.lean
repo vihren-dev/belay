@@ -6,16 +6,17 @@ namespace Belay.Sqlite
 
 open Belay.Sqlite.Model
 
-/-- The database at the start of a statement, as far as the editor knows it. For example,
-{lean}`({ state := { catalog := [] }, rows? := none } : StatementContext)` knows no table and no rows. -/
+/-- The state before a statement and the name decisions of its preparation.
+Catalog positions in the trace belong to the schema of each source. -/
 structure StatementContext where
-  /-- The state of resolution at the start of the statement: its catalog and settings. The
-  resolver run that decides the statement starts from it, and the name trace of the statement
-  comes from that run. -/
-  state : ResolveState
-  /-- The stored rows of each catalog position at the start of the statement, or none when an
-  earlier statement may have changed them and no run measured them. -/
-  rows? : Option (List (List Row))
+  /-- All catalogs visible to the statement. -/
+  catalogs : Schemas Catalog
+  /-- Rows by schema and catalog position. Omit them after an unevaluated write. -/
+  rows? : Option (Schemas (List (List Row)))
+  /-- Decisions up to and including a failed lookup. -/
+  trace : NameTrace
+  /-- Whether this statement changes the identity of a MAIN table. -/
+  changesMain : Bool := false
 
 open Belay.Sqlite.Model Translation
 
@@ -25,49 +26,58 @@ every statement that creates, drops or alters a catalog object, counts: a droppe
 moves the positions of the objects after it. Only a query, a transaction statement and a pragma
 leave the rows as they were; a later {lit}`ROLLBACK` follows the write that it undoes. -/
 def mayChangeRows : Syntax.Statement → Bool
-  | .select .. | .begin _ | .commit | .rollback | .pragma _ => false
+  | .select .. | .begin _ | .commit | .rollback | .pragma .. => false
   | .insert .. | .insertSelect .. | .update .. | .delete .. | .dropTable .. | .createTable .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
   | .createView .. | .createIndex .. | .dropView .. | .dropIndex .. | .createTrigger ..
   | .dropTrigger .. => true
 
-/-- The contexts of the statements of a script that resolves without running, each from the
-resolution of the statements before it ({name}`resolveStatement`, as {name}`scriptDiagnostics`
-resolves them). The rows are those of the database at the start, until a statement that can
-change them ({name}`mayChangeRows`); after it the rows are unknown. The list ends
-at the statement that resolves to a restriction, because the model resolves no statement after
-it. -/
-def resolvedContexts (state : ResolveState) (rows? : Option (List (List Row))) :
-    List (Located Syntax.Statement) → List StatementContext
-  | [] => []
-  | item :: rest =>
-    { state, rows? } :: match resolveStatement runContext state item.value with
-      | .error _ => []
-      | .ok (_, next) =>
-        resolvedContexts next (if mayChangeRows item.value then none else rows?) rest
+/-- Only a change to the MAIN catalog can move or remove an exported origin.
+Compare catalogs on relevant DDL to exclude failures and conditional no-ops. -/
+private def changesMainTable (statement : Syntax.Statement) (before after : SchemaConnection) : Bool :=
+  match statement with
+  | .createTable .. | .dropTable .. | .renameTable .. =>
+    before.state.database.main.catalog != after.state.database.main.catalog
+  | .rollback => before.state.snapshot.isSome
+  | .createIndex .. | .createView .. | .createTrigger .. | .dropIndex .. | .dropView ..
+  | .dropTrigger .. | .addColumn .. | .renameColumn .. | .dropColumn ..
+  | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma ..
+  | .begin _ | .commit => false
 
-/-! What the editor knows about the database at the start of each statement of a script: the
-catalog and, when the run reached it, the stored rows. A context that only resolves its
-statements ({lit}`resolvedContexts`, for {lit}`sql!`) knows the catalog from the resolution of
-the statements before, and the rows of its database only until the first statement that can
-change them. A context that runs its statements ({lit}`executedContexts`, for {lit}`db!` and
-{lit}`#sql`) reads both from the connection that its run reached, so its rows are those of an
-actual execution. -/
-
-/-- The contexts of the statements of a script that runs, with the output of each statement that
-ran: each context is the database of the connection that the run reached before the statement
-({name}`runScriptStep`, with no values and no clock, as {name}`runDiagnosticsFrom` runs it). The
-rows are those of that run. The lists end at the statement that ends the run, whose context is
-the last one. -/
-def executedContexts (index : Nat) (connection : Connection) :
+/-- Prepare each statement once to obtain both the trace and the plan.
+Execute the plan for a running script and predict catalog changes otherwise.
+A restriction still supplies the trace of the final statement. -/
+private def sessionContexts (connection : SchemaConnection) (execute known : Bool) (index : Nat) :
     List (Located Syntax.Statement) → List StatementContext × List Output
   | [] => ([], [])
   | item :: rest =>
+    let (result, trace) := connection.prepareTraced runContext item.value
+    let db := connection.state.database
     let here : StatementContext :=
-      { state := connection.resolveState, rows? := some connection.state.database.rows }
-    match runScriptStep runContext none index connection item.value [] with
-    | .ended _ => ([here], [])
-    | .continued output next _ =>
-      let later := executedContexts (index + 1) next rest
-      (here :: later.1, output :: later.2)
+      { catalogs := db.map Model.Database.catalog, trace,
+        rows? := if known then some (db.map Model.Database.rows) else none }
+    let step : Option (SchemaConnection × List Output) := do
+      let plan ← result.toOption
+      if execute then
+        let first ← (plan.execute connection none index []).toOption.bind List.head?
+        return (first.next, [first.output])
+      else
+        return ((← predictedSession connection plan), [])
+    match step with
+    | none => ([here], [])
+    | some (next, outputs) =>
+      let later := sessionContexts next execute (known && (execute || !mayChangeRows item.value)) (index + 1) rest
+      ({ here with changesMain := changesMainTable item.value connection next } :: later.1, outputs ++ later.2)
+
+/-- The contexts for a script that only prepares statements. Rows stay
+known up to the first possible write. -/
+def resolvedContexts (state : ResolveState) (rows? : Option (List (List Row)))
+    (items : List (Located Syntax.Statement)) : List StatementContext :=
+  (sessionContexts (preparationSession state (rows?.getD [])) false rows?.isSome 0 items).1
+
+/-- The contexts and outputs of a running script, using the first permitted
+execution of each statement. Row counts include changes to TEMP. -/
+def executedContexts (index : Nat) (connection : Connection)
+    (items : List (Located Syntax.Statement)) : List StatementContext × List Output :=
+  sessionContexts (editorSession connection) true true index items
 
 end Belay.Sqlite

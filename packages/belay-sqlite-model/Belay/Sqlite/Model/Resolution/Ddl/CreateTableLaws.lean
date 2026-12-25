@@ -13,6 +13,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.TableFinishLaws
 import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
+import all Belay.Sqlite.Model.Resolution.Scope.Bindings
 import all Belay.Sqlite.Model.Resolution.Ddl.TableConstraintLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.TableDefinitions
 import all Belay.Sqlite.Model.Resolution.Ddl.TableShapeLaws
@@ -173,7 +174,7 @@ theorem Catalog.Valid.createTable {context : ResolveContext} {catalog : Catalog}
     (ordinaryNames : (definitions.any fun definition => rowidName definition.name) = false)
     (checked : resolveTableChecks context.profile.dqsDdl (Scope.single name first.columns !first.withoutRowid)
       first definitions constraints = .ok second)
-    (generated : resolveGeneratedColumns context.profile.dqsDdl (Scope.single name second.columns false) second
+    {scope : Scope} (generated : resolveGeneratedColumns context.profile.dqsDdl scope second
       definitions = .ok third)
     (alias : ¬(!third.autoKeySupported) = true)
     (room : ¬(third.autoIncrement && !Catalog.sequenceTable.supported context.profile.limits) = true) :
@@ -210,7 +211,7 @@ theorem Catalog.Valid.createTable_withoutRowid {context : ResolveContext} {catal
     (checked : resolveTableChecks context.profile.dqsDdl
       (Scope.single name table.asWithoutRowid.columns !table.asWithoutRowid.withoutRowid) table.asWithoutRowid
       definitions constraints = .ok second)
-    (generated : resolveGeneratedColumns context.profile.dqsDdl (Scope.single name second.columns false) second
+    {scope : Scope} (generated : resolveGeneratedColumns context.profile.dqsDdl scope second
       definitions = .ok third)
     (ordinaryNames : ¬(definitions.any fun definition => rowidName definition.name) = true)
     (alias : ¬(!third.autoKeySupported) = true)
@@ -248,7 +249,7 @@ theorem Catalog.Valid.createTable_ordinary {context : ResolveContext} {catalog :
     (checked : resolveTableChecks context.profile.dqsDdl
       (Scope.single name table.withStrictKeys.columns !table.withStrictKeys.withoutRowid) table.withStrictKeys
       definitions constraints = .ok second)
-    (generated : resolveGeneratedColumns context.profile.dqsDdl (Scope.single name second.columns false) second
+    {scope : Scope} (generated : resolveGeneratedColumns context.profile.dqsDdl scope second
       definitions = .ok third)
     (ordinaryNames : ¬(definitions.any fun definition => rowidName definition.name) = true)
     (alias : ¬(!third.autoKeySupported) = true)
@@ -270,7 +271,8 @@ theorem resolveCreateTable_valid (context : ResolveContext) (catalog after : Cat
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
     (options : Syntax.TableOptions) (statement : Resolved.Statement)
     (valid : catalog.Valid context.profile.limits) (execution : context.mode = .execution)
-    (ok : resolveCreateTable context catalog name columns constraints options = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveCreateTable context catalog name columns constraints options owner = .ok (statement, after)) :
     after.Valid context.profile.limits := by
   unfold resolveCreateTable at ok
   simp only [issueResolution, prepareError, restrict] at ok

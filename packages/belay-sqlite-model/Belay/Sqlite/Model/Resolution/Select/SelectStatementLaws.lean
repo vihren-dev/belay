@@ -30,7 +30,8 @@ Proof sketch: every branch of the resolver returns the input catalog and a query
 prepare error. -/
 theorem resolveSelect_same (context : ResolveContext) (catalog after : Catalog)
     (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) (statement : Resolved.Statement)
-    (ok : resolveSelect context catalog query subqueries = .ok (statement, after)) :
+    {env : ReadEnvironment}
+    (ok : resolveSelect context catalog query subqueries none env = .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   unfold resolveSelect resolveSelectTraced at ok
   dsimp only [Traced.drop] at ok

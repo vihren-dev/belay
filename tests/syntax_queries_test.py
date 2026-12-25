@@ -56,8 +56,7 @@ def test_postfix_null_tests_map_to_is_null(parse_sql: Callable[..., Translation]
 
 
 @pytest.mark.parametrize(("sql", "refused"), [
-    ("SELECT main.t.a FROM t;", "main.t.a"),
-    ("SELECT a FROM aux.t;", ".t"), ("SELECT a FROM t ORDER BY a NULLS LAST;", "NULLS LAST"),
+    ("SELECT a FROM t ORDER BY a NULLS LAST;", "NULLS LAST"),
     ("SELECT count(DISTINCT a) FROM t;", "DISTINCT"),
     ("SELECT a & 1 FROM t;", "a & 1"),
 ])
@@ -117,10 +116,10 @@ def test_delete_maps_filter_and_returning(parse_sql: Callable[..., Translation])
 
 @pytest.mark.parametrize(("sql", "refused"), [
     ("WITH RECURSIVE x AS (SELECT 1) DELETE FROM t;", "WITH RECURSIVE x AS (SELECT 1)"),
-    ("DELETE FROM t INDEXED BY i;", "INDEXED BY i"), ("DELETE FROM main.t;", "main.t"),
+    ("DELETE FROM t INDEXED BY i;", "INDEXED BY i"),
 ])
 def test_delete_forms_outside_the_slice_are_refused(parse_sql: Callable[..., Translation], sql: str, refused: str) -> None:
-    """`delete` refuses WITH RECURSIVE, INDEXED BY and a schema-qualified table at their range."""
+    """`delete` refuses WITH RECURSIVE and INDEXED BY at their range."""
     with pytest.raises(SqlError) as raised:
         parse_sql(sql).statements()
     assert raised.value.status == "UNSUPPORTED"

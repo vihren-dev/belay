@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
+
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Context
@@ -56,9 +58,10 @@ def createIndexKept (catalog : Catalog) (name tableName : Identifier) : Bool :=
 the no-op of {name}`createTableKept`, else {name}`resolveCreateTable`. -/
 def resolveCreateTableIf (context : ResolveContext) (catalog : Catalog) (name : Identifier)
     (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
-    (options : Syntax.TableOptions) (ifNotExists : Bool) : StatementResolution :=
+    (options : Syntax.TableOptions) (ifNotExists : Bool)
+    (owner : Identifier := Schemas.mainName) : StatementResolution :=
   if ifNotExists && createTableKept catalog name then .ok (.drop [], catalog.drop [])
-  else resolveCreateTable context catalog name columns constraints options
+  else resolveCreateTable context catalog name columns constraints options owner
 
 /-- Resolve {lit}`CREATE INDEX`, with the clause {lit}`IF NOT EXISTS` when {lit}`ifNotExists`:
 the no-op of {name}`createIndexKept`, else {name}`resolveCreateIndex`. -/
@@ -81,52 +84,78 @@ state's setting outside a transaction and nothing inside one, as SQLite does, an
 writes expand ordinary WITH definitions before their expressions resolve. A statement that is not
 SELECT, INSERT, UPDATE or DELETE has no trace. INSERT from a query resolves with
 {name}`resolveInsertQueryTraced`. -/
-def resolveStatementRun (context : ResolveContext) (state : ResolveState) :
-    Syntax.Statement → Traced NodeRestriction (Resolved.Statement × ResolveState)
+def resolveStatementRun (context : ResolveContext) (state : ResolveState) (statement : Syntax.Statement)
+    (env : ReadEnvironment := {}) : Traced NodeRestriction (Resolved.Statement × ResolveState) :=
+  match statement with
   | .begin _ => pure (.begin, { state with saved := state.saved.getD state.catalog })
   | .commit => pure (.commit, { state with saved := none })
   | .rollback => pure (.rollback, { state with catalog := state.saved.getD state.catalog, saved := none })
-  | .pragma pragma => Traced.lift (resolveStatementPragma context state pragma)
-  | .createTable name columns constraints options ifNotExists =>
-    Traced.lift (state.withCatalog (resolveCreateTableIf context state.catalog name columns constraints options ifNotExists))
-  | .createView name ifNotExists columns query subqueries =>
-    Traced.lift (state.withCatalog (resolveCreateView state.catalog name ifNotExists { columns, query, subqueries }))
-  | .createIndex name unique table terms filter ifNotExists =>
+  | .pragma pragma .. => Traced.lift (resolveStatementPragma context state pragma env)
+  | .createTable name columns constraints options ifNotExists .. =>
+    Traced.lift (state.withCatalog (resolveCreateTableIf context state.catalog name columns constraints options ifNotExists
+      (env.name (env.focus.getD .main))))
+  | .createView name ifNotExists columns query subqueries .. =>
+    Traced.lift (state.withCatalog (resolveCreateView state.catalog name ifNotExists { columns, query, subqueries }
+      (env.focus.map env.name)))
+  | .createIndex name unique table terms filter ifNotExists .. =>
     Traced.lift (state.withCatalog (resolveCreateIndexIf context state.catalog name unique table terms filter ifNotExists))
-  | .addColumn table column =>
-    Traced.lift (state.withCatalog (resolveAddColumn context state.catalog state.foreignKeys table column))
-  | .renameTable table newName => Traced.lift (state.withCatalog (resolveRenameTable context state.catalog table newName))
-  | .renameColumn table column newName columnToken quoted =>
+  | .addColumn table column .. =>
+    Traced.lift (state.withCatalog (resolveAddColumn context state.catalog state.foreignKeys table column
+      (env.name (env.focus.getD .main))))
+  | .renameTable table newName .. => Traced.lift (state.withCatalog (resolveRenameTable context state.catalog table newName))
+  | .renameColumn table column newName columnToken quoted .. =>
     Traced.lift (state.withCatalog (resolveRenameColumn context state.catalog table column newName columnToken quoted))
-  | .dropColumn table column columnToken =>
+  | .dropColumn table column columnToken .. =>
     Traced.lift (state.withCatalog (resolveDropColumn context state.catalog table column columnToken))
-  | .dropTable name ifExists => Traced.lift (state.withWrite context (resolveDropTable state.catalog name ifExists))
-  | .dropView name ifExists => Traced.lift (state.withCatalog (resolveDropView state.catalog name ifExists))
-  | .dropIndex name ifExists => Traced.lift (state.withCatalog (resolveDropIndex state.catalog name ifExists))
-  | .createTrigger name ifNotExists time event table condition body =>
+  | .dropTable name ifExists .. => Traced.lift (state.withWrite context (resolveDropTable state.catalog name ifExists))
+  | .dropView name ifExists .. => Traced.lift (state.withCatalog (resolveDropView state.catalog name ifExists))
+  | .dropIndex name ifExists .. => Traced.lift (state.withCatalog (resolveDropIndex state.catalog name ifExists))
+  | .createTrigger name ifNotExists time event table condition body .. =>
     Traced.lift (state.withCatalog (resolveCreateTrigger state.catalog name ifNotExists
       { table, time, event, condition, body }))
-  | .dropTrigger name ifExists => Traced.lift (state.withCatalog (resolveDropTrigger state.catalog name ifExists))
-  | .insert table columns rows conflicts algorithm returning subqueries =>
+  | .dropTrigger name ifExists .. => Traced.lift (state.withCatalog (resolveDropTrigger state.catalog name ifExists))
+  | .insert table columns rows conflicts algorithm returning subqueries .. =>
     state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 6 table (fun _ => [])
-      subqueries (fun index => resolveInsertTraced context state.catalog table columns
-        (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm returning))
-  | .insertSelect table columns body conflicts algorithm returning =>
+      subqueries (fun index nested shapes => resolveInsertTraced context state.catalog table columns
+        (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm returning nested shapes none env) env)
+  | .insertSelect table columns body conflicts algorithm returning .. =>
     state.withWriteTraced context
-      (resolveInsertQueryTraced context state.catalog table columns body conflicts algorithm returning)
-  | .update table assignments filter returning subqueries alias =>
-    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 4 table (writtenScope table alias none)
-      subqueries (fun index => resolveUpdateTraced context state.catalog table alias
+      (resolveInsertQueryTraced context state.catalog table columns body conflicts algorithm returning env)
+  | .update table assignments filter returning subqueries alias .. =>
+    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 4 table (fun tableShape => writtenScope table alias none tableShape env)
+      subqueries (fun index nested shapes => resolveUpdateTraced context state.catalog table alias
         (assignments.map fun (name, value) => (name, value.reindex index))
-        (filter.map (Syntax.Expr.reindex index)) returning))
+        (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env)
   | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound =>
     state.withCatalogTraced (resolveSelectTraced context state.catalog
       { columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound }
-      subqueries)
-  | .delete table filter returning subqueries alias =>
-    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 3 table (writtenScope table alias none)
-      subqueries (fun index => resolveDeleteTraced context state.catalog table alias
-        (filter.map (Syntax.Expr.reindex index)) returning))
+      subqueries none env)
+  | .delete table filter returning subqueries alias .. =>
+    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 3 table (fun tableShape => writtenScope table alias none tableShape env)
+      subqueries (fun index nested shapes => resolveDeleteTraced context state.catalog table alias
+        (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env)
+
+/-- A single catalog cannot choose a destination for an explicit schema
+or a TEMP declaration. Source qualifiers are checked during read resolution. -/
+def Syntax.Statement.needsDestination : Syntax.Statement → Bool
+  | .createTable _ _ _ _ _ schema temporary => schema.isSome || temporary.isSome
+  | .createIndex _ _ _ _ _ _ schema => schema.isSome
+  | .renameTable _ _ schema => schema.isSome
+  | .renameColumn _ _ _ _ _ schema => schema.isSome
+  | .dropColumn _ _ _ schema => schema.isSome
+  | .dropTable _ _ schema => schema.isSome
+  | .dropView _ _ schema => schema.isSome
+  | .dropIndex _ _ schema => schema.isSome
+  | .pragma _ schema => schema.isSome
+  | .createView _ _ _ _ _ schema temporary => schema.isSome || temporary.isSome
+  | .addColumn _ _ schema => schema.isSome
+  | .createTrigger _ _ _ _ _ _ _ schema temporary targetSchema => schema.isSome || temporary.isSome || targetSchema.isSome
+  | .dropTrigger _ _ schema => schema.isSome
+  | .insert _ _ _ _ _ _ _ schema => schema.isSome
+  | .insertSelect _ _ _ _ _ _ schema => schema.isSome
+  | .update _ _ _ _ _ _ schema => schema.isSome
+  | .delete _ _ _ _ _ schema => schema.isSome
+  | .select .. | .begin .. | .commit | .rollback => false
 
 /-- Resolve one statement against the state and give the names that the resolver decided: the result
 of {lit}`resolveStatement` and the trace of the run ({name}`resolveStatementRun`) with the
@@ -135,8 +164,10 @@ when the statement fails; then it ends with the failing name and its candidates.
 other documented gaps are not in it (see the status file of the task). -/
 def resolveStatementTraced (context : ResolveContext) (state : ResolveState) (statement : Syntax.Statement) :
     Except NodeRestriction (Resolved.Statement × ResolveState) × NameTrace :=
-  let run := resolveStatementRun context state statement
-  (run.drop, run.trace.withConstraints state.catalog)
+  if statement.needsDestination then (.error ⟨[], .currentSchema⟩, [])
+  else
+    let run := resolveStatementRun context state statement
+    (run.drop, run.trace.withConstraints state.catalog)
 
 /-- Resolve one statement against the state, with no statement index: a restriction is one
 inside the statement ({name}`NodeRestriction`). It is the result of
@@ -160,10 +191,11 @@ inductive ScriptIssue where
 
 /-- Whether a schema statement can describe a catalog: CREATE TABLE, CREATE VIEW, CREATE INDEX or CREATE
 TRIGGER. -/
-def Syntax.Statement.describesCatalog : Syntax.Statement → Bool
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. => true
+def Syntax.Statement.describesCatalog (statement : Syntax.Statement) : Bool :=
+  match statement with
+  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. => !statement.needsDestination
   | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
-  | .delete .. | .select .. | .pragma _ => false
+  | .delete .. | .select .. | .pragma .. => false
 
 /-- The first schema statement that cannot describe a catalog, as a restriction. -/
 def schemaStatementRestriction (schema : List Syntax.Statement) : Option Restriction :=

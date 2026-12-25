@@ -127,6 +127,30 @@ theorem runScriptAllFrom_admittedWith {profile : Profile} {atom : Database → P
         ((resolveStatement_certificate context _ _ _ _ ok).link profile.limits (same ▸ keep.1.1.catalogSupported))
         (Bool.and_eq_true_iff.mp ready).1⟩) index script holds
 
+/-- For every clock, counters, parameters, statement, target database and read image, assume
+the database is valid for the profile, the applied catalog is valid under its limits, the
+statement has the schema link to the target catalog and the run is ready. Each effect of
+{name}`runStatement` preserves {name}`Database.Valid` on success and on a constraint FAIL.
+Other errors require nothing of their effect database. The read image can contain sources
+from several schemas. It needs no validity premise.
+
+Proof sketch: use the same read image for admission and the four constraint atoms. Derive
+the atom conditions from the link and combine both results for each retained database. -/
+theorem runStatement_valid_withSource {profile : Profile} (clock : Int) (counters : Counters)
+    (parameters : List Value) (statement : Resolved.Statement) {database sourceImage : Database}
+    (valid : database.Valid profile) (applied : statement.AppliedValid profile.limits database)
+    (link : statement.SchemaLink database.catalog)
+    (ready : (runStatement clock counters parameters statement database none sourceImage).ready = true) :
+    ∀ effect ∈ (runStatement clock counters parameters statement database none sourceImage).effects,
+      effect.Satisfies (Database.Valid profile) := by
+  intro effect member after kept
+  have input := Database.valid_iff.mp valid
+  exact Database.valid_iff.mpr
+    ⟨admitted_statementKeeps profile (fun _ => sourceImage) clock counters parameters statement database
+      input.1 ⟨applied, ready⟩ effect member after kept,
+     constraintAtoms_statementKeeps (fun _ => sourceImage) clock counters parameters statement database
+      input.2 (statement.atomsCondition_of_link input.1 applied link) effect member after kept⟩
+
 /-! Runs preserve the validity of a connection's database and transaction snapshot
 (ADR 0022, D3, slice 4). The context is in execution mode and uses the profile's limits.
 The script theorem covers every statement list; the single-step theorem covers every

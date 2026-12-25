@@ -68,10 +68,22 @@ def test_trigger_defaults_and_drop(parse_sql: Callable[..., Translation]) -> Non
                                {"dropTrigger": {"name": "r", "ifExists": True}})
 
 
+@pytest.mark.parametrize(("head", "table", "extra"), [
+    ("TEMP TRIGGER r", "t", {"temporary": "TEMP"}),
+    ("TRIGGER main.r", "t", {"schema": "main"}),
+    ("TEMPORARY TRIGGER r", "MaIn.t", {"temporary": "TEMPORARY", "targetSchema": "MaIn"}),
+    ("TRIGGER temp.r", "main.t", {"schema": "temp", "targetSchema": "main"}),
+])
+def test_trigger_and_target_keep_separate_schemas(
+        parse_sql: Callable[..., Translation], head: str, table: str, extra: dict[str, str]) -> None:
+    """Keep the trigger's written destination separate from the table after ON."""
+    sql = f"CREATE {head} AFTER INSERT ON {table} BEGIN SELECT 1; END;"
+    trigger, plain = parse_sql(sql + " CREATE TRIGGER r AFTER INSERT ON t BEGIN SELECT 1; END;").statements()
+    assert trigger.value == {"createTrigger": {**plain.value["createTrigger"], **extra}}
+
+
 @pytest.mark.parametrize(("sql", "message"), [
-    ("CREATE TEMP TRIGGER r AFTER INSERT ON t BEGIN SELECT 1; END;", "A TEMP trigger"),
     ("CREATE TRIGGER r INSTEAD OF INSERT ON t BEGIN SELECT 1; END;", "INSTEAD OF triggers are not modeled"),
-    ("CREATE TRIGGER main.r AFTER INSERT ON t BEGIN SELECT 1; END;", "A schema name"),
     ("CREATE TRIGGER r AFTER INSERT ON t WHEN EXISTS (SELECT 1) BEGIN SELECT 1; END;", "WHEN condition"),
     ("CREATE TRIGGER r AFTER INSERT ON t BEGIN UPDATE OR IGNORE t SET a = 1; END;", "An OR conflict clause"),
     ("CREATE TRIGGER r AFTER INSERT ON t BEGIN DELETE FROM t INDEXED BY i; END;", "INDEXED BY"),
@@ -79,7 +91,7 @@ def test_trigger_defaults_and_drop(parse_sql: Callable[..., Translation]) -> Non
     ("CREATE TRIGGER r AFTER INSERT ON t BEGIN INSERT INTO t VALUES (1) RETURNING a; END;", "RETURNING"),
 ])
 def test_unmodeled_trigger_forms_are_refused(parse_sql: Callable[..., Translation], sql: str, message: str) -> None:
-    """`create_trigger` refuses TEMP, INSTEAD OF, a schema name, a subquery in WHEN, UPDATE OR,
+    """`create_trigger` refuses INSTEAD OF, a subquery in WHEN, UPDATE OR,
     INDEXED BY, INSERT ... SELECT and RETURNING with their source range."""
     with pytest.raises(SqlError) as raised:
         parse_sql(sql).statements()

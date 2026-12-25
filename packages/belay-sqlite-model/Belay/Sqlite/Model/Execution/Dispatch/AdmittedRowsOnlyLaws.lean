@@ -28,6 +28,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+variable {sourceImage : Database}
+
 /-- For every database, target, keys and result table, {name}`checkedWrite` gives a database that is
 {name}`Database.RowsOnlyAt` the database, when the database has a table at the target. Proof sketch:
 a passed check stores the rows; a failure keeps the database. -/
@@ -59,7 +61,7 @@ DELETE and upsert without foreign key rules and trigger programs store the rows 
 a database after the statement. So the atoms of the catalog ("catalog supported" and "rows shaped")
 need one proof for the four forms instead of one for each. -/
 
-/-- For every plain statement of the four forms INSERT, UPDATE, DELETE and upsert (no rules), the
+/-- For every read image, plain statement of the four forms INSERT, UPDATE, DELETE and upsert (no rules), the
 database of the effect of {name}`runStatement` on a database is {name}`Database.RowsOnlyAt` the
 database at the target of the statement. Proof sketch: a missing table keeps the database; the other
 cases are the lemmas {name}`insertOutcome_rowsOnly` and {name}`checkedWrite_rowsOnly`, and an upsert
@@ -72,7 +74,7 @@ theorem runStatement_plain_rowsOnly (clock : Int) (counters : Counters) (paramet
       (∃ rows clauses returning algorithm subqueries,
         statement = .upsert target rows clauses returning algorithm subqueries none) ∨
       (∃ filter returning subqueries, statement = .delete target filter returning subqueries none)) :
-    database.RowsOnlyAt target (effectDatabase (runStatement clock counters parameters statement database).effect) := by
+    database.RowsOnlyAt target (effectDatabase (runStatement clock counters parameters statement database none sourceImage).effect) := by
   rcases plain with ⟨rows, returning, subqueries, rfl⟩ | ⟨assignments, filter, returning, subqueries, rfl⟩ |
     ⟨rows, clauses, returning, algorithm, subqueries, rfl⟩ | ⟨filter, returning, subqueries, rfl⟩
   · simp only [runStatement, Option.map_none, StatementRun.withKeys]
@@ -102,7 +104,7 @@ it has one row list for each catalog object and no rows at a position without a 
 an object and an empty row list, ADD COLUMN and DROP change both lists together, and a write stores
 the rows of a table. So the theorem needs no support check and no other atom. -/
 
-/-- For every clock value, counters, parameter list, resolved statement and database: if the database
+/-- For every read image, clock value, counters, parameter list, resolved statement and database: if the database
 satisfies "rows shaped" ({name}`Database.RowsShaped`), the effect of {name}`runStatement` satisfies it
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have one row list for each catalog object and no rows at a
@@ -117,7 +119,7 @@ the row engine ({name}`rowsKeys_satisfies`, {name}`dropKeys_holds` with {name}`r
 a statement without writes keeps the database. -/
 theorem runStatement_rowsShaped (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (shaped : database.RowsShaped) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsShaped := by
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.RowsShaped := by
   cases statement with
   | createTable target name table =>
     simp only [runStatement, step]

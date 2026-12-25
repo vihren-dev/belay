@@ -5,7 +5,7 @@ set_option doc.verso true
 
 /-! The places in the SQL text where the name trace of a statement gives the editor a decision
 (the editor task, part 2b). The trace comes from the resolver run that decides the statement
-({lit}`Belay.Sqlite.Model.resolveStatementTraced`), so the editor never rebuilds a scope and never
+({lit}`Belay.Sqlite.Model.SchemaConnection.prepareTraced`), so the editor never rebuilds a scope and never
 searches for the text of a name. This module only turns the occurrences of a trace into byte ranges
 of the SQL text:
 
@@ -194,15 +194,18 @@ def sourceKindWords : SourceKind → String
   | .proposedRow => "proposed row of the upsert"
   | .triggerRow => "trigger row"
 
-/-- The source in words: its kind and its name. A table or view that the statement renames with an
-alias also shows its catalog name, which the catalog position of the source gives. -/
-def sourceWords (catalog : Catalog) (source : SourceRef) : String :=
+/-- Use the source's own catalog to show the table or view behind an alias.
+A TEMP source identifies its owner even if the same name exists in MAIN. -/
+def sourceWords (catalogs : Schemas Catalog) (source : SourceRef) : String := Id.run do
   let kind := sourceKindWords source.kind
-  match source.position.bind (catalog[·]?) with
-  | some object =>
-    if object.name.sameName source.name then s!"{kind} `{object.name}`"
-    else s!"{kind} `{object.name}` (alias `{source.name}`)"
-  | none => s!"{kind} `{source.name}`"
+  let fallback := s!"{kind} `{source.name}`"
+  let .current owner := source.origin | return fallback
+  let some catalog := catalogs.get owner | return fallback
+  let some object := source.position.bind (catalog[·]?) | return fallback
+  let schema := if owner == .main then "" else
+    (catalogs.slotName owner).elim "" fun name => s!" in `{name}`"
+  let alias := if object.name.sameName source.name then "" else s!" (alias `{source.name}`)"
+  return s!"{kind} `{object.name}`{schema}{alias}"
 
 open Lean Elab Term Meta Belay.Sqlite.Model
 
@@ -284,9 +287,9 @@ def columnPropertyLines (column : BoundColumn) : List String :=
 
 /-- The hover text of a column that the resolver found: one paragraph for the column, or one for
 each column that a join merged ({lit}`USING` or {lit}`NATURAL`), which all hold the name. -/
-def columnDescription (catalog : Catalog) (bindings : List Binding) : String :=
+def columnDescription (catalogs : Schemas Catalog) (bindings : List Binding) : String :=
   let paragraph (binding : Binding) : String :=
-    "\n".intercalate (s!"Column `{binding.column.name}` of {sourceWords catalog binding.source}." ::
+    "\n".intercalate (s!"Column `{binding.column.name}` of {sourceWords catalogs binding.source}." ::
       columnPropertyLines binding.column)
   match bindings with
   | [only] => paragraph only
@@ -327,7 +330,7 @@ native "try this" mechanism, whose code action replaces exactly the range of the
 /-- Emit the editor information of one place: the hover of a found column, the hover of the
 comparisons, and the warning and corrections of an unknown name. A name that is ambiguous gets no
 hover, because no column is the one that the resolver chose. -/
-def emitNameSite (source : SqlEditorSource) (file : FileMap) (bytes : ByteArray) (catalog : Catalog)
+def emitNameSite (source : SqlEditorSource) (file : FileMap) (bytes : ByteArray) (catalogs : Schemas Catalog)
     (site : NameSite) : TermElabM Unit := do
   let comparison := comparisonDescription site.occurrences
   if !comparison.isEmpty then
@@ -337,7 +340,7 @@ def emitNameSite (source : SqlEditorSource) (file : FileMap) (bytes : ByteArray)
     if let some bindings := foundColumns? occurrence then
       let name := (occurrence.name.map (Name.mkSimple ∘ toString)).getD Name.anonymous
       if let some identifier := source.identifier? file site.start site.stop name then
-        addSqlColumnInfo identifier (columnDescription catalog bindings)
+        addSqlColumnInfo identifier (columnDescription catalogs bindings)
   if let some (name, use, candidates) := unknownName? site then
     emitUnknownName source file bytes site name use candidates
 

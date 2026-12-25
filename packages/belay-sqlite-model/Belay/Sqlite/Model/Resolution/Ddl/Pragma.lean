@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
+
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Context
@@ -130,9 +132,10 @@ a SELECT expands the view now. SQLite reads the columns only to describe them, s
 error that it finds only when a statement runs the view, and the width check of the view's own
 explicit name list, are not errors of the pragma ({name}`viewPrepareFailure`). A missing table
 or a cycle is the prepare error of the pragma. The state is unchanged. -/
-def resolveViewTableInfo (context : ResolveContext) (state : ResolveState) (view : Identifier) :
+def resolveViewTableInfo (context : ResolveContext) (state : ResolveState) (view : Identifier)
+    (env : ReadEnvironment := {}) :
     Except NodeRestriction (Resolved.Statement × ResolveState) :=
-  match viewColumns context state.catalog view with
+  match viewColumns context state.catalog view env with
   | .ok columns => .ok (viewInfoStatement columns, state)
   | .error issue => (readIssueResolution state.catalog issue).map fun (statement, _) => (statement, state)
 
@@ -142,11 +145,14 @@ columns of {lit}`SELECT * FROM view`. A view that SQLite cannot read gives the p
 that query. -/
 
 /-- Resolve a pragma statement: {lit}`PRAGMA table_info` of a view is {name}`resolveViewTableInfo`,
-and every other pragma is {name}`resolvePragma`. -/
-def resolveStatementPragma (context : ResolveContext) (state : ResolveState) :
-    Syntax.Pragma → Except NodeRestriction (Resolved.Statement × ResolveState)
+and every other pragma is {name}`resolvePragma`. Supply the read environment
+to resolve the sources of a view across schemas. -/
+def resolveStatementPragma (context : ResolveContext) (state : ResolveState)
+    (pragma : Syntax.Pragma) (env : ReadEnvironment := {}) :
+    Except NodeRestriction (Resolved.Statement × ResolveState) :=
+  match pragma with
   | .tableInfo table =>
-    if (state.catalog.findView table).isSome then resolveViewTableInfo context state table
+    if (state.catalog.findView table).isSome then resolveViewTableInfo context state table env
     else resolvePragma state (.tableInfo table)
   | .setting setting value => resolvePragma state (.setting setting value)
   | .foreignKeyList table => resolvePragma state (.foreignKeyList table)

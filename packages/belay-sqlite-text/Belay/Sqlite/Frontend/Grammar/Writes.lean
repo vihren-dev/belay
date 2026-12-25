@@ -89,12 +89,11 @@ def insertQuery (tree : SqlTree) (command : ParseNode) (parts : Array ParseNode)
     TranslateM (Located Syntax.Statement) := do
   let algorithm ← insertAlgorithm tree parts[1]!
   let (conflicts, returned) ← noSubqueries inWriteClause (conflictClauses tree parts[6]!)
-  let table := (← require tree parts[3]! ["nm"])[0]!
+  let (tableName, schema) ← fullName tree parts[3]!
   let columns ← columnList tree parts[4]!
   let (clauses, items) ← statementSubqueries do
     withDefinitions queryMappers tree parts[0]!
     queryClauses tree parts[5]!
-  let tableName ← identifierName tree table
   let results ← returning tree command returned
   let subqueries := subqueryList items parts[5]!
   let source : Located Syntax.SelectBody := composite
@@ -104,8 +103,8 @@ def insertQuery (tree : SqlTree) (command : ParseNode) (parts : Array ParseNode)
       having := clauses.having.value, distinct := clauses.distinct.value, compound := clauses.compound.value }
     parts[5]!.start parts[5]!.stop (clauses.selectSpans subqueries)
   return composite (.insertSelect tableName.value columns.value source.value conflicts.value algorithm.value
-      results.value) command.start command.stop
-    #[tableName.span, columns.span, source.span, conflicts.span, algorithm.span, results.span]
+      results.value schema.value) command.start command.stop
+    #[tableName.span, columns.span, source.span, conflicts.span, algorithm.span, results.span, schema.span]
 
 /-- {lit}`DEFAULT VALUES` supplies one row with no assigned columns. The
 ordinary insert resolver fills each omitted cell from its declared default. -/
@@ -114,16 +113,16 @@ def insertDefaults (tree : SqlTree) (command : ParseNode) : TranslateM (Located 
   discard <| require tree parts[0]! []
   discard <| require tree parts[4]! []
   let algorithm ← insertAlgorithm tree parts[1]!
-  let table ← identifierName tree (← require tree parts[3]! ["nm"])[0]!
+  let (table, schema) ← fullName tree parts[3]!
   let columns := (sequence (α := Identifier) #[] parts[4]!.start parts[4]!.stop).present
   let row := sequence (α := Syntax.Expr) #[] parts[5]!.start parts[6]!.stop
   let rows := sequence #[row] parts[5]!.start parts[6]!.stop
   let results ← returning tree command (tree.children parts[7]!)
   let conflicts := sequence (α := Syntax.ConflictClause) #[] parts[6]!.stop parts[6]!.stop
   let queries := subqueryList #[] command
-  return composite (.insert table.value columns.value rows.value [] algorithm.value results.value [])
+  return composite (.insert table.value columns.value rows.value [] algorithm.value results.value [] schema.value)
     command.start command.stop
-    #[table.span, columns.span, rows.span, conflicts.span, algorithm.span, results.span, queries.span]
+    #[table.span, columns.span, rows.span, conflicts.span, algorithm.span, results.span, queries.span, schema.span]
 
 /-- {lit}`INSERT [OR algorithm] INTO table [(columns)] VALUES rows [ON CONFLICT ...] [RETURNING columns]`,
 and {lit}`REPLACE INTO`, with an optional ordinary WITH prefix; the INSERT of a query is
@@ -134,17 +133,16 @@ def insert (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.S
   if !isValuesSource tree parts[5]! then return ← insertQuery tree command parts
   let algorithm ← insertAlgorithm tree parts[1]!
   let (conflicts, returned) ← noSubqueries inWriteClause (conflictClauses tree parts[6]!)
-  let table := (← require tree parts[3]! ["nm"])[0]!
+  let (tableName, schema) ← fullName tree parts[3]!
   let columns ← columnList tree parts[4]!
   let (rows, items) ← statementSubqueries do
     withDefinitions queryMappers tree parts[0]!
     valueRows tree parts[5]!
-  let tableName ← identifierName tree table
   let results ← returning tree command returned
   let subqueries := subqueryList items command
   return composite (.insert tableName.value columns.value rows.value conflicts.value algorithm.value results.value
-      subqueries.value) command.start command.stop
-    #[tableName.span, columns.span, rows.span, conflicts.span, algorithm.span, results.span, subqueries.span]
+      subqueries.value schema.value) command.start command.stop
+    #[tableName.span, columns.span, rows.span, conflicts.span, algorithm.span, results.span, subqueries.span, schema.span]
 
 /-- The optional WHERE filter and the {lit}`RETURNING selcollist` parts of a
 {lit}`where_opt_ret` node, which UPDATE and DELETE share; a missing filter is absent at the node. -/
@@ -160,17 +158,24 @@ def filterAndReturning (tree : SqlTree) (whereNode : ParseNode) (statement : Str
     parts.extract (parts.size - 2) parts.size else #[]
   return (filter, returned)
 
-/-- The table and optional alias of an UPDATE or DELETE. Each name has its own source span.
-A schema prefix still falls outside the supported forms. -/
+/-- The table, schema and alias of an UPDATE or DELETE. An optional {lit}`AS name`
+follows the same table reference as an INSERT target. -/
 private def writeTarget (tree : SqlTree) (node : ParseNode) :
-    TranslateM (Located Identifier × Located (Option Identifier)) := do
+    TranslateM (Located Identifier × Located (Option Identifier) × Located (Option Identifier)) := do
   let parts := tree.children node
-  let named : Located (Option Identifier) ← match tree.symbols node with
-    | ["nm"] => pure (missing node.stop node.stop)
-    | ["nm", "AS", "nm"] => Located.present <$> identifierName tree parts[2]!
-    | _ => unsupportedForm node
-  let table ← identifierName tree parts[0]!
-  return (table, named)
+  match tree.symbols node with
+  | ["nm", "AS", "nm"] =>
+    let table ← identifierName tree parts[0]!
+    let named ← identifierName tree parts[2]!
+    return (table, missing parts[0]!.stop parts[0]!.stop, named.present)
+  | ["nm", "DOT", "nm", "AS", "nm"] =>
+    let schema ← identifierName tree parts[0]!
+    let table ← identifierName tree parts[2]!
+    let named ← identifierName tree parts[4]!
+    return (table, schema.present, named.present)
+  | _ =>
+    let (table, schema) ← fullName tree node
+    return (table, schema, missing node.stop node.stop)
 
 /-- {lit}`UPDATE table [AS name] SET assignments [WHERE expression] [RETURNING columns]`,
 with an optional ordinary WITH prefix. -/
@@ -180,7 +185,7 @@ def update (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.S
   absent parts[2]! "An OR conflict clause"
   absent parts[4]! "INDEXED BY"
   absent parts[7]! "UPDATE FROM"
-  let (tableName, named) ← writeTarget tree parts[3]!
+  let (tableName, schema, named) ← writeTarget tree parts[3]!
   let ((mapped, filter, returned), items) ← statementSubqueries do
     withDefinitions queryMappers tree parts[0]!
     let mapped ← assignmentList tree parts[6]!
@@ -188,21 +193,22 @@ def update (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.S
     return (mapped, filter, returned)
   let results ← returning tree command returned
   let subqueries := subqueryList items command
-  return composite (.update tableName.value mapped.value filter.value results.value subqueries.value named.value)
-    command.start command.stop #[tableName.span, mapped.span, filter.span, results.span, subqueries.span, named.span]
+  return composite (.update tableName.value mapped.value filter.value results.value subqueries.value named.value schema.value)
+    command.start command.stop
+    #[tableName.span, mapped.span, filter.span, results.span, subqueries.span, named.span, schema.span]
 
 /-- {lit}`DELETE FROM table [AS name] [WHERE expression] [RETURNING columns]`,
 with an optional ordinary WITH prefix. -/
 def delete (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts ← require tree command ["with", "DELETE", "FROM", "xfullname", "indexed_opt", "where_opt_ret"]
   absent parts[4]! "INDEXED BY"
-  let (tableName, named) ← writeTarget tree parts[3]!
+  let (tableName, schema, named) ← writeTarget tree parts[3]!
   let ((filter, returned), items) ← statementSubqueries do
     withDefinitions queryMappers tree parts[0]!
     filterAndReturning tree parts[5]! "DELETE"
   let results ← returning tree command returned
   let subqueries := subqueryList items command
-  return composite (.delete tableName.value filter.value results.value subqueries.value named.value)
-    command.start command.stop #[tableName.span, filter.span, results.span, subqueries.span, named.span]
+  return composite (.delete tableName.value filter.value results.value subqueries.value named.value schema.value)
+    command.start command.stop #[tableName.span, filter.span, results.span, subqueries.span, named.span, schema.span]
 
 end Belay.Sqlite.Translation

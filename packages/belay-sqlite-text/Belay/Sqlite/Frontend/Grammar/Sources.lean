@@ -1,4 +1,3 @@
-import Belay.Sqlite.Model.Exec
 import Belay.Sqlite.Frontend.Grammar.QueryExpression
 
 set_option doc.verso true
@@ -52,23 +51,12 @@ def sourceParts (mappers : Mappers) (tree : SqlTree) (node : ParseNode) : Transl
              constraint := parts[5]!, arguments := none, query := some (leaf index select.start select.stop) }
   | _ => unsupported node ("This FROM source is not modeled; use a table, table-valued function or SELECT")
 
-/-- Preserve the written qualifier of a physical table in MAIN or TEMP,
-or the initial qualifier of a two-state observation. In {lit}`schema.table`
-the grammar stores the qualifier in the first name and the table in {lit}`dbnm`. -/
-def sourceSchema (tree : SqlTree) (source : SourceParts) : TranslateM (Located (Option Identifier)) := do
-  if source.query.isSome || source.schema.children.isEmpty then return missing source.schema.start source.schema.stop
-  let name ← identifierName tree source.table
-  let current := name.value.sameName Schemas.mainName || name.value.sameName Schemas.tempName
-  unless name.value.isInitialSchema || (current && source.arguments.isNone) do
-    unsupported source.schema "Use main or temp for a table, or before for an initial source"
-  return name.present
-
-/-- A named table, function or indexed query with its optional alias and the schema name permitted by {name}`sourceSchema`. -/
+/-- A named table, function or indexed query. Resolution interprets any written schema
+in the scope of the statement. -/
 def tableReference (tree : SqlTree) (source : SourceParts) : TranslateM (Located Syntax.TableReference) := do
-  let schema ← sourceSchema tree source
-  let tableName := if source.schema.children.isEmpty then source.table else (tree.children source.schema)[1]!
-  let table ← if source.query.isSome then pure (leaf (name! "") source.table.start source.table.stop)
-    else identifierName tree tableName
+  let (table, schema) ← if source.query.isSome then
+      pure (leaf (name! "") source.table.start source.table.stop, missing source.table.start source.table.start)
+    else nameWithSchema tree source.table source.schema
   let named ← alias tree source.aliasNode
   let arguments := (source.arguments.map (·.present)).getD (missing source.table.start source.table.stop)
   let query := (source.query.map (·.present)).getD (missing source.table.start source.table.stop)
@@ -76,7 +64,7 @@ def tableReference (tree : SqlTree) (source : SourceParts) : TranslateM (Located
     { table := table.value, alias := named.value, arguments := arguments.value, query := query.value,
       schema := schema.value }
   return composite reference source.table.start
-    (max source.table.stop source.aliasNode.stop) #[table.span, named.span, arguments.span, query.span, schema.span]
+    (max table.span.stop source.aliasNode.stop) #[table.span, named.span, arguments.span, query.span, schema.span]
 
 /-- The keywords of a {lit}`joinop` before {lit}`JOIN`, as written; none for {lit}`,` and a plain
 {lit}`JOIN`. -/

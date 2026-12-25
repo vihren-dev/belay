@@ -32,23 +32,25 @@ from the run. -/
 
 namespace Belay.Sqlite.Model
 
-/-- For every clock value, counters, parameter list, plain INSERT and database, and every table at the
+variable {sourceImage : Database}
+
+/-- For every read image, clock value, counters, parameter list, plain INSERT and database, and every table at the
 target: if the run of {name}`runStatement` is ready, the check {name}`LiteralData.insertReady` passes for
 the table, the supplied cells and the table with the rows inserted. Proof sketch: without rules the
 support check of the run is a conjunction that starts with this check. -/
 theorem runStatement_insert_ready {clock : Int} {counters : Counters} {parameters : List Value} {target : Nat}
     {rows : List (List Resolved.Cell)} {returning : List (Resolved.Expr × String)} {subqueries : List Resolved.Query}
     {database : Database} {table : Table}
-    (ready : (runStatement clock counters parameters (.insert target rows returning subqueries none) database).ready = true)
+    (ready : (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).ready = true)
     (found : database.table target = some table) :
     LiteralData.insertReady (database.keys target table) table
-      (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns rows)
-      (LiteralData.inserted table (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries)
+      (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns rows)
+      (LiteralData.inserted table (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries)
         table.shape.columns rows)) = true := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys, found, Bool.and_eq_true] at ready
   exact ready.1.1.1
 
-/-- For every clock value, counters, parameter list, plain UPDATE and database, and every table at the
+/-- For every read image, clock value, counters, parameter list, plain UPDATE and database, and every table at the
 target: if the run of {name}`runStatement` is ready, the check {name}`LiteralData.updateReady` passes for
 the table, the assignments and the updated table. The statement does not depend on
 {name}`LiteralData.updateMismatch`. Proof sketch: without rules the support check of the run is a
@@ -58,14 +60,14 @@ theorem runStatement_update_ready {clock : Int} {counters : Counters} {parameter
     {returning : List (Resolved.Expr × String)} {subqueries : List Resolved.Query}
     {database : Database} {table : Table}
     (ready : (runStatement clock counters parameters (.update target assignments filter returning subqueries none)
-      database).ready = true) (found : database.table target = some table) :
+      database none sourceImage).ready = true) (found : database.table target = some table) :
     LiteralData.updateReady (database.keys target table) table assignments
-      (LiteralData.updated (Resolved.statementContext clock counters parameters database subqueries) table assignments
+      (LiteralData.updated (Resolved.statementContext clock counters parameters sourceImage subqueries) table assignments
         filter) = true := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys, found, Bool.and_eq_true] at ready
   exact ready.1.1.1
 
-/-- For every clock value, counters, parameter list, upsert without rules and database, and every table at
+/-- For every read image, clock value, counters, parameter list, upsert without rules and database, and every table at
 the target: if the run of {name}`runStatement` is ready, the check {name}`LiteralData.upsertReady` passes for
 the table, the clauses, the supplied cells and the reached rows ({name}`LiteralData.upsertSteps`).
 Proof sketch: without rules the support check of the run is a conjunction that starts with this
@@ -75,12 +77,12 @@ theorem runStatement_upsert_ready {clock : Int} {counters : Counters} {parameter
     {returning : List (Resolved.Expr × String)} {algorithm : Option ConflictAlgorithm}
     {subqueries : List Resolved.Query} {database : Database} {table : Table}
     (ready : (runStatement clock counters parameters (.upsert target rows clauses returning algorithm subqueries none)
-      database).ready = true) (found : database.table target = some table) :
+      database none sourceImage).ready = true) (found : database.table target = some table) :
     LiteralData.upsertReady (database.keys target table) table clauses
-      (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns rows)
-      (LiteralData.upsertSteps (Resolved.statementContext clock counters parameters database subqueries)
+      (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns rows)
+      (LiteralData.upsertSteps (Resolved.statementContext clock counters parameters sourceImage subqueries)
         (database.keys target table) (database.catalog.writePolicy target table.shape algorithm) clauses table
-        (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns rows))
+        (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns rows))
       = true := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys, found, Bool.and_eq_true] at ready
   exact ready.1.1.1
@@ -123,7 +125,7 @@ theorem insertOutcome_satisfies {atom : Table → Prop} {database : Database} (e
     split <;> exact Effect.satisfies_of_database every rfl
   · exact checkedWrite_satisfies every found keys result shape holds
 
-/-- For every atom, clock value, counters, parameter list, plain INSERT (no foreign key rules and no
+/-- For every read image, atom, clock value, counters, parameter list, plain INSERT (no foreign key rules and no
 trigger programs: {lean}`(none : Option Resolved.WriteRules)`) and database: if every table of the database
 has the atom, and the table of the database at the target with the rows inserted has the atom when it
 passed the check of {name}`checkedWrite` (the supplied cells are {name}`Resolved.rowsAt` the statement),
@@ -136,14 +138,14 @@ theorem runStatement_insert_atom {atom : Table → Prop} (clock : Int) (counters
     (every : database.EachTable atom)
     (holds : ∀ table, database.table target = some table →
       (LiteralData.constraints (database.keys target table) (LiteralData.inserted table
-          (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries)
+          (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries)
             table.shape.columns rows)) &&
         LiteralData.rowidsDistinct (LiteralData.inserted table
-          (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries)
+          (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries)
             table.shape.columns rows))) = true →
       atom (LiteralData.inserted table (Resolved.rowsAt
-        (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns rows))) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies
+        (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns rows))) :
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies
       fun after => after.EachTable atom := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys]
   split
@@ -151,7 +153,7 @@ theorem runStatement_insert_atom {atom : Table → Prop} (clock : Int) (counters
   · rename_i table found
     exact insertOutcome_satisfies every found _ _ _ (LiteralData.inserted_shape _ _) (holds table found)
 
-/-- For every atom, clock value, counters, parameter list, plain UPDATE and database: if every table of
+/-- For every read image, atom, clock value, counters, parameter list, plain UPDATE and database: if every table of
 the database has the atom, and, for the table at the target, the updated table has the atom when no
 selected row has a refused rowid alias ({name}`LiteralData.updateMismatch`) and the table passed the check of
 {name}`checkedWrite`, then the effect of {name}`runStatement` satisfies "every table has the atom"
@@ -162,15 +164,15 @@ theorem runStatement_update_atom {atom : Table → Prop} (clock : Int) (counters
     (filter : Option Resolved.Expr) (returning : List (Resolved.Expr × String))
     (subqueries : List Resolved.Query) {database : Database} (every : database.EachTable atom)
     (holds : ∀ table, database.table target = some table →
-      LiteralData.updateMismatch (Resolved.statementContext clock counters parameters database subqueries) table
+      LiteralData.updateMismatch (Resolved.statementContext clock counters parameters sourceImage subqueries) table
         assignments filter = false →
       (LiteralData.constraints (database.keys target table) (LiteralData.updated
-          (Resolved.statementContext clock counters parameters database subqueries) table assignments filter) &&
+          (Resolved.statementContext clock counters parameters sourceImage subqueries) table assignments filter) &&
         LiteralData.rowidsDistinct (LiteralData.updated
-          (Resolved.statementContext clock counters parameters database subqueries) table assignments filter)) = true →
-      atom (LiteralData.updated (Resolved.statementContext clock counters parameters database subqueries) table
+          (Resolved.statementContext clock counters parameters sourceImage subqueries) table assignments filter)) = true →
+      atom (LiteralData.updated (Resolved.statementContext clock counters parameters sourceImage subqueries) table
         assignments filter)) :
-    (runStatement clock counters parameters (.update target assignments filter returning subqueries none) database).effect.Satisfies
+    (runStatement clock counters parameters (.update target assignments filter returning subqueries none) database none sourceImage).effect.Satisfies
       fun after => after.EachTable atom := by
   simp only [runStatement, updateOutcome, Option.map_none, StatementRun.withKeys]
   split
@@ -181,7 +183,7 @@ theorem runStatement_update_atom {atom : Table → Prop} (clock : Int) (counters
     · rename_i accepted
       exact checkedWrite_satisfies every found _ _ (LiteralData.updated_shape _ _ _ _) (holds table found (by simpa using accepted))
 
-/-- For every atom that is a {name}`TableAtom`, clock value, counters, parameter list, plain DELETE and
+/-- For every read image, atom that is a {name}`TableAtom`, clock value, counters, parameter list, plain DELETE and
 database: if every table of the database has the atom, the effect of {name}`runStatement` satisfies
 "every table has the atom" ({name}`Effect.Satisfies`). Proof sketch: DELETE stores a filter of the rows
 ({name}`LiteralData.deleted`), a sublist of the rows with the same entry. -/
@@ -189,7 +191,7 @@ theorem runStatement_delete_tableAtom {atom : Table → Prop} (tableAtom : Table
     (counters : Counters) (parameters : List Value) (target : Nat) (filter : Option Resolved.Expr)
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (every : database.EachTable atom) :
-    (runStatement clock counters parameters (.delete target filter returning subqueries none) database).effect.Satisfies
+    (runStatement clock counters parameters (.delete target filter returning subqueries none) database none sourceImage).effect.Satisfies
       fun after => after.EachTable atom := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys]
   split
@@ -218,7 +220,7 @@ of the INSERT ({lit}`LiteralData.insertReady`) then gives the width, the stored 
 the new rows. A statement that is not ready can break "rowids in range", "rows wide" and "rows stored". "Rows aliased" also needs a valid catalog, which says that
 the column of a rowid alias is not generated. {lit}`AdmittedAtomsCounterExamples` has an INSERT that breaks each of these atoms. -/
 
-/-- For every clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
 and every database whose rowids are distinct: the effect of a plain INSERT satisfies "rowids distinct"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have distinct rowids in every table. Any other error requires
@@ -227,12 +229,12 @@ the check {name}`LiteralData.rowidsDistinct` ({name}`runStatement_insert_atom`).
 theorem runStatement_insert_rowidsDistinct (clock : Int) (counters : Counters) (parameters : List Value)
     (target : Nat) (rows : List (List Resolved.Cell)) (returning : List (Resolved.Expr × String))
     (subqueries : List Resolved.Query) {database : Database} (distinct : database.RowidsDistinct) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies
       Database.RowidsDistinct :=
   runStatement_insert_atom (atom := Table.RowidsDistinct) clock counters parameters target rows returning
     subqueries distinct fun _ _ passed => passed_rowidsDistinct passed
 
-/-- For every clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
 and every database whose rowids are in range: if the run of a plain INSERT is ready, the effect satisfies
 "rowids in range" ({name}`Effect.Satisfies`). Any error other than
 {name}`ExecutionError.constraintFail` requires nothing. Proof sketch: the data check of the INSERT
@@ -241,13 +243,13 @@ theorem runStatement_insert_rowidsInRange (clock : Int) (counters : Counters) (p
     (target : Nat) (rows : List (List Resolved.Cell)) (returning : List (Resolved.Expr × String))
     (subqueries : List Resolved.Query) {database : Database} (inRange : database.RowidsInRange)
     (ready : (runStatement clock counters parameters (.insert target rows returning subqueries none)
-      database).ready = true) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies
+      database none sourceImage).ready = true) :
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies
       Database.RowidsInRange :=
   runStatement_insert_atom (atom := Table.RowidsInRange) clock counters parameters target rows returning
     subqueries inRange fun _ found _ => (insertReady_parts (runStatement_insert_ready ready found)).2.2.2
 
-/-- For every clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
 and every database whose rows are wide: if the run of a plain INSERT is ready, the effect satisfies
 "rows wide" ({name}`Effect.Satisfies`): every row has one cell for each column. Any error other than
 {name}`ExecutionError.constraintFail` requires nothing. Proof sketch: the data check of the INSERT
@@ -257,14 +259,14 @@ theorem runStatement_insert_rowsWide (clock : Int) (counters : Counters) (parame
     (target : Nat) (rows : List (List Resolved.Cell)) (returning : List (Resolved.Expr × String))
     (subqueries : List Resolved.Query) {database : Database} (wide : database.RowsWide)
     (ready : (runStatement clock counters parameters (.insert target rows returning subqueries none)
-      database).ready = true) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies
+      database none sourceImage).ready = true) :
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies
       Database.RowsWide :=
   runStatement_insert_atom (atom := Table.RowsWide) clock counters parameters target rows returning
     subqueries wide fun _ found _ => LiteralData.inserted_wide ((Database.EveryTable_iff _ _).mp ((Database.RowsWide_iff _).mp wide) _ _ found)
       (insertReady_parts (runStatement_insert_ready ready found)).2.1
 
-/-- For every clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, returning list and subqueries,
 and every database whose rows are stored: if the run of a plain INSERT is ready, the effect satisfies
 "rows stored" ({name}`Effect.Satisfies`): every cell is in the stored form of its column. Any error
 other than {name}`ExecutionError.constraintFail` requires nothing. Proof sketch: the data check of the
@@ -274,15 +276,15 @@ theorem runStatement_insert_rowsStored (clock : Int) (counters : Counters) (para
     (target : Nat) (rows : List (List Resolved.Cell)) (returning : List (Resolved.Expr × String))
     (subqueries : List Resolved.Query) {database : Database} (stored : database.RowsStored)
     (ready : (runStatement clock counters parameters (.insert target rows returning subqueries none)
-      database).ready = true) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies
+      database none sourceImage).ready = true) :
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies
       Database.RowsStored :=
   runStatement_insert_atom (atom := Table.RowsStored) clock counters parameters target rows returning
     subqueries stored fun _ found _ =>
       let parts := insertReady_parts (runStatement_insert_ready ready found)
       LiteralData.inserted_stored ((Database.EveryTable_iff _ _).mp ((Database.RowsStored_iff _).mp stored) _ _ found) parts.1 parts.2.2.1
 
-/-- For every limits, clock value, counters, parameter list, target, rows of cells, returning list and
+/-- For every read image, limits, clock value, counters, parameter list, target, rows of cells, returning list and
 subqueries, and every database whose rows are aliased and whose catalog is valid under the limits: if the
 run of a plain INSERT is ready, the effect satisfies "rows aliased" ({name}`Effect.Satisfies`): the
 alias cell of every row is the integer rowid. Any error other than {name}`ExecutionError.constraintFail`
@@ -294,8 +296,8 @@ theorem runStatement_insert_rowsAliased (limits : Limits) (clock : Int) (counter
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (aliased : database.RowsAliased) (valid : database.catalog.Valid limits)
     (ready : (runStatement clock counters parameters (.insert target rows returning subqueries none)
-      database).ready = true) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies
+      database none sourceImage).ready = true) :
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies
       Database.RowsAliased :=
   runStatement_insert_atom (atom := Table.RowsAliased) clock counters parameters target rows returning
     subqueries aliased fun _ found _ => LiteralData.inserted_aliased ((Database.EveryTable_iff _ _).mp ((Database.RowsAliased_iff _).mp aliased) _ _ found)
@@ -311,7 +313,7 @@ is not generated; an UPDATE that would set the alias to a value that is not an i
 writes ({lit}`LiteralData.updateMismatch`). "Rowids in range" assumes that the run is ready
 ({lit}`StatementRun.ready`), because an UPDATE can move a row to a rowid out of range. -/
 
-/-- For every clock value, counters, parameter list, target, assignments, filter, returning list and
+/-- For every read image, clock value, counters, parameter list, target, assignments, filter, returning list and
 subqueries, and every database whose rowids are distinct: the effect of a plain UPDATE satisfies "rowids
 distinct" ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have distinct rowids in every table. Any other error requires
@@ -322,11 +324,11 @@ theorem runStatement_update_rowidsDistinct (clock : Int) (counters : Counters) (
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (distinct : database.RowidsDistinct) :
     (runStatement clock counters parameters (.update target assignments filter returning subqueries none)
-      database).effect.Satisfies Database.RowidsDistinct :=
+      database none sourceImage).effect.Satisfies Database.RowidsDistinct :=
   runStatement_update_atom (atom := Table.RowidsDistinct) clock counters parameters target assignments filter
     returning subqueries distinct fun _ _ _ passed => passed_rowidsDistinct passed
 
-/-- For every clock value, counters, parameter list, target, assignments, filter, returning list and
+/-- For every read image, clock value, counters, parameter list, target, assignments, filter, returning list and
 subqueries, and every database whose rowids are in range: if the run of a plain UPDATE is ready, the
 effect satisfies "rowids in range" ({name}`Effect.Satisfies`). Any error other than
 {name}`ExecutionError.constraintFail` requires nothing. Proof sketch: the data check of the UPDATE
@@ -336,13 +338,13 @@ theorem runStatement_update_rowidsInRange (clock : Int) (counters : Counters) (p
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (inRange : database.RowidsInRange)
     (ready : (runStatement clock counters parameters (.update target assignments filter returning subqueries none)
-      database).ready = true) :
+      database none sourceImage).ready = true) :
     (runStatement clock counters parameters (.update target assignments filter returning subqueries none)
-      database).effect.Satisfies Database.RowidsInRange :=
+      database none sourceImage).effect.Satisfies Database.RowidsInRange :=
   runStatement_update_atom (atom := Table.RowidsInRange) clock counters parameters target assignments filter
     returning subqueries inRange fun _ found _ _ => (updateReady_parts (runStatement_update_ready ready found)).2
 
-/-- For every clock value, counters, parameter list, target, assignments, filter, returning list and
+/-- For every read image, clock value, counters, parameter list, target, assignments, filter, returning list and
 subqueries, and every database whose rows are wide: the effect of a plain UPDATE satisfies "rows wide"
 ({name}`Effect.Satisfies`): every row has one cell for each column. Any error other than
 {name}`ExecutionError.constraintFail` requires nothing. The statement does not need to be ready.
@@ -352,11 +354,11 @@ theorem runStatement_update_rowsWide (clock : Int) (counters : Counters) (parame
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (wide : database.RowsWide) :
     (runStatement clock counters parameters (.update target assignments filter returning subqueries none)
-      database).effect.Satisfies Database.RowsWide :=
+      database none sourceImage).effect.Satisfies Database.RowsWide :=
   runStatement_update_atom (atom := Table.RowsWide) clock counters parameters target assignments filter
     returning subqueries wide fun _ found _ _ => LiteralData.updated_wide ((Database.EveryTable_iff _ _).mp ((Database.RowsWide_iff _).mp wide) _ _ found)
 
-/-- For every clock value, counters, parameter list, target, assignments, filter, returning list and
+/-- For every read image, clock value, counters, parameter list, target, assignments, filter, returning list and
 subqueries, and every database whose rows are stored: the effect of a plain UPDATE satisfies "rows
 stored" ({name}`Effect.Satisfies`): every cell is in the stored form of its column. Any error other than
 {name}`ExecutionError.constraintFail` requires nothing. The statement does not need to be ready.
@@ -366,11 +368,11 @@ theorem runStatement_update_rowsStored (clock : Int) (counters : Counters) (para
     (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query) {database : Database}
     (stored : database.RowsStored) :
     (runStatement clock counters parameters (.update target assignments filter returning subqueries none)
-      database).effect.Satisfies Database.RowsStored :=
+      database none sourceImage).effect.Satisfies Database.RowsStored :=
   runStatement_update_atom (atom := Table.RowsStored) clock counters parameters target assignments filter
     returning subqueries stored fun _ found _ _ => LiteralData.updated_stored ((Database.EveryTable_iff _ _).mp ((Database.RowsStored_iff _).mp stored) _ _ found)
 
-/-- For every limits, clock value, counters, parameter list, target, assignments, filter, returning list
+/-- For every read image, limits, clock value, counters, parameter list, target, assignments, filter, returning list
 and subqueries, and every database whose rows are aliased and whose catalog is valid under the limits:
 the effect of a plain UPDATE satisfies "rows aliased" ({name}`Effect.Satisfies`): the alias cell of every
 row is the integer rowid. Any error other than {name}`ExecutionError.constraintFail` requires nothing.
@@ -383,7 +385,7 @@ theorem runStatement_update_rowsAliased (limits : Limits) (clock : Int) (counter
     (subqueries : List Resolved.Query) {database : Database} (aliased : database.RowsAliased)
     (valid : database.catalog.Valid limits) :
     (runStatement clock counters parameters (.update target assignments filter returning subqueries none)
-      database).effect.Satisfies Database.RowsAliased :=
+      database none sourceImage).effect.Satisfies Database.RowsAliased :=
   runStatement_update_atom (atom := Table.RowsAliased) clock counters parameters target assignments filter
     returning subqueries aliased fun _ found accepted _ =>
       LiteralData.updated_aliased ((Database.EveryTable_iff _ _).mp ((Database.RowsAliased_iff _).mp aliased) _ _ found)

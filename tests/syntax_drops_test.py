@@ -1,15 +1,13 @@
-"""The mapping of DROP TABLE, DROP VIEW and DROP INDEX to Syntax JSON (`drop` in `packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Schema.lean`,
+"""The mapping of DROP TABLE, DROP VIEW, DROP TRIGGER and DROP INDEX to Syntax JSON (`drop` in `packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Schema.lean`,
 through the text package's program).
 
-ADR 0014, slice 7: the translation keeps the name as written and `IF EXISTS` as a flag, and
-refuses a schema name, which the model does not describe.
+ADR 0014, slice 7: the translation keeps the schema and local name separate and `IF EXISTS` as a flag.
 """
 
 from collections.abc import Callable
 
 import pytest
 
-from belay.sqlite.errors import SqlError
 from conformance.sql_text import Translation
 
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_native]
@@ -30,10 +28,13 @@ def test_drops_keep_the_name_and_if_exists(parse_sql: Callable[..., Translation]
         {"dropView": {"name": "Mixed V", "ifExists": False}}, {"dropView": {"name": "v", "ifExists": True}}]
 
 
-@pytest.mark.parametrize("sql", ["DROP TABLE main.t;", "DROP INDEX IF EXISTS temp.i;", "DROP VIEW main.v;"])
-def test_drop_with_a_schema_name_is_refused(parse_sql: Callable[..., Translation], sql: str) -> None:
-    """`drop` refuses a schema name at its range, as the other statements do."""
-    with pytest.raises(SqlError) as raised:
-        parse_sql(sql).statements()
-    assert raised.value.status == "UNSUPPORTED"
-    assert "A schema name is not modeled" in str(raised.value)
+@pytest.mark.parametrize(("kind", "schema", "name", "exists"), [
+    ("Table", "main", "t", False), ("Index", "temp", "i", True),
+    ("View", "main", "v", False), ("Trigger", "TeMp", "r.x", True),
+])
+def test_drop_keeps_the_schema_and_local_name(
+        parse_sql: Callable[..., Translation], kind: str, schema: str, name: str, exists: bool) -> None:
+    """The schema is independent of the object type and IF EXISTS flag."""
+    clause = "IF EXISTS " if exists else ""
+    sql = f"DROP {kind} {clause}{schema}.[{name}];"
+    assert mapped(parse_sql, sql) == [{"drop" + kind: {"name": name, "schema": schema, "ifExists": exists}}]
