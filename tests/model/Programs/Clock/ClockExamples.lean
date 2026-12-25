@@ -98,7 +98,8 @@ UPDATE skips its timestamp assignment. After INSERT the same assignment
 needs a reading, and a supplied clock permits exactly one changed row. -/
 private def recordedUpdate : Bool := Id.run do
   let ctx : ResolveContext := { profile := Profile.pinned, mode := .execution }
-  let s : SqliteSystem := { handles := [(0, { file := none, current := { state := { database := emptyT, counters := Counters.newConnection } } })] }
+  let .ok s := SqliteSystem.empty.restore 0 none
+    { state := { database := emptyT, counters := Counters.newConnection } } | return false
   let update := Syntax.Statement.update (name! "t") [(name! "b", .call "unixepoch" [])] none
   let .continued (.done 0) next [] := s.runRecorded 0 ctx none 0 update [] | return false
   let insert := Syntax.Statement.insert (name! "t") none [[.string [120], .numeric "1"]] []
@@ -114,7 +115,8 @@ projection, but an aggregate can still return a row. A populated scan also
 needs clock evidence. -/
 private def recordedCopy : Bool := Id.run do
   let ctx : ResolveContext := { profile := Profile.pinned, mode := .execution }
-  let s : SqliteSystem := { handles := [(0, { file := none, current := { state := { database := emptyT, counters := Counters.newConnection } } })] }
+  let .ok s := SqliteSystem.empty.restore 0 none
+    { state := { database := emptyT, counters := Counters.newConnection } } | return false
   let copy := fun (e : Syntax.Expr) => Syntax.Statement.insertSelect (name! "t") none
     { columns := [.expression e none "x", .expression (.call "unixepoch" []) none "unixepoch()"],
       source := some { table := name! "t", alias := none }, joins := [], filter := none,

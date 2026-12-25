@@ -98,6 +98,32 @@ def implicitCommit (s : SqliteSystem) (id : Int) (h : SqliteHandle) (write : Boo
     let first := finish x transition
     .continued first.output first.next (xs.map fun y => finish y.execution y.transition)
 
+/-- The possible outcomes of rollback journal arbitration. -/
+inductive Journal where
+  /-- Execute with the requested lock. -/
+  | proceed
+  /-- Cannot acquire a requested lock. -/
+  | busy
+  /-- A blocked COMMIT retains its writes and prevents new readers. -/
+  | pending
+  /-- A statement may execute, but cannot commit changes implicitly. -/
+  | blockedCommit
+
+/-- Decide contention on one shared file before looking at row counts. -/
+def journal (peers : List FileAccess) (held wanted : FileAccess) (idle : Bool)
+    (resolved : Resolved.Statement) : Journal := Id.run do
+  if peers.isEmpty then return .proceed
+  if resolved matches .commit then
+    if held == .reserved || held == .pending then return .pending
+    return .proceed
+  if wanted == .exclusive || (wanted == .reserved && peers.any (· != .reader)) then
+    return .busy
+  if wanted == .reader && held == .unlocked &&
+      peers.any (fun a => a == .pending || a == .exclusive) then
+    return .busy
+  if wanted == .reserved && idle && !(resolved matches .begin) then return .blockedCommit
+  return .proceed
+
 /-- Apply default rollback-journal contention to one resolved statement. Readers
 can coexist with a reserved writer. A failed explicit commit prevents new readers
 until the writer retries, rolls back or closes. -/
@@ -108,27 +134,22 @@ def dispatch (s : SqliteSystem) (id : Int) (h : SqliteHandle) (sql : Syntax.Stat
   let wanted := if nested then FileAccess.unlocked else request sql resolved
   let held := h.access
   let peers := s.locks id h
-  let normal := SystemStep.lift (s.update id { h with access := acquire held wanted })
+  let normal := SystemStep.lift (s.update id (h.withAccess (acquire held wanted)))
     (ranScriptStep index parameters h.current resolved after value computation transition)
-  if peers.isEmpty then return normal
-  let writer := peers.any (· != .reader)
   let write := resolved.kind matches .write
-  if resolved matches .commit then
-    if held == .reserved || held == .pending then
-      return s.busy id { h with access := .pending } false
-    return normal
-  if wanted == .exclusive || (wanted == .reserved && writer) then
-    return s.busy id h write
-  if wanted == .reader && held == .unlocked &&
-      peers.any (fun a => a == .pending || a == .exclusive) then
-    return s.busy id h false
-  if wanted == .reserved && h.current.state.snapshot.isNone && !(resolved matches .begin) then
+  match journal peers held wanted h.current.state.snapshot.isNone resolved with
+  | .proceed => return normal
+  | .busy => return s.busy id h write
+  | .pending => return s.busy id (h.withAccess .pending) false
+  | .blockedCommit =>
     return s.implicitCommit id h write
       (StatementExecution.ofRun parameters h.current resolved after value computation transition)
       transition (StatementExecution.ofAlternatives index parameters h.current resolved after value computation)
-  return normal
 
-/-- Execute one statement on the selected handle. Use the same context, clock, position
+/-- Execute on the MAIN projection for comparison with the single-image script semantics.
+This projection omits catalog loading and prepared statement invalidation, even
+when TEMP is empty. Use {lit}`runSession` for connection programs.
+Use the same context, clock, position
 and bindings as {name}`runScriptStep`. For example, use index zero and no bindings for
 the first constant query. -/
 def run (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option Clock)

@@ -1,0 +1,105 @@
+{
+  "caller": "codex",
+  "commit": "ded937466fdb887f5c0ad8bfa818ecb9ee00d909",
+  "date": "2026-12-24T23:53:11+00:00",
+  "exit": 0,
+  "files": [
+    "docs/development/lean-simplification-goal.md",
+    "docs/semantic-subset.md",
+    "packages/belay/Belay/Sqlite/Program/System.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/Schemas.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/SessionJournalLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/SystemLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaAccess.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaStep.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionJournal.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionPrepare.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionStep.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SystemStep.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/Prepared.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/System.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261224-connection-schemas.status.md",
+    "tests/model/Programs/Clock/ClockExamples.lean",
+    "tests/surface/Programs/Tests/SchemaSessionRuns.lean",
+    "tests/surface_schema_script_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261224T235311Z-ded93746#1",
+      "line": 152,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SystemStep.lean",
+      "rule": "R4",
+      "severity": "should",
+      "text": "The surface now executes through `runSession`, but the earlier main-only path `SqliteSystem.run`/`runRecorded` stays as a second execution path. The theorems in `SystemLaws.lean` (`run_project`, `runRecorded_clock_independent`) are proved about that path, not about the one the surface executes. Fix: either delete `run`/`runRecorded` and move their callers, laws and clock examples to `runSession`/`stepSql`, or document `run` as the single-image projection and prove that it agrees with `runSession` when TEMP is unused."
+    },
+    {
+      "id": "20261224T235311Z-ded93746#2",
+      "line": 36,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionPrepare.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "`Syntax.Statement.opensBeforeLoad` matches over `Syntax.Statement` with a catch-all `_ => false`, so a new statement constructor that opens TEMP early causes no compile error. Fix: list each `Syntax.Statement` constructor, as `loadsCatalog` does."
+    },
+    {
+      "id": "20261224T235311Z-ded93746#3",
+      "line": 44,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionPrepare.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "`SchemaPlan.opensTemp` handles the remaining `Syntax.Statement` constructors with a catch-all `_` case. Fix: give one case for each constructor, so that a new statement kind must decide if it opens the TEMP pager."
+    },
+    {
+      "id": "20261224T235311Z-ded93746#4",
+      "line": 88,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstrings of `setMain_main`, `setMain_temp`, `setTemp_temp` and `setTemp_main` name the projection but do not say what it equals. Fix: restate each conclusion, for example \"After {name}`setMain` with `x`, the MAIN slot equals `x`.\""
+    },
+    {
+      "id": "20261224T235311Z-ded93746#5",
+      "line": 56,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/SessionJournalLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `refresh_private` mentions only the two TEMP conjuncts. It leaves out the assumptions (shared file key, unlocked access) and the two MAIN conjuncts (the visible MAIN becomes `db`, and a saved MAIN becomes `db`). Fix: give the assumptions and one item for each of the four conjuncts."
+    },
+    {
+      "id": "20261224T235311Z-ded93746#6",
+      "line": 106,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionPrepare.lean",
+      "rule": "R10",
+      "severity": "should",
+      "text": "The `prepareSql` failure message does not say on which connection or for which statement key preparation failed. Fix: include the connection id and statement key, and point to `runSession` to see the SQLite error."
+    }
+  ],
+  "id": "20261224T235311Z-ded93746",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "89c530f380946fd941b2a95f281ad07d7cfbffac..ded937466fdb887f5c0ad8bfa818ecb9ee00d909",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

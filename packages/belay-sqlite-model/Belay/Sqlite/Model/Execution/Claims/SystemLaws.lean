@@ -5,6 +5,7 @@ import all Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import all Belay.Sqlite.Model.Execution.State.System
 
+import Belay.Sqlite.Model.Catalog.SchemaLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Expressions.StructureLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
@@ -34,8 +35,12 @@ namespace Belay.Sqlite.Model.SqliteSystem
 Proof sketch: the lookup finds the new head of the handle list. -/
 theorem connection_update (s : SqliteSystem) (id : Int) (h : SqliteHandle) (next : Connection) :
     (s.update id h next).connection id = some next := by
-  unfold update
-  split <;> simp [connection, List.lookup]
+  cases next with
+  | mk state foreign recursive =>
+    cases state with
+    | mk db saved clock counters =>
+      cases saved <;> simp [update, connection, SqliteHandle.current, SqliteHandle.withAccess,
+        SqliteHandle.withMain] <;> split <;> simp
 
 /-- A statement successor preserves every other committed file. This also applies to a
 private memory connection, which has no file. Proof sketch: the update either keeps the
@@ -93,7 +98,7 @@ theorem run_project (s : SqliteSystem) (id : Int) (h : SqliteHandle)
   split <;> try rfl
   split <;> try rfl
   split <;> try rfl
-  simp [dispatch, free, lift_project]
+  simp [dispatch, free, journal, lift_project]
 
 /-- For an empty target, the supported UPDATE has the same computation at
 all clock values. Proof sketch: the filter passes the check on the empty

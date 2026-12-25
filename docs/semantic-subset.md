@@ -327,6 +327,23 @@ destination. A TEMP trigger can fire on MAIN and write private tables.
 Its binding survives a shadow created later. Reloading the schema
 resolves the target again. The row engine still excludes executions
 combining nested writes and subqueries.
+
+`SqliteProgram.onConnection` runs successive calls on one handle.
+Open two handles with the same file key for shared MAIN and independent
+TEMP images. A deferred transaction can write TEMP before it reads
+MAIN. A peer can commit changes to MAIN during that time. A busy
+explicit commit keeps both images until retry or rollback. The model
+assumes a rollback journal and sequential stepping.
+
+For separate preparation, use `SqliteSystem.prepareSql` with a handle,
+statement key, resolution context, API generation and statement.
+`stepSql` supplies the current bindings on each execution. A legacy
+statement can return an error on schema change. The later APIs can
+resolve it again against the new schema. Use `finalizeSql` to discard
+an idle statement. Preparing a TEMP table can open TEMP even if the
+caller never steps the statement. `runSession` combines preparation and
+execution for one call.
+
 The [execution profile](execution-profile.md) for conformance is unchanged.
 
 Every command retains its original half-open UTF-8 byte span; semicolons in names
