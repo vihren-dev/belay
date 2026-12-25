@@ -2,7 +2,7 @@
 
 `just review` gives this checklist to an independent reviewer for one pull request
 (see `tools/review.py`). Codex reviews PRs from Claude Code sessions,
-and Claude Code reviews PRs from Codex sessions.
+and AGY reviews PRs from Codex sessions.
 
 ## How to review
 
