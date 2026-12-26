@@ -4,7 +4,7 @@ SQLite 3.51.0 refuses the column on a nonempty table ("Cannot add a NOT NULL col
 NULL") only when the written default is the literal NULL: `NULL` and `(NULL)`, and the bare `+NULL`, whose
 grammar drops the plus. A sign or a cast of NULL (`-NULL`, `(+NULL)`, `(-NULL)`, `(CAST(NULL AS INT))`) is an
 expression that evaluates to NULL: SQLite adds the column and stores NULL in the existing rows. The model
-decides only the spelling `NULL`; every other spelling is outside the model, which the harness reports as
+decides the spellings `NULL` and `(NULL)`; every other spelling is outside the model, which the harness reports as
 unsupported instead of agreeing or disagreeing, so no claim rests on them (task
 `plans/20261024-foreign-key-atoms.task.md`, the ADD COLUMN default correction).
 """
@@ -29,7 +29,7 @@ READ_BACK = "SELECT a, b FROM t;"
 """The rows after the statement: they show the stored NULL, or the unchanged table."""
 
 FORMS: list[tuple[str, bool, bool]] = [
-    ("NULL", True, True), ("+NULL", True, False), ("-NULL", False, False), ("(NULL)", True, False),
+    ("NULL", True, True), ("+NULL", True, False), ("-NULL", False, False), ("(NULL)", True, True),
     ("(+NULL)", False, False), ("(-NULL)", False, False), ("(CAST(NULL AS INT))", False, False)]
 """Each written default with whether SQLite 3.51.0 refuses it on a populated table, and whether the
 model decides it. The empty table accepts every form."""
@@ -39,7 +39,7 @@ model decides it. The empty table accepts every form."""
 def test_null_default_spelling_matches_native(default: str, refused: bool, decided: bool, runtime_root: Path,
                                               tmp_path: Path) -> None:
     """Native SQLite refuses a populated table exactly for the literal spellings; the model agrees with
-    the native run of the spelling that it decides, on both tables, and leaves the others unsupported."""
+    the native run of the spellings that it decides, on both tables, and leaves the others unsupported."""
     translator = runtime_translator(runtime_root)
     add = f"ALTER TABLE t ADD COLUMN b INT NOT NULL DEFAULT {default}; {READ_BACK}"
     prepared, refusals = [], []
