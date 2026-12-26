@@ -106,3 +106,21 @@ private def checkEdit (key old : Nat) (value : Option Nat) : Bool :=
   [3, 5, 7].all fun a => checkEdit k a none && checkEdit k a (some 9)
 
 end AssignmentExamples
+
+namespace Belay.Sqlite.Model
+
+/-- Check {name}`RowAssignment.witness` after observations arrive out of key
+order. A later deletion must leave a hole without moving the pinned row. -/
+private def physicalCopy : Bool := Id.run do
+  let s : RowAssignment := Bags.Assignment.fresh 1 [[.integer 10], [.integer 20], [.integer 30], [.integer 20]]
+  let some t := s.pin 2 [.integer 30] | return false
+  let some u := t.pin 4 [.integer 10] | return false
+  let some v := u.edit 1 [.integer 20] none | return false
+  let entries := fun (group : RowAssignment) =>
+    group.witness.map fun row => (row.rowid, row.values)
+  return entries u == [(1, [.integer 20]), (2, [.integer 30]), (3, [.integer 20]), (4, [.integer 10])] &&
+    entries v == [(2, [.integer 30]), (3, [.integer 20]), (4, [.integer 10])]
+
+#guard physicalCopy
+
+end Belay.Sqlite.Model
