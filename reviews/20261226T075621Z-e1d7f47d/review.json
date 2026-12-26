@@ -1,0 +1,102 @@
+{
+  "caller": "codex",
+  "commit": "e1d7f47df9e5f1b5fbbbec8498b2698e97115f86",
+  "date": "2026-12-26T07:56:21+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay/Belay/Sqlite/Program/Session.lean",
+    "packages/belay/Belay/Sqlite/Program/System.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/SessionJournalLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/Coverage.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/CoverageLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaStep.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaValidityLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionStep.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/CoverageFrameLaws.lean",
+    "plans/20261225-adr37.status.md",
+    "tests/surface/Programs/Tests/SchemaSessionRuns.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261226T075621Z-e1d7f47d#1",
+      "line": 70,
+      "path": "packages/belay/Belay/Sqlite/Program/Session.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`Sql.SessionBranch` changed from `connection.step` to per-attempt branching over `connection.attempts`, including per-attempt `.error` results, without updating its plain-words docstring. Fix: update the `Sql.SessionBranch` docstring so it restates the `SchemaConnection.attempts` cases and the per-attempt `.error` branch."
+    },
+    {
+      "id": "20261226T075621Z-e1d7f47d#2",
+      "line": 247,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaValidityLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The proof sketch of `SchemaConnection.attempt_valid` omits the incomplete-coverage branch handled by `SchemaPlan.covered_valid`. Fix: state in the proof sketch that `SchemaConnection.attempt_valid` splits on `run.ready` and delegates incomplete orders to `SchemaPlan.covered_valid`."
+    },
+    {
+      "id": "20261226T075621Z-e1d7f47d#3",
+      "line": 250,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaValidityLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`SchemaConnection.attempt_valid` omits its universal quantifiers in its docstring, refers to \"the step\" instead of `SchemaConnection.attempts`, and uses `{lit}` spans instead of checked `{name}` references. Fix: restate all quantifiers and assumptions of `SchemaConnection.attempt_valid` in plain words with checked `{name}` references."
+    },
+    {
+      "id": "20261226T075621Z-e1d7f47d#4",
+      "line": 305,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaValidityLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The proof sketch of `SchemaConnection.step_valid` still describes preparation and execution-gate inversion even though the proof now delegates to `SchemaConnection.attempt_valid`. Fix: update the proof sketch to state that `SchemaConnection.step` projects successful attempts through `List.mapM_except_mem` to `SchemaConnection.attempt_valid`."
+    },
+    {
+      "id": "20261226T075621Z-e1d7f47d#5",
+      "line": 171,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SchemaStep.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`SchemaPlan.attempts` keeps `SchemaPlan.execute`'s old docstring and does not state why it returns per-attempt results alongside readiness gaps. Fix: explain in `SchemaPlan.attempts`'s docstring that it retains covered orders beside `.error unmodeledHere` when full readiness fails."
+    },
+    {
+      "id": "20261226T075621Z-e1d7f47d#6",
+      "line": 101,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SessionStep.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`SqliteSystem.sessionCoverage` keeps `runSession`'s old docstring and gives no reason for returning the covered `SystemExecution` list alongside the `SystemStep`. Fix: state in `sessionCoverage`'s docstring what the second component contains and why callers use `sessionCoverage` instead of `runSession`."
+    },
+    {
+      "id": "20261226T075621Z-e1d7f47d#7",
+      "line": 144,
+      "path": "tests/surface/Programs/Tests/SchemaSessionRuns.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The new test `retainsWitness` does not say in its docstring which code of this repository it checks. Fix: name the checked declarations, such as `SqliteProgram.runAll` and `SqliteSystem.sessionCoverage`, in the `retainsWitness` docstring."
+    }
+  ],
+  "id": "20261226T075621Z-e1d7f47d",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "0dce00b4ec01241b3eeeadec75181de85e28cb7a..e1d7f47df9e5f1b5fbbbec8498b2698e97115f86",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -40,10 +40,11 @@ namespace SqliteSystem
 /-- Execute a prepared program after checking its dependencies.
 Acquisition stops at the first busy file. In this profile MAIN comes
 first and the only remaining pager is private, so a failed acquisition
-cannot add a TEMP lock. -/
+cannot add a TEMP lock. The first component is the complete projection.
+The second supplies covered alternatives only if that projection ended. -/
 def executePlan (s : SqliteSystem) (id : Int) (h : SqliteHandle) (p : PreparedSql)
     (profile : Profile) (clock : Option Clock) (index : Nat) (params : List Value)
-    (recorded : Bool) : SystemStep := Id.run do
+    (recorded : Bool) : SystemStep × List SystemExecution := Id.run do
   let plan := p.livePlan h
   let statement := plan.statement
   let idle := h.session.state.snapshot.isNone
@@ -51,27 +52,30 @@ def executePlan (s : SqliteSystem) (id : Int) (h : SqliteHandle) (p : PreparedSq
   let action := journal (s.locks id h) h.access wanted.main idle statement
   let write := statement.kind matches .write
   match action with
-  | .busy => return s.busy id h write
-  | .pending => return s.busy id (h.withAccess .pending) false
+  | .busy => return (s.busy id h write, [])
+  | .pending => return (s.busy id (h.withAccess .pending) false, [])
   | .proceed | .blockedCommit =>
     let supplied := if recorded then plan.recordedClock h clock else clock
     let finish := fun (x : SchemaExecution) =>
       if action matches .blockedCommit then s.blockedExecution id h write x
       else SystemExecution.mk x.output (s.publishSession id h plan wanted x)
-    match plan.execute h.session profile supplied index params with
-    | .error reason => return .ended reason
-    | .ok [] => return .ended unmodeledHere
+    let attempts := plan.attempts h.session profile supplied index params
+    match attempts.bind (·.mapM _root_.id) with
+    | .error reason =>
+      let covered := (attempts.toOption.getD []).filterMap fun attempt => attempt.toOption.map finish
+      return (.ended reason, covered)
+    | .ok [] => return (.ended unmodeledHere, [])
     | .ok (x :: xs) =>
       let primary := finish x
-      return .continued primary.output primary.next (xs.map finish)
+      return (.continued primary.output primary.next (xs.map finish), [])
 
 /-- Finish a direct call or a reprepare. A failed prepare cannot
 execute the write. A saved statement remains available for retry. -/
 def runCompiled (s : SqliteSystem) (id : Int) (key : Option Int) (context : ResolveContext)
     (clock : Option Clock) (index : Nat) (params : List Value) (recorded : Bool) :
-    Except String Preparation → SystemStep
-  | .error reason => .ended reason
-  | .ok (.failed h code) => .continued (.error code) (s.putHandle id h) []
+    Except String Preparation → SystemStep × List SystemExecution
+  | .error reason => (.ended reason, [])
+  | .ok (.failed h code) => (.continued (.error code) (s.putHandle id h) [], [])
   | .ok (.ready h p) =>
     let next := match key with
       | none => h
@@ -81,25 +85,40 @@ def runCompiled (s : SqliteSystem) (id : Int) (key : Option Int) (context : Reso
 /-- Execute with the supplied parameter values. The legacy API
 reports {lit}`SQLITE_ERROR` on an expired statement. The two later APIs
 recompile against the current catalogs and keep the replacement. -/
-def stepSql (s : SqliteSystem) (id key : Int) (context : ResolveContext) (clock : Option Clock)
-    (index : Nat) (params : List Value) (recorded : Bool := false) : SystemStep := Id.run do
-  let some h := s.handles.lookup id | return .ended s!"Unknown connection {id}. Execute on a live handle."
-  let some p := h.statements.lookup key | return .ended s!"Unknown statement {key}. Prepare before execution."
+def preparedCoverage (s : SqliteSystem) (id key : Int) (context : ResolveContext) (clock : Option Clock)
+    (index : Nat) (params : List Value) (recorded : Bool := false) :
+    SystemStep × List SystemExecution := Id.run do
+  let some h := s.handles.lookup id | return (.ended s!"Unknown connection {id}. Execute on a live handle.", [])
+  let some p := h.statements.lookup key | return (.ended s!"Unknown statement {key}. Prepare before execution.", [])
   if p.current h then return s.executePlan id h p context.profile clock index params recorded
   match p.api with
-  | .v1 => return .continued (.error 1) s []
+  | .v1 => return (.continued (.error 1) s [], [])
   | .v2 | .v3 =>
     return s.runCompiled id (some key) context clock index params recorded
       (h.compile (s.locks id h) context p.api p.sql)
 
+/-- Execute a prepared statement with complete coverage. Use
+{name}`preparedCoverage` to inspect witnesses alongside a gap. -/
+def stepSql (s : SqliteSystem) (id key : Int) (context : ResolveContext) (clock : Option Clock)
+    (index : Nat) (params : List Value) (recorded : Bool := false) : SystemStep :=
+  (s.preparedCoverage id key context clock index params recorded).1
+
 /-- A direct call prepares and executes once without keeping a statement
-key. Use {name}`prepareSql` and {name}`stepSql` to separate the two calls. -/
-def runSession (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option Clock)
-    (index : Nat) (sql : Syntax.Statement) (params : List Value) (recorded : Bool := false) : SystemStep :=
+key. The second component retains witnesses when the first reports
+incomplete coverage. Use {name}`prepareSql` and {name}`stepSql` to separate the two calls. -/
+def sessionCoverage (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option Clock)
+    (index : Nat) (sql : Syntax.Statement) (params : List Value) (recorded : Bool := false) :
+    SystemStep × List SystemExecution :=
   match s.handles.lookup id with
-  | none => .ended s!"Unknown connection {id}. Execute on a live handle."
+  | none => (.ended s!"Unknown connection {id}. Execute on a live handle.", [])
   | some h => s.runCompiled id none context clock index params recorded
       (h.compile (s.locks id h) context .v2 sql)
+
+/-- A direct call that requires a complete listing. Use {name}`sessionCoverage`
+to inspect the covered orders when one order stops. -/
+def runSession (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option Clock)
+    (index : Nat) (sql : Syntax.Statement) (params : List Value) (recorded : Bool := false) : SystemStep :=
+  (s.sessionCoverage id context clock index sql params recorded).1
 
 end SqliteSystem
 end Belay.Sqlite.Model

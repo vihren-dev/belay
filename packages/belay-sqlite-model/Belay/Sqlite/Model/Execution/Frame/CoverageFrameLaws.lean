@@ -38,7 +38,9 @@ theorem partialExecutions_origin {ctx : ResolveContext} {clock : Option Clock} {
       resolveStatement ctx c.resolveState statement =
         .ok (.insertSelect target cells query clauses returning algorithm subqueries none, after) ∧
       c.state.database.table target = some table ∧
-      insertOrderAttempt index args c after value target cells query clauses returning algorithm subqueries
+      insertOrderAttempt c.state.database
+        (fun s => StatementExecution.traceAlternative index args c s after value)
+        args c value target cells query clauses returning algorithm subqueries
         table production = .ok traced ∧ found = traced.execution := by
   unfold partialExecutions runScriptStepWith at member
   repeat' first | contradiction | split at member | dsimp only at member
@@ -46,7 +48,7 @@ theorem partialExecutions_origin {ctx : ResolveContext} {clock : Option Clock} {
   cases attempt with
   | error => contradiction
   | ok traced =>
-    unfold incompleteAttempts at included
+    unfold incompleteAttempts incompleteAttemptsWith at included
     split at included
     · dsimp only at included
       split at included

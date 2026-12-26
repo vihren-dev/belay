@@ -15,6 +15,8 @@ import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import Belay.Sqlite.Model.Query.Exec -- shake: keep
 
+import Belay.Sqlite.Model.Execution.Dispatch.Coverage
+
 public section
 
 set_option doc.verso true
@@ -165,10 +167,12 @@ def SchemaPlan.finish (plan : SchemaPlan) (profile : Profile) (connection : Sche
 
 /-- Execute all alternatives against the same entry state. Nested effects
 can reach other images. Expressions and result construction use the same scan
-frame, which is never installed into a slot. -/
-def SchemaPlan.execute (plan : SchemaPlan) (connection : SchemaConnection) (profile : Profile)
+frame, which is never installed into a slot. A common failure stops all
+orders. Separate results retain successful writes when another order
+encounters a gap. -/
+def SchemaPlan.attempts (plan : SchemaPlan) (connection : SchemaConnection) (profile : Profile)
     (clock : Option Clock) (index : Nat) (parameters : List Value) :
-    Except String (List SchemaExecution) := do
+    Except String (List (Except String SchemaExecution)) := do
   let some target := connection.focus plan.slot | throw unmodeledHere
   let statement ← plan.program connection.state.database
   let some value := statementClock clock index statement | throw clockUnmodeled
@@ -176,17 +180,36 @@ def SchemaPlan.execute (plan : SchemaPlan) (connection : SchemaConnection) (prof
     throw (counterUnknownReason kind)
   let frame ← (scanFrame plan.inputs connection.state.database target.state.database).mapError fun _ => unmodeledHere
   let run := target.state.statementRun value parameters statement none frame (some connection.state.database)
-  if !run.ready then throw unmodeledHere
-  (run :: run.alternatives.map StatementRun.Alternative.toRun).mapM
+  if !run.ready then
+    return .error unmodeledHere :: incompleteAttemptsWith frame
+      (fun stmt alt => plan.finish profile connection target stmt value index parameters frame alt.toRun)
+      parameters target statement value
+  return (run :: run.alternatives.map StatementRun.Alternative.toRun).map
     (plan.finish profile connection target statement value index parameters frame)
+
+/-- Project to a complete list, for callers that require full coverage.
+The first gap stops this projection. -/
+def SchemaPlan.execute (plan : SchemaPlan) (connection : SchemaConnection) (profile : Profile)
+    (clock : Option Clock) (index : Nat) (parameters : List Value) :
+    Except String (List SchemaExecution) := do
+  let attempts ← plan.attempts connection profile clock index parameters
+  attempts.mapM id
+
+/-- Resolve once and retain each covered order alongside gaps. Errors
+before the read frame is available affect the whole statement. -/
+def SchemaConnection.attempts (connection : SchemaConnection) (context : ResolveContext)
+    (clock : Option Clock) (index : Nat) (statement : Syntax.Statement) (parameters : List Value) :
+    Except String (List (Except String SchemaExecution)) := do
+  let plan ← connection.prepare context statement
+  plan.attempts connection context.profile clock index parameters
 
 /-- Run one written statement with its values. Re-resolve against the
 images left by the preceding statement. -/
 def SchemaConnection.step (connection : SchemaConnection) (context : ResolveContext)
     (clock : Option Clock) (index : Nat) (statement : Syntax.Statement) (parameters : List Value) :
     Except String (List SchemaExecution) := do
-  let plan ← connection.prepare context statement
-  plan.execute connection context.profile clock index parameters
+  let attempts ← connection.attempts context clock index statement parameters
+  attempts.mapM id
 
 /-- The selected traversal of a script, with its continuation. -/
 structure SchemaRun where

@@ -125,4 +125,44 @@ private def privateRead : Bool := Id.run do
 
 #guard privateRead
 
+/-- A scan needs random rowid allocation, while the order starting with
+NULL succeeds. A second handle reads only the published MAIN image. -/
+private def mixedSetup (privateSource : Bool) : SqliteProgram Unit := do
+  openConnection 1 (some "copy")
+  openConnection 2 (some "copy")
+  discard <| onConnection 1 (sql r"CREATE TABLE t(id INTEGER PRIMARY KEY);
+    CREATE TABLE s(id INTEGER PRIMARY KEY, x INTEGER); INSERT INTO s(x) VALUES(17)")
+  if privateSource then
+    discard <| onConnection 1 (sql r"CREATE TEMP TABLE s(id INTEGER PRIMARY KEY, x INTEGER)")
+  else
+    discard <| onConnection 1 (sql r"DELETE FROM s")
+  discard <| onConnection 1 (sql r"CREATE INDEX sx ON s(x); INSERT INTO s(x) VALUES(9223372036854775807),(NULL)")
+
+/-- Read the published file on the second connection. -/
+private def mixedCopy (privateSource : Bool) : SqliteProgram (List Reply) := do
+  mixedSetup privateSource
+  discard <| onConnection 1 (sql r"INSERT INTO t(id) SELECT x FROM s")
+  onConnection 2 (sql r"SELECT id FROM t ORDER BY id")
+
+/-- Check that {name}`SqliteProgram.runAll` keeps the gap alongside the concrete cross-handle witness. -/
+private def retainsWitness (privateSource : Bool) : Bool := Id.run do
+  let [gap, success] := (mixedCopy privateSource).runAll | return false
+  let .error _ := gap.value | return false
+  let .ok replies := success.value | return false
+  return replies == [.rows [[1], [9223372036854775807]]]
+
+#guard retainsWitness false
+#guard retainsWitness true
+
+/-- A saved statement exposes the same partial coverage as direct SQL. -/
+private def savedCopy : Bool := Id.run do
+  let some s := (save (mixedSetup false).run.system 7 .v2
+    (sql r"INSERT INTO t(id) SELECT x FROM s")).toOption | return false
+  let (.ended _, [witness]) := s.preparedCoverage 2 7 runContext none 0 [] | return false
+  return witness.output == .done 2 &&
+    ((onConnection 1 (sql r"SELECT id FROM t ORDER BY id")).run witness.next).replies ==
+      [(1, .rows [[1], [9223372036854775807]])]
+
+#guard savedCopy
+
 end SchemaSessionRuns

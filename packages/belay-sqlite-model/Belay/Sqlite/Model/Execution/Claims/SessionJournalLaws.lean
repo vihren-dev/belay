@@ -1,5 +1,6 @@
 module
 
+import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionStep
 import Belay.Sqlite.Model.Catalog.SchemaLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SessionJournal
@@ -50,7 +51,9 @@ theorem runSession_project (s : SqliteSystem) (id : Int) (before h : SqliteHandl
     ((s.runSession id ctx clock index sql params).executions.map fun x =>
       (x.output, (x.next.handles.lookup id).map SqliteHandle.session)) =
       xs.map (fun x => (x.output, some x.next)) := by
-  cases xs <;> simp [runSession, live, prepared, runCompiled, executePlan, free, journal,
+  change ((p.livePlan h).attempts h.session ctx.profile clock index params).bind
+    (·.mapM _root_.id) = .ok xs at ran
+  cases xs <;> simp [runSession, sessionCoverage, live, prepared, runCompiled, executePlan, free, journal,
     ran, SystemStep.executions, Function.comp_def, session_publish]
 
 /-- A failed direct prepare returns only the SQLite error and the
@@ -60,7 +63,7 @@ theorem runSession_failed (s : SqliteSystem) (id : Int) (before h : SqliteHandle
     (code : Nat) (failed : before.compile (s.locks id before) ctx .v2 sql = .ok (.failed h code))
     (clock : Option Clock) (index : Nat) (params : List Value) :
     s.runSession id ctx clock index sql params = .continued (.error code) (s.putHandle id h) [] := by
-  simp [runSession, live, failed, runCompiled]
+  simp [runSession, sessionCoverage, live, failed, runCompiled]
 
 
 /-- Every file update publishes exactly the MAIN image of its branch

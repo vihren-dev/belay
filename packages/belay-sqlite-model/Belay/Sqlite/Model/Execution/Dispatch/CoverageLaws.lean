@@ -42,7 +42,7 @@ theorem StatementExecution.traceAlternative_valid {profile : Profile} (index : N
   split at ok <;> cases ok <;> exact kept
 
 /-- For every profile, clock, counters, bindings, target, cells, clauses,
-returning columns, conflict algorithm, subqueries, database, target table
+returning columns, conflict algorithm, subqueries, database, read frame, target table
 and production, a ready {name}`insertSelectOutcome` without triggers and
 with plain subqueries and supported JSON preserves database validity.
 Proof sketch: reduce the effect to an unchanged database or an equivalent
@@ -51,16 +51,16 @@ theorem insertProduction_valid {profile : Profile} (clock : Int) (counters : Cou
     (parameters : List Value) (target : Nat) (cells : List Resolved.SourceCell)
     (clauses : List Resolved.ConflictClause) (returning : List (Resolved.Expr × String))
     (algorithm : Option ConflictAlgorithm) (subqueries : List Resolved.Query)
-    (database : Database) (table : Table) (found : database.table target = some table)
+    (database frame : Database) (table : Table) (found : database.table target = some table)
     (production : SourceProduction) (valid : database.Valid profile)
     (plain : Resolved.subqueriesPlain subqueries = true)
     (json : upsertJsonReady clauses returning = true)
-    (ready : (insertSelectOutcome clock (Resolved.statementContext clock counters parameters database subqueries)
+    (ready : (insertSelectOutcome clock (Resolved.statementContext clock counters parameters frame subqueries)
       database target table cells clauses algorithm none subqueries.isEmpty production).ready = true) :
-    (insertSelectOutcome clock (Resolved.statementContext clock counters parameters database subqueries)
+    (insertSelectOutcome clock (Resolved.statementContext clock counters parameters frame subqueries)
       database target table cells clauses algorithm none subqueries.isEmpty production).effect.Satisfies
       (Database.Valid profile) := by
-  rcases insertSelectOutcome_cases (sourceImage := database) clock counters parameters target cells
+  rcases insertSelectOutcome_cases (sourceImage := frame) clock counters parameters target cells
       clauses returning algorithm subqueries database table found subqueries.isEmpty production with
     ⟨_, kept⟩ | ⟨literals, same, imp⟩
   · rw [kept]
@@ -84,7 +84,9 @@ theorem insertOrderAttempt_valid {profile : Profile} (index : Nat) (parameters :
     (subqueries : List Resolved.Query) (table : Table) (production : Option SourceProduction)
     (holds : connection.state.Holds (Database.Valid profile))
     (lookup : connection.state.database.table target = some table) {found : StatementExecution.Traced}
-    (ok : insertOrderAttempt index parameters connection after clock target cells query clauses
+    (ok : insertOrderAttempt connection.state.database
+      (fun s => StatementExecution.traceAlternative index parameters connection s after clock)
+      parameters connection clock target cells query clauses
       returning algorithm subqueries table production = .ok found) :
     found.execution.next.state.Holds (Database.Valid profile) := by
   cases production with
@@ -97,7 +99,7 @@ theorem insertOrderAttempt_valid {profile : Profile} (index : Nat) (parameters :
       obtain ⟨⟨⟨⟨main, _⟩, plain⟩, _⟩, json⟩ := ready
       exact StatementExecution.traceAlternative_valid _ _ _ _ _ _ _ holds
         (insertProduction_valid clock _ parameters target cells clauses returning algorithm subqueries
-          _ table lookup source holds.1 plain json main) ok
+          _ connection.state.database table lookup source holds.1 plain json main) ok
     · contradiction
 
 /-- For every profile, index, bindings, connection, resolved statement,
@@ -110,7 +112,7 @@ theorem incompleteAttempts_valid {profile : Profile} (index : Nat) (parameters :
     (holds : connection.state.Holds (Database.Valid profile)) {found : StatementExecution.Traced}
     (member : .ok found ∈ incompleteAttempts index parameters connection stmt after clock) :
     found.execution.next.state.Holds (Database.Valid profile) := by
-  unfold incompleteAttempts at member
+  unfold incompleteAttempts incompleteAttemptsWith at member
   split at member
   · dsimp only at member
     split at member
@@ -154,7 +156,7 @@ theorem partialExecutions_single (ctx : ResolveContext) (clock : Option Clock) (
   · rename_i resolved after resolution
     have single' := resolveStatement_single ctx conn.resolveState after stmt resolved single resolution
     have empty (value : Int) : incompleteAttempts index args conn resolved after value = [] := by
-      unfold incompleteAttempts
+      unfold incompleteAttempts incompleteAttemptsWith
       split
       · contradiction
       all_goals rfl
@@ -187,7 +189,7 @@ theorem partialExecutions_index (ctx : ResolveContext) (clock : Option Clock) (f
     partialExecutions ctx clock first conn stmt args = partialExecutions ctx clock second conn stmt args := by
   simp only [partialExecutions, runScriptStepWith, statementClock_index same]
   repeat' first | rfl | split | dsimp only
-  unfold incompleteAttempts
+  unfold incompleteAttempts incompleteAttemptsWith
   split
   · dsimp only
     split
