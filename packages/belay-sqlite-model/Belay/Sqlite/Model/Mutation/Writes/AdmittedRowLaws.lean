@@ -55,13 +55,13 @@ theorem inserted_wide {table : Table} {rows : List (List Value)} (wide : table.R
     exact supplied values mem
 
 /-- For every table and supplied rows: if the rows of the table are stored, the table passes
-{name}`aliasReady`, and each supplied row is stored for the columns, the rows of {name}`inserted`
-are stored. Proof sketch: {name}`newCells_stored` for a new row. -/
+{name}`aliasReady`, and each supplied cell with a column satisfies {name}`Value.Stored` for
+that column, the rows of {name}`inserted` are stored. Proof sketch: {name}`newCells_stored` for a new row. -/
 theorem inserted_stored {table : Table} {rows : List (List Value)} (stored : table.RowsStored)
     (ready : aliasReady table.shape = true)
     (supplied : ∀ values ∈ rows, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
       table.shape.columns[position]? = some column → values[position]? = some value →
-        Value.store column.affinity value = value) :
+        Value.Stored column.affinity value) :
     (inserted table rows).RowsStored := by
   rw [Table.RowsStored_iff_forall]
   intro row member
@@ -117,6 +117,28 @@ theorem assignments_invariant (property : List Value → Prop) (context : Resolv
     obtain ⟨position, expression⟩ := element
     exact keeps values position expression member same
 
+/-- For every affinity and integer, {name}`rewriteCell` preserves
+that integer. Proof sketch: only a REAL can change. -/
+theorem rewriteCell_integer (affinity : Affinity) (n : Int) :
+    rewriteCell affinity (.integer n) = .integer n := by
+  cases affinity <;> rfl
+
+/-- At every affinity other than NUMERIC, {name}`rewriteCell` preserves
+every value. Proof sketch: split by affinity, excluding NUMERIC. -/
+theorem rewriteCell_of_other {affinity : Affinity} (h : affinity ≠ .numeric) (v : Value) :
+    rewriteCell affinity v = v := by
+  cases affinity <;> first | rfl | contradiction
+
+/-- For any affinity and {name}`Value.Stored` cell, {name}`rewriteCell`
+gives exactly the ordinary write result. Proof sketch: the only case
+that needs conversion is a NUMERIC REAL. All other cells are normalized. -/
+theorem rewriteCell_stored {affinity : Affinity} {value : Value}
+    (stored : Value.Stored affinity value) :
+    rewriteCell affinity value = Value.store affinity value := by
+  rcases stored with fixed | ⟨rfl, _, rfl⟩
+  · cases affinity <;> cases value <;> first | rfl | exact Eq.symm fixed
+  · rfl
+
 /-- For every context, columns, assignments, cells and row, {name}`assignFrom` keeps the number of
 cells of the row. Proof sketch: setting a cell keeps the length, and so does
 {name}`generatedCells_length`. -/
@@ -127,13 +149,14 @@ theorem assignFrom_length (context : Resolved.EvalContext) (columns : List Catal
   dsimp only
   rw [generatedCells_length]
   exact assignments_invariant (fun values => values.length = row.values.length) context columns assignments cells
-    row.values rfl fun _ _ _ _ same => by simp [same]
+    (normalizeRow columns row.values) (by simp [normalizeRow]) fun _ _ _ _ same => by simp [same]
 
-/-- For every context, columns, assignments, cells and row: if every cell of the row is stored for
-its column, every cell of {name}`assignFrom` is. No condition on the width or on the columns of the
-assigned positions is needed. Proof sketch: an assigned cell is stored with the affinity of the
-column at its position, which is stored again ({name}`Value.store_store`), and a position without a
-column imposes nothing; {name}`generatedCells_stored` covers the generated columns. -/
+/-- For every context, columns, assignments, cells and row: if the row satisfies {name}`Row.Stored`
+for the columns, the row produced by {name}`assignFrom` does too. No condition on the width or on
+the columns of the assigned positions is needed. Proof sketch: {name}`rewriteCell_stored` normalizes existing cells. An assigned cell is stored with
+the affinity of the column at its position. This gives {name}`Value.Stored` by
+{name}`Value.stored_store`. A position without a column imposes nothing. The generated
+columns satisfy {name}`generatedCells_stored`. -/
 theorem assignFrom_stored (context : Resolved.EvalContext) (columns : List CatalogColumn)
     (assignments : List (Nat × Resolved.Expr)) (cells : List Value) {row : Row} (stored : row.Stored columns) :
     (assignFrom context columns assignments cells row).Stored columns := by
@@ -141,8 +164,14 @@ theorem assignFrom_stored (context : Resolved.EvalContext) (columns : List Catal
   unfold assignFrom
   refine generatedCells_stored ?_
   refine assignments_invariant (fun values => ∀ (position : Nat) (column : CatalogColumn) (value : Value),
-    columns[position]? = some column → values[position]? = some value → Value.store column.affinity value = value)
-    context columns assignments cells row.values stored ?_
+    columns[position]? = some column → values[position]? = some value → Value.Stored column.affinity value)
+    context columns assignments cells (normalizeRow columns row.values) ?_ ?_
+  · intro i c v hc hv
+    simp only [normalizeRow, List.getElem?_mapIdx, positionAffinity, hc, Option.map_some,
+      Option.getD_some] at hv
+    obtain ⟨old, found, rfl⟩ := Option.map_eq_some_iff.mp hv
+    rw [rewriteCell_stored (stored i c old hc found)]
+    exact Value.stored_store _ _
   intro values changed expression _ good position column value atColumn atCell
   by_cases same : changed = position
   · subst same
@@ -150,7 +179,7 @@ theorem assignFrom_stored (context : Resolved.EvalContext) (columns : List Catal
     · rw [List.getElem?_set_self below, Option.some.injEq] at atCell
       subst atCell
       simp only [positionAffinity, atColumn, Option.map_some, Option.getD_some]
-      exact Value.store_store _ _
+      exact Value.stored_store _ _
     · rw [List.getElem?_eq_none (by simp; omega)] at atCell
       cases atCell
   · rw [List.getElem?_set_ne same] at atCell
@@ -158,18 +187,20 @@ theorem assignFrom_stored (context : Resolved.EvalContext) (columns : List Catal
 
 /-- For every context, columns, assignments, cells, row and position: if no assignment sets the
 position and the column at the position is not generated, the cell of {name}`assignFrom` at the
-position is the cell of the row. Proof sketch: a set at another position keeps the cell, and
+position is the old cell after {name}`rewriteCell`. Proof sketch: a set at another position keeps the cell, and
 {name}`generatedCells_ungenerated` keeps it past the generated columns. -/
 theorem assignFrom_unassigned (context : Resolved.EvalContext) (columns : List CatalogColumn)
     (assignments : List (Nat × Resolved.Expr)) (cells : List Value) (row : Row) {position : Nat}
     {column : CatalogColumn} (atColumn : columns[position]? = some column) (ungenerated : column.generated = none)
     (unassigned : ∀ pair ∈ assignments, pair.1 ≠ position) :
-    (assignFrom context columns assignments cells row).values[position]? = row.values[position]? := by
+    (assignFrom context columns assignments cells row).values[position]? =
+      row.values[position]?.map (rewriteCell column.affinity) := by
   unfold assignFrom
   dsimp only
   rw [generatedCells_ungenerated atColumn ungenerated]
-  refine assignments_invariant (fun values => values[position]? = row.values[position]?) context columns assignments
-    cells row.values rfl ?_
+  refine assignments_invariant (fun values => values[position]? =
+    row.values[position]?.map (rewriteCell column.affinity)) context columns assignments
+    cells (normalizeRow columns row.values) (by simp [normalizeRow, positionAffinity, atColumn]) ?_
   intro values changed expression member same
   rw [List.getElem?_set_ne (unassigned _ member)]
   exact same
@@ -252,7 +283,7 @@ theorem assign_aliased {context : Resolved.EvalContext} {table : Table} {assignm
         simp only [assign]
         rw [assignFrom_unassigned context table.shape.columns assignments old.values old atColumn none unassigned]
         rw [Row.Aliased_iff] at aliased
-        exact ⟨old.rowid, aliased position hAlias⟩
+        exact ⟨old.rowid, by rw [aliased position hAlias, Option.map_some, rewriteCell_integer]⟩
     obtain ⟨rowid, cell⟩ := cell
     exact movedRowid_aliased rfl cell
 

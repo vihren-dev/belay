@@ -77,6 +77,7 @@ theorem sample_has_site :
      sourceFound := by decide +kernel
      keysInside := by decide +kernel
      plain := by decide +kernel
+     stable := by decide +kernel
      noneFiring := by decide +kernel }⟩
 
 /-- The first context of the sample is admitted. Proof sketch: the facts of a valid database with a site

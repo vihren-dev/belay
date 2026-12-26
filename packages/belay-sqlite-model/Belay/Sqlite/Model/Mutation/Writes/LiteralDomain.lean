@@ -38,6 +38,7 @@ query: a result column of the row stored with the affinity ({name}`Value.store`)
 not read the query ({name}`Cell.valueAt`). -/
 def SourceCell.valueOver (context : EvalContext) (affinity : Affinity) (row : List Value) :
     SourceCell → Value
+  | .record column => row.getD column .null
   | .source column => Value.store affinity (row.getD column .null)
   | .cell fixed => fixed.valueAt context affinity
 
@@ -52,7 +53,7 @@ def Statement.collectsSource (target : Nat) (query : Query) (subqueries : List Q
 /-- Cells supplied by the target table, including expression defaults, rather
 than the SELECT. An INSERT with no omitted cells has none. -/
 def fixedCells (cells : List SourceCell) : List Cell :=
-  cells.filterMap fun | .cell fixed => some fixed | .source _ => none
+  cells.filterMap fun | .cell fixed => some fixed | .source _ | .record _ => none
 
 /-- A sufficient test for an empty INSERT source. A plain scan of an empty
 base table has one possible order and produces no rows. An aggregate such
@@ -79,29 +80,6 @@ def insertSelectRows (context : Resolved.EvalContext) (columns : List CatalogCol
     (rows : List (List Value)) : List (List Value) :=
   rows.map fun row => cells.zipIdx.map fun (cell, index) =>
     cell.valueOver context ((columns[index]?.map CatalogColumn.affinity).getD .blob) row
-
-/-- The rowids of the source rows when SQLite may copy the rows of the query by its transfer
-optimization ({lit}`xferOptimization` of {lit}`sqlite3Insert`), else none. The optimization applies to
-a statement of the form {lit}`INSERT INTO t SELECT * FROM s`: no column list, no filter, no window, no
-grouping, one other table as the source, and no trigger or key rule. When the written table has an
-index and no rowid alias, SQLite then writes each row under the rowid that it has in the source,
-which the model does not describe ({lit}`insertSelectTransferReady`). The model takes every query of
-this form that fills each column in order from the columns of the source in order, also one that lists
-those columns, as a candidate; a query with another result column, such as {lit}`abs(x)`, is not one. -/
-def insertSelectTransferRowids (target : Nat) (cells : List Resolved.SourceCell) (query : Resolved.Query) (table : Table)
-    (database : Database) (rules : Option Resolved.WriteRules)
-    (sourceImage : Database := database) : Option (List Int) :=
-  match query.sources with
-  | [{ source := .table position, .. }] =>
-    if position != target && rules.isNone && !table.shape.withoutRowid && table.shape.rowidAlias.isNone &&
-        !(database.catalog.accessKeys target table.shape).isEmpty && query.filter.isNone && !query.aggregate &&
-        query.compound.isNone && query.distinct.isNone && query.orderBy.isEmpty && query.limit.isNone &&
-        query.limitParameter.isNone && query.offset == 0 && query.offsetParameter.isNone &&
-        cells == (List.range table.shape.columns.length).map Resolved.SourceCell.source &&
-        query.columns == (List.range table.shape.columns.length).map fun position => .scalar (.column position) then
-      (sourceImage.table position).map fun source => source.scanRows.map (·.rowid)
-    else none
-  | _ => none
 
 /-! Where each unique key of a table comes from, and which of several keys that fail SQLite
 names. SQLite 3.51 checks the keys of a row in this order (measured with the {lit}`sqlite3`

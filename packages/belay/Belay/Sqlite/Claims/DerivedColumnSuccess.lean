@@ -81,7 +81,7 @@ theorem succeeds_of_check {schema : Database} {migration : Script}
       obtain ⟨found, operand⟩ := siteParts_some foundParts
       simp only [siteFacts, successFacts, Bool.and_eq_true, Bool.not_eq_true', Option.isNone_iff_eq_none,
         List.isEmpty_iff, decide_eq_true_eq, List.all_eq_true] at checked
-      obtain ⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, fresh⟩, -⟩, -⟩, -⟩, plain⟩, noneFiring⟩, ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨addMatch, updateMatch⟩, loose⟩,
+      obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, fresh⟩, -⟩, -⟩, -⟩, plain⟩, other⟩, noneFiring⟩, ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨addMatch, updateMatch⟩, loose⟩,
         keysSame⟩, keysBelow⟩, checksBelow⟩, alias⟩, aliasBelow⟩, assignedBelow⟩, safe⟩, free⟩, noCounters⟩⟩ := checked
       have present := db.raw.table_of_findTable tableName position shape found
       have addResolves : ∃ after, resolveStatement runContext (db.raw.connection env.counters).resolveState
@@ -108,7 +108,7 @@ theorem succeeds_of_check {schema : Database} {migration : Script}
         (db.valid.notNull _ _ present) (db.valid.typesFit _ _ present) (db.valid.check _ _ present)
         (by rw [Database.keys]; exact keysSame ▸ unique) checksBelow
         (by rw [Database.keys]; exact keysSame ▸ keysBelow)
-        plain alias aliasBelow assignedBelow safe free noCounters
+        plain (fun row _ => LiteralData.normalizeRow_of_other shape.columns row.values other) alias aliasBelow assignedBelow safe free noCounters
     · cases checked
   · cases checked
 

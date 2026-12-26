@@ -34,8 +34,9 @@ open Resolved
 /-- For every database whose table at the target has the old table's columns with the appended column and
 NULL in each row, every successful plain UPDATE that assigns an expression of the old columns to the
 appended column leaves the target with the same shape and the old rows with the stored value of the
-expression appended. The target must have storage, the old rows must be wide and aliased, and the old
-columns and the appended column must have no generated expression. The expression is evaluated in the
+expression appended. The target must have storage. The old rows must be wide, aliased and
+preserved by {name}`LiteralData.normalizeRow`. The old columns and the appended column
+must have no generated expression. The expression is evaluated in the
 context of the statement. The conclusion holds under the supplied successful effect; it does not say that
 the UPDATE succeeds. Proof sketch: the successful-effect law ({name}`table_after_update_ok`) gives the
 computed table, and {name}`updated_derived_append` gives its rows. -/
@@ -47,7 +48,8 @@ theorem table_after_derived_update (clock : Int) (counters : Counters) (paramete
     (below : derived.readsBelow table.shape.columns.length = true)
     (plain : ∀ old ∈ table.shape.columns, old.generated = none) (newPlain : column.generated = none)
     (success : (runStatement clock counters parameters
-      (.update target [(table.shape.columns.length, derived)] none [] [] none) database).effect = .ok after) :
+      (.update target [(table.shape.columns.length, derived)] none [] [] none) database).effect = .ok after)
+    (stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values) :
     after.table target = some
       { shape := { table.shape with columns := table.shape.columns ++ [column] },
         rows := table.rows.map fun row => row.appendValues
@@ -66,7 +68,7 @@ theorem table_after_derived_update (clock : Int) (counters : Counters) (paramete
     ({ shape := { table.shape with columns := table.shape.columns ++ [column] }, rows } : Table))
     (updated_derived_append (statementContext clock counters parameters database [])
       (statementContext_nil_rowFree clock counters parameters database) table column derived wide aliased below
-      plain newPlain)
+      plain newPlain stable)
 
 /-- Under the premises of {name}`table_after_derived_update` and with the primary-key positions of the old
 table inside its columns, the source rows of the target after the UPDATE are the source rows of the old
@@ -83,7 +85,8 @@ theorem sourceRows_after_derived_update (clock : Int) (counters : Counters) (par
     (keysInside : ∀ position ∈ table.shape.primaryKey, position < table.shape.columns.length)
     (plain : ∀ old ∈ table.shape.columns, old.generated = none) (newPlain : column.generated = none)
     (success : (runStatement clock counters parameters
-      (.update target [(table.shape.columns.length, derived)] none [] [] none) database).effect = .ok after) :
+      (.update target [(table.shape.columns.length, derived)] none [] [] none) database).effect = .ok after)
+    (stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values) :
     (after.table target).map sourceRows = some
       ((sourceRows table).map fun cells => cells ++
         [Value.store column.affinity
@@ -91,7 +94,7 @@ theorem sourceRows_after_derived_update (clock : Int) (counters : Counters) (par
   rw [table_after_update_ok clock counters parameters _ none [] [] present aligned success]
   simp only [Option.map_some]
   rw [sourceRows_updated_derived _ (statementContext_nil_rowFree clock counters parameters database) table column
-    derived wide aliased below keysInside plain newPlain]
+    derived wide aliased below keysInside plain newPlain stable]
 
 /-! The rows stored by a backfill assignment and the counters published with them.
 The migration proof uses this data fact after selecting the successful UPDATE case. -/
@@ -100,7 +103,7 @@ The migration proof uses this data fact after selecting the successful UPDATE ca
 {name}`Connection.afterWrite` to the database with the updated rows at that position
 gives the connection with the rows of {name}`Table.addDerivedColumn` at the position and
 some counters. The assignment to the newly appended NULL column must be context-free,
-and the original table must have wide, aliased rows.
+and the original table must have wide, aliased rows preserved by {name}`LiteralData.normalizeRow`.
 The old and new columns must have no generated expression, and the assignment reads
 only old columns. The write publishes its own counters. Proof sketch: substitute
 {name}`updated_derived_append` and move each evaluation to the canonical context. -/
@@ -109,12 +112,13 @@ theorem Connection.afterWrite_backfill (connection : Connection) (position : Nat
     (wide : table.RowsWide) (aliased : table.RowsAliased)
     (below : expr.readsBelow table.shape.columns.length = true)
     (plain : ∀ old ∈ table.shape.columns, old.generated = none) (newPlain : column.generated = none)
-    (contextFree : expr.ContextFree) :
+    (contextFree : expr.ContextFree)
+    (stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values) :
     ∃ counters, connection.afterWrite (connection.state.database.setRows position
       (LiteralData.updated eval (table.appendColumns [(column, .null)]) [(table.shape.columns.length, expr)] none).rows) counts =
       { connection with state := { connection.state with
         database := connection.state.database.setRows position (table.addDerivedColumn column expr).rows, counters } } := by
-  rw [updated_derived_append eval rowFree table column expr wide aliased below plain newPlain]
+  rw [updated_derived_append eval rowFree table column expr wide aliased below plain newPlain stable]
   have rows : table.rows.map (fun row => row.appendValues [Value.store column.affinity (expr.eval eval row.values)]) =
       (table.addDerivedColumn column expr).rows := by
     rw [Table.addDerivedColumn_rows]
@@ -125,8 +129,8 @@ theorem Connection.afterWrite_backfill (connection : Connection) (position : Nat
 
 /-! The run of the backfill UPDATE of a derived-column migration (ADR 0017, S6), as the model describes
 it: on a table that ADD COLUMN extended with NULL cells, {lit}`UPDATE t SET c = e` of the new column, with an
-expression of the old columns that has no fallible call, is ready, has no alternative execution and
-succeeds. It writes the old rows with the stored value of the expression appended. -/
+expression of the old columns that has no fallible call. Under the conditions below,
+including stability of old values under normalization, it succeeds without alternatives. It writes the old rows with the stored value of the expression appended. -/
 
 /-- For every clock value, counters, parameters, database, position, old table, new column and
 expression: if the database holds at the position the old table with the column appended with NULL cells,
@@ -135,6 +139,7 @@ and these hold:
 * the old table is admitted and satisfies {name}`Table.NotNull`, {name}`Table.TypesFit`,
   {name}`Table.ChecksHold` and {name}`Table.KeysUnique` for the keys of the position
   ({name}`Database.keys`);
+* {name}`LiteralData.normalizeRow` preserves each old row's values,
 * each CHECK constraint and each key reads only columns below the old width;
 * the new column has no NOT NULL, no STRICT type, no CHECK and no generated expression, and no old column
   is generated;
@@ -165,7 +170,8 @@ theorem runStatement_backfill_ok (clock : Int) (counters : Counters) (parameters
     (alias : LiteralData.aliasReady table.shape = true)
     (aliasBelow : table.shape.rowidAlias.all (· < table.shape.columns.length) = true)
     (below : derived.readsBelow table.shape.columns.length = true)
-    (safe : derived.any Resolved.Expr.isFallibleCall = false) :
+    (safe : derived.any Resolved.Expr.isFallibleCall = false)
+    (stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values) :
     let run := runStatement clock counters parameters
       (.update position [(table.shape.columns.length, derived)] none [] [] none) database
     run.ready = true ∧ run.alternatives = [] ∧
@@ -175,7 +181,7 @@ theorem runStatement_backfill_ok (clock : Int) (counters : Counters) (parameters
   intro run
   have result := updated_derived_table (statementContext clock counters parameters database [])
     (statementContext_nil_rowFree clock counters parameters database) table
-    column derived admitted.rowsWide admitted.rowsAliased below plain newPlain
+    column derived admitted.rowsWide admitted.rowsAliased below plain newPlain stable
   have checked := Table.appendCells_checked (cell := fun row =>
       Value.store column.affinity (derived.eval (statementContext clock counters parameters database []) row.values))
     admitted.rowsWide notNull fits holds unique
@@ -199,7 +205,7 @@ theorem runStatement_backfill_ok (clock : Int) (counters : Counters) (parameters
   rotate_left
   · trivial
   rw [LiteralData.backfill_ready column _ derived ready.1 alias aliasBelow admitted.rowidsInRange,
-    subqueriesPlain_nil, backfill_json _ _ _ derived noFault,
+    subqueriesPlain_nil, backfill_index _ _ table column admitted.rowsWide stable, backfill_json _ _ _ derived noFault,
     LiteralData.backfill_order column _ admitted.rowsWide unique keysBelow]
   rfl
 

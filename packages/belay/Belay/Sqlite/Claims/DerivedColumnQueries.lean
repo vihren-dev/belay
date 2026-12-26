@@ -104,7 +104,7 @@ theorem Site.LookupMove.outputs {database : Database.Raw} {tableName : Identifie
     (clock : Option Clock) (before after : Nat) {connection migrated : Connection}
     (same : connection.state.database = database) (aligned : site.position < database.rows.length)
     (reached : migrated.state.database = site.reached triggers)
-    (wide : site.table.RowsWide) (aliased : site.table.RowsAliased) :
+    (wide : site.table.RowsWide) (_aliased : site.table.RowsAliased) :
     (runScriptStep runContext clock before connection original parameters).output =
       (runScriptStep runContext clock after migrated replacement parameters).output := by
   obtain ⟨names, outputBefore⟩ := lookup.outputBefore connection
@@ -115,8 +115,7 @@ theorem Site.LookupMove.outputs {database : Database.Raw} {tableName : Identifie
   refine derivedColumn_lookup_outputs clock before after connection migrated
     parameters site.position site.table site.column site.assigned triggers lookup.beforeFilter lookup.afterFilter
     lookup.columns names afterNames (by rw [same]; exact site.present) (by rw [same]; exact aligned)
-    (by rw [reached, same]; rfl) wide aliased (assignedExpression_readsBelow site.below) site.keysInside site.plain
-    (by simp [Site.column, definedColumn]) (lookup.calmBefore names)
+    (by rw [reached, same]; rfl) wide site.keysInside (lookup.calmBefore names)
     (lookup.calmAfter afterNames) lookup.columnsBelow (lookup.agree wide)
 
 /-- For the premises of {name}`Site.LookupMove.outputs`, the original statement's step on the first
@@ -131,7 +130,7 @@ theorem Site.LookupMove.rows {database : Database.Raw} {tableName : Identifier}
     (clock : Option Clock) (before after : Nat) {connection migrated : Connection}
     (same : connection.state.database = database) (aligned : site.position < database.rows.length)
     (reached : migrated.state.database = site.reached triggers)
-    (wide : site.table.RowsWide) (aliased : site.table.RowsAliased) :
+    (wide : site.table.RowsWide) (_aliased : site.table.RowsAliased) :
     ∃ rows, (runScriptStep runContext clock before connection original parameters).output = .rows rows ∧
       (runScriptStep runContext clock after migrated replacement parameters).output = .rows rows := by
   obtain ⟨names, outputBefore⟩ := lookup.outputBefore connection
@@ -143,7 +142,7 @@ theorem Site.LookupMove.rows {database : Database.Raw} {tableName : Identifier}
         lookup.columns names).results (Resolved.EvalContext.bound parameters) (Resolved.sourceRows site.table)) := by
     rw [outputBefore clock before]
     exact resolvedStepOutput_simpleTable clock before connection parameters present calm
-  exact ⟨_, rows, (lookup.outputs clock before after same aligned reached wide aliased).symm.trans rows⟩
+  exact ⟨_, rows, (lookup.outputs clock before after same aligned reached wide _aliased).symm.trans rows⟩
 
 /-- For every site, read kept by {name}`Site.ReadPreserved`, connection on the site's database and connection
 on the migrated database, with an aligned table of wide aliased rows, the steps of the statement on the two
@@ -156,7 +155,7 @@ theorem Site.ReadPreserved.outputs {database : Database.Raw} {tableName : Identi
     (clock : Option Clock) (before after : Nat) {connection migrated : Connection}
     (same : connection.state.database = database) (aligned : site.position < database.rows.length)
     (reached : migrated.state.database = site.reached triggers)
-    (wide : site.table.RowsWide) (aliased : site.table.RowsAliased) :
+    (wide : site.table.RowsWide) (_aliased : site.table.RowsAliased) :
     (runScriptStep runContext clock before connection statement parameters).output =
       (runScriptStep runContext clock after migrated statement parameters).output := by
   obtain ⟨names, outputBefore⟩ := read.outputBefore connection
@@ -166,8 +165,7 @@ theorem Site.ReadPreserved.outputs {database : Database.Raw} {tableName : Identi
   rw [outputBefore clock before parameters, outputAfter clock after parameters]
   exact derivedColumn_preserved_outputs clock before after connection migrated parameters
     site.position site.table site.column site.assigned triggers read.filter read.columns names afterNames
-    (by rw [same]; exact site.present) (by rw [same]; exact aligned) (by rw [reached, same]; rfl) wide aliased
-    (assignedExpression_readsBelow site.below) site.keysInside site.plain (by simp [Site.column, definedColumn])
+    (by rw [same]; exact site.present) (by rw [same]; exact aligned) (by rw [reached, same]; rfl) wide site.keysInside
     (read.calm names) read.filterBelow read.columnsBelow
 
 /-- For every lookup move of a site, clock, index and connection with the database of the site:

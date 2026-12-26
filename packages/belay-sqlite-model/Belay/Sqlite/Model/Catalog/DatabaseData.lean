@@ -357,15 +357,14 @@ def Database.EveryTable (property : Nat → Table → Prop) (database : Database
 * It is less than two to the power 63. -/
 def validRowid (rowid : Int) : Prop := -(2 ^ 63 : Int) ≤ rowid ∧ rowid < 2 ^ 63
 
-/-- For the given columns and row: for every position at which both a column and a
-cell exist, the cell equals {name}`Value.store` of itself with the column's affinity.
-Positions without a column or without a cell impose nothing. SQLite stores every
-value that it writes in this form, so every database that SQLite reaches meets it
-(ADR 0012, amendment 1, question 5). -/
+/-- For every position with both a column and a cell, the cell
+satisfies {name}`Value.Stored` at that column's affinity. A missing
+column or cell imposes no obligation. In particular a NUMERIC column
+can contain an integral REAL after a compound query creates a table. -/
 def Row.Stored (columns : List CatalogColumn) (row : Row) : Prop :=
   ∀ (position : Nat) (column : CatalogColumn) (value : Value),
     columns[position]? = some column → row.values[position]? = some value →
-    Value.store column.affinity value = value
+    Value.Stored column.affinity value
 
 /-- For the given rowid alias and row: when the table has a rowid alias at a position,
 the row's cell there is the integer rowid of the row. Without an alias it requires
@@ -472,10 +471,12 @@ def Database.keys (database : Database) (target : Nat) (table : Table) : List Un
 
 namespace LiteralData
 
-/-- Whether a value is in the stored form of an affinity: {name}`Value.store` keeps it.
-This is the form of every cell that SQLite stores ({name}`Row.Stored`).
-For example, the integer 5 already has the stored form for INTEGER affinity. -/
-def storedForm (affinity : Affinity) (value : Value) : Bool := Value.store affinity value == value
+/-- Decide {name}`Value.Stored` for one cell. A REAL with NUMERIC
+affinity passes even when {name}`Value.store` would change it. -/
+def storedForm (affinity : Affinity) (value : Value) : Bool :=
+  match affinity, value with
+  | .numeric, .real _ => true
+  | _, _ => Value.store affinity value == value
 
 /-- Whether the rows of the table have distinct rowids. A write whose result has two rows
 with one rowid fails, as SQLite's unique constraint of a rowid alias fails: only an

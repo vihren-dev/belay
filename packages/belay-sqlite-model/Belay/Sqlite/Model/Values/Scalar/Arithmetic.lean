@@ -201,6 +201,25 @@ def Value.store (affinity : Affinity) (value : Value) : Value :=
   | .real, value@(.null) | .real, value@(.integer _) | .real, value@(.text _) | .real, value@(.blob _) =>
     realRead (numericStore value)
 
+/-- SQLite's {lit}`SQLITE_AFF_FLEXNUM` for the initial population of a
+compound query result. Keep a REAL's original bits, including signed
+zero. For every other input apply ordinary NUMERIC affinity. -/
+def Value.flexibleNumeric : Value → Value
+  | .real bits => .real bits
+  | v@(.integer _) | v@(.text _) | v@(.blob _) | v@(.null) => Value.store .numeric v
+
+/-- A value is normalized for an affinity when {name}`Value.store`
+with that affinity leaves the value unchanged. -/
+@[expose] def Value.Normalized (affinity : Affinity) (value : Value) : Prop :=
+  Value.store affinity value = value
+
+/-- A value has an admissible representation when it is
+{name}`Value.Normalized` or when the affinity is NUMERIC and the
+value is a REAL with some bit pattern. Native representability is
+a separate condition. -/
+@[expose] def Value.Stored (affinity : Affinity) (value : Value) : Prop :=
+  Value.Normalized affinity value ∨ (affinity = .numeric ∧ ∃ bits, value = .real bits)
+
 end Belay.Sqlite.Model
 
 /-! The exact numeric functions of ADR 0015, slice 2, from SQLite 3.51.0's {lit}`func.c`:

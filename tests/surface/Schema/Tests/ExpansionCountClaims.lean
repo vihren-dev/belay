@@ -111,6 +111,7 @@ def shopSite : CustomersSite shop :=
     sourceFound := by decide +kernel
     keysInside := by decide +kernel
     plain := by decide +kernel
+    stable := by decide +kernel
     noneFiring := by decide +kernel }
 
 /-- The final context of the expansion from the fresh start of a database with no clock and the counters of a

@@ -229,7 +229,8 @@ theorem numericOperand_of_stored {affinity : Affinity} {cell : Value} (numeric :
     (stored : LiteralData.storedForm affinity cell = true) : numericOperand cell = cell := by
   have kept := (LiteralData.storedForm_iff _ _).mp stored
   cases cell with
-  | text bytes => exact numericText_of_stored_text numeric kept
+  | text bytes =>
+    exact numericText_of_stored_text numeric (kept.resolve_right (by simp))
   | null | integer _ | real _ | blob _ => rfl
 
 /-! When SQL equality succeeds for two cells. -/
@@ -268,8 +269,8 @@ theorem cell_eq_probe {affinity : Option Affinity} {collation : Collation} {cell
     simp only [comparisonOperands, numericOperand_of_stored (affinity := .numeric) (by decide) (stored _ rfl)] at accepted
     exact ⟨accepted.1, accepted.2.2⟩
   | some .text =>
-    have cellStored := stored .text rfl
-    rw [LiteralData.storedForm_iff] at cellStored
+    have cellStored : Value.store .text cell = cell :=
+      ((LiteralData.storedForm_iff _ _).mp (stored .text rfl)).normalized (by decide)
     cases cell with
     | null =>
       refine absurd ?_ accepted.1

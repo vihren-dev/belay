@@ -233,7 +233,7 @@ def applyConstraint (tableName : Identifier) (definition : Syntax.ColumnDefiniti
   | .unique algorithm => addUniqueKey table [table.columns.length - 1] algorithm
   | .collate name => match Collation.named? name with
     | none => .error (.noSuchCollation name)
-    | some collation => .ok { table with columns := updateLast table.columns fun column => { column with collation } }
+    | some collation => .ok { table with columns := updateLast table.columns fun column => { column with collation, explicitCollation := true } }
   | .check .. => .ok table
   | .generated _ kind =>
     if (table.columns.getLast?.bind (·.generated)).isSome then .error (.errorInGenerated definition.name) else

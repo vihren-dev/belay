@@ -24,11 +24,12 @@ the same counter, and every constraint of its rows is ABORT. -/
 
 namespace Belay.Sqlite.Model
 
-/-- The row with each position set to its value, stored with the column's affinity, its
+/-- The row with each position set to its value, stored with the column's affinity, the remaining cells normalized, its
 generated columns computed and its rowid moved with its alias, as an UPDATE writes it. -/
 def setCells (shape : CatalogTable) (cells : List (Nat × Value)) (row : Row) : Row :=
   let assigned := cells.foldl (fun values (position, value) =>
-    values.set position (Value.store (LiteralData.positionAffinity shape.columns position) value)) row.values
+    values.set position (Value.store (LiteralData.positionAffinity shape.columns position) value))
+    (LiteralData.normalizeRow shape.columns row.values)
   LiteralData.movedRowid shape.rowidAlias { row with values := LiteralData.generatedCells shape.columns assigned }
 
 /-- The value that {lit}`SET DEFAULT` writes into a child column: NULL for a generated column or

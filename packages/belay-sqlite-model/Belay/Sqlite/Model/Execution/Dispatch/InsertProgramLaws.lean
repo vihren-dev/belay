@@ -113,7 +113,9 @@ executions. Proof sketch: apply {name}`runScriptStep_of_single_write` and evalua
 
 /-- At any context, clock, index, connection and parameters, suppose resolution gives INSERT SELECT
 with write programs and no RETURNING. A missing clock or unknown counter ends the step.
-A missing table, anything other than one production, or a failed support check ends it as unmodeled.
+The record transfer plan selects the source and cell conversions.
+A missing table, anything other than one production, a rowid mismatch on transfer,
+or another failed support check ends it as unmodeled.
 Each supported success returns its direct change count and applies its database and counts.
 An unmodeled main failure ends it. A modeled refusal gives the primary code and conflict transition.
 There are no further executions.
@@ -137,14 +139,15 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
           | none => .ended unmodeledHere
           | some table =>
             let eval := Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters db subqueries
-            match query.productions eval db (!Resolved.Statement.collectsSource target query subqueries [] (some rules)) with
+            let plan := recordTransfer target cells query algorithm (some rules) db db table
+            match plan.productions query eval db (!Resolved.Statement.collectsSource target query subqueries [] (some rules)) with
             | none | some [] | some (_ :: _ :: _) => .ended unmodeledHere
             | some [first] =>
-              let produce := insertSelectOutcome value eval db target table cells clauses algorithm (some rules) subqueries.isEmpty
+              let produce := insertSelectOutcome value eval db target table (plan.cells cells) clauses algorithm (some rules) subqueries.isEmpty
               let main := produce first
-              if main.ready && Resolved.subqueriesPlain subqueries &&
+              if main.ready && insertSelectTransferReady plan.rowids main && Resolved.subqueriesPlain subqueries &&
                   Resolved.cellsReady eval [Resolved.fixedCells cells] &&
-                  upsertJsonReady clauses [] then
+                  (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses []) then
                 match main.effect with
                 | .ok database => .continued (.done (main.counts.changes.getD 0)) (connection.afterWrite database main.counts) []
                 | .error (reason, reached) => if reason = .unmodeled then .ended unmodeledHere
@@ -161,18 +164,26 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
   | none => simp
   | some table =>
     dsimp only
-    cases prods : query.productions (Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters connection.state.database subqueries) connection.state.database (!Resolved.Statement.collectsSource target query subqueries [] (some rules)) with
+    obtain ⟨listings, prods⟩ := Exists.intro (p := fun outputs => (recordTransfer target cells query algorithm (some rules) connection.state.database
+        connection.state.database table).productions query
+        (Resolved.statementContext value (connection.state.counters.view stmt.counterReads)
+          parameters connection.state.database subqueries) connection.state.database (!Resolved.Statement.collectsSource target query subqueries [] (some rules)) = outputs) _ rfl
+    dsimp only [stmt] at prods
+    simp only [prods]
+    cases listings with
     | none => simp
     | some list =>
       cases list with
       | nil => simp
       | cons first others =>
-        cases others <;> simp only [Option.isNone_some, Bool.false_or, Bool.and_true, List.isEmpty_nil, List.isEmpty_cons, Bool.and_false, Bool.false_and, List.map_nil, List.all_nil, ite_false, Bool.false_eq_true, insertSelectTransferRowids_withRules, insertSelectTransferReady, insertSelectSuccessOutput, List.isEmpty_nil, ite_true]
+        cases others <;> simp only [Option.isNone_some, Bool.false_or, Bool.and_true, List.isEmpty_nil, List.isEmpty_cons, Bool.and_false, Bool.false_and, List.map_nil, List.all_nil, ite_false, Bool.false_eq_true, insertSelectSuccessOutput, List.isEmpty_nil, ite_true]
         all_goals first | rfl | (split <;> rename_i condition <;> simp only [condition, ite_true, ite_false] <;> first | rfl | (split <;> rename_i eff <;> rw [eff]))
 
 /-- At any context, clock, index, connection and parameters, suppose resolution gives INSERT SELECT
 with write programs and nonempty RETURNING. A missing clock or unknown counter ends the step.
-A missing table, anything other than one production, or a failed support check ends it as unmodeled.
+The record transfer plan selects the source and cell conversions.
+A missing table, anything other than one production, a rowid mismatch on transfer,
+or another failed support check ends it as unmodeled.
 Each supported success returns normalized written rows and applies its database and counts.
 An unmodeled main failure ends it. A modeled refusal gives the primary code and conflict transition.
 There are no further executions.
@@ -197,14 +208,15 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
           | none => .ended unmodeledHere
           | some table =>
             let eval := Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters db subqueries
-            match query.productions eval db false with
+            let plan := recordTransfer target cells query algorithm (some rules) db db table
+            match plan.productions query eval db false with
             | none | some [] | some (_ :: _ :: _) => .ended unmodeledHere
             | some [first] =>
-              let produce := insertSelectOutcome value eval db target table cells clauses algorithm (some rules) subqueries.isEmpty
+              let produce := insertSelectOutcome value eval db target table (plan.cells cells) clauses algorithm (some rules) subqueries.isEmpty
               let main := produce first
-              if main.ready && Resolved.subqueriesPlain subqueries &&
+              if main.ready && insertSelectTransferReady plan.rowids main && Resolved.subqueriesPlain subqueries &&
                   Resolved.cellsReady eval [Resolved.fixedCells cells] &&
-                  upsertJsonReady clauses (head :: tail) then
+                  (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses (head :: tail)) then
                 match main.effect with
                 | .ok database => .continued (Output.bag (returnedRows eval (head :: tail) ((main.keyRows.getD []).map (·.values)))) (connection.afterWrite database main.counts) []
                 | .error (reason, reached) => if reason = .unmodeled then .ended unmodeledHere
@@ -222,13 +234,16 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
   | some table =>
     dsimp only
     simp only [Resolved.Statement.collectsSource_cons, Bool.not_true]
-    cases prods : query.productions (Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters connection.state.database subqueries) connection.state.database false with
+    cases prods : (recordTransfer target cells query algorithm (some rules) connection.state.database
+        connection.state.database table).productions query
+        (Resolved.statementContext value (connection.state.counters.view stmt.counterReads)
+          parameters connection.state.database subqueries) connection.state.database false with
     | none => simp
     | some list =>
       cases list with
       | nil => simp
       | cons first others =>
-        cases others <;> simp only [Option.isNone_some, Bool.false_or, Bool.and_true, List.isEmpty_nil, List.isEmpty_cons, Bool.and_false, Bool.false_and, List.map_nil, List.all_nil, ite_false, Bool.false_eq_true, insertSelectTransferRowids_withRules, insertSelectTransferReady, insertSelectSuccessOutput, List.isEmpty_cons, Bool.false_eq_true, ite_false]
+        cases others <;> simp only [Option.isNone_some, Bool.false_or, Bool.and_true, List.isEmpty_nil, List.isEmpty_cons, Bool.and_false, Bool.false_and, List.map_nil, List.all_nil, ite_false, Bool.false_eq_true, insertSelectSuccessOutput, List.isEmpty_cons, Bool.false_eq_true, ite_false]
         all_goals first | rfl | (split <;> rename_i condition <;> simp only [condition, ite_true, ite_false] <;> first | rfl | (split <;> rename_i eff <;> rw [eff]))
 
 end Belay.Sqlite.Model

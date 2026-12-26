@@ -90,6 +90,7 @@ theorem sample_has_site : Nonempty (LowercaseSite sample.raw
      sourceFound := by decide +kernel
      keysInside := by decide +kernel
      plain := by decide +kernel
+     stable := by decide +kernel
      noneFiring := by decide +kernel }⟩
 
 /-- At the counter example's initial context, the original lookup on the email before the expansion

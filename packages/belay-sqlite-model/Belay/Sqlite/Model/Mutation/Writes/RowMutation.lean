@@ -25,20 +25,64 @@ NULL or false condition does not select the row. -/
 def selected (context : Resolved.EvalContext) (filter : Option Resolved.Expr) (row : Row) : Bool :=
   filter.all fun condition => Resolved.truthy (condition.eval context row.values)
 
+/-- Normalize an existing stored cell when rewriting its row. Only a
+REAL in a NUMERIC column can change. Every other admitted representation
+is already a fixed point. -/
+def rewriteCell (affinity : Affinity) (value : Value) : Value :=
+  match affinity, value with
+  | .numeric, .real bits => Value.store .numeric (.real bits)
+  | _, _ => value
+
+/-- Apply the ordinary storage policy to every existing cell before
+overwriting the assigned positions. Evaluate expressions separately
+on the original cells, so they still see their old representations. -/
+def normalizeRow (columns : List CatalogColumn) (values : List Value) : List Value :=
+  values.mapIdx fun i value => rewriteCell (positionAffinity columns i) value
+
+/-- The positions whose representation can depend on an initial
+NUMERIC cell, including generated columns that read other generated
+columns. One pass per generated column follows forward references. -/
+def numericDependencies (columns : List CatalogColumn) : List Nat :=
+  let numeric := columns.zipIdx.filterMap fun (column, pos) =>
+    if column.affinity == .numeric then some pos else none
+  if numeric.isEmpty then [] else
+  let generated := columns.zipIdx.filterMap fun (column, pos) =>
+    column.generated.map fun how => (pos, how.expression.reads columns.length)
+  generated.foldl (fun known _ => generated.foldl (fun found (pos, dependencies) =>
+    if !found.contains pos && dependencies.any (found.contains ·) then pos :: found else found) known) numeric
+
+/-- Can rewriting this table leave a covering index with an earlier
+storage class? Check every index that can read a NUMERIC column or a
+dependent expression. Conservatively allow for any row to be selected. -/
+def riskyRewrite (catalog : Catalog) (target : Nat) (table : Table) : Bool :=
+  if table.rows.isEmpty then false else
+  let columns := table.shape.columns
+  let affected := numericDependencies columns
+  !affected.isEmpty &&
+    (catalog.accessKeys target table.shape).any (fun (keys, filter) =>
+      let key : UniqueKey := { terms := keys, filter }
+      (key.reads columns.length).any (affected.contains ·)) &&
+    table.rows.any fun row => (normalizeRow columns row.values) != row.values
+
+/-- Only the update arm of an UPSERT can rewrite a stored row. -/
+def upsertIndexReady (catalog : Catalog) (target : Nat) (table : Table)
+    (clauses : List Resolved.ConflictClause) : Bool :=
+  !(clauses.any (fun c => c.action matches .update ..)) || !riskyRewrite catalog target table
+
 /-- The new row of an assigned row: each assignment sets its position to the value of
 its expression on the cells, stored with the column's affinity ({name}`Value.store`).
-The rowid and every other cell stay; a position beyond the row's width changes nothing.
+The rowid stays. Unassigned cells undergo {name}`normalizeRow`. A position beyond the row's width changes nothing.
 UPDATE uses the old row as the cells ({lit}`assign`); {lit}`DO UPDATE` uses the old
 row followed by the proposed row. The generated columns of the new row are then computed
 ({name}`generatedCells`). -/
 def assignFrom (context : Resolved.EvalContext) (columns : List CatalogColumn) (assignments : List (Nat × Resolved.Expr)) (cells : List Value)
     (row : Row) : Row :=
   { row with values := generatedCells columns (assignments.foldl (fun values (position, expression) =>
-      values.set position (Value.store (positionAffinity columns position) (expression.eval context cells))) row.values) }
+      values.set position (Value.store (positionAffinity columns position) (expression.eval context cells))) (normalizeRow columns row.values)) }
 
 /-- The new row of a selected row of UPDATE: {name}`assignFrom` with the old row as the
 cells, so each value reads the old row (R-36239-04077, R-40598-36595), and the rowid
-and every other cell stay (R-40472-60438). -/
+stays. Unassigned cells pass through {name}`normalizeRow` (R-40472-60438). -/
 def assign (context : Resolved.EvalContext) (columns : List CatalogColumn) (assignments : List (Nat × Resolved.Expr)) (row : Row) : Row :=
   assignFrom context columns assignments row.values row
 

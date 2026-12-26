@@ -8,6 +8,15 @@ Related: [ADR 0005](adr-0005-conformance-corpus-scale.md),
 [ADR 0011](adr-0011-product-trust-and-development-integrity.md),
 [conformance format v1](../development/conformance-format-v1.md).
 
+Amendment, 2026-12-26. The approved [CTAS storage
+contract](../records/adr37-ctas-storage.md) supersedes amendment 1,
+question 5 on stored form. Ordinary writes still apply `Value.store`.
+A compound query can initially populate a NUMERIC column with an
+integral REAL. SQLite uses flexible conversion for that population,
+retaining REAL bits. Later ordinary affinity can change the storage
+class while preserving numeric equality. Use `Value.Normalized` for the
+ordinary fixed point and `Value.Stored` for admissibility.
+
 Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
 takes precedence on approval and merge.
 The fixed traversal in “Queries” can supply a sample. It cannot determine

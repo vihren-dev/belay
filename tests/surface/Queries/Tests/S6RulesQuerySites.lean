@@ -89,6 +89,7 @@ theorem sample_has_site : ItemsSite S6RulesQueryPattern.sample :=
      sourceFound := by decide +kernel
      keysInside := by decide +kernel
      plain := by decide +kernel
+     stable := by decide +kernel
      noneFiring := by decide +kernel }⟩
 
 /-- The claim of {lit}`S6RulesQueryPattern` for the one-item database is the instance of

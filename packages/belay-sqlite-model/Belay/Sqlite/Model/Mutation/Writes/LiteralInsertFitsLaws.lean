@@ -28,7 +28,8 @@ def LiteralData.insertedBatch (table : Table) (values : List (List Value)) : Tab
   { table with rows := (inserted table values).rows.drop table.rows.length }
 
 /-- For any table in a valid database, the literal cells fit under these conditions:
-* Each input has one stored value per column and supplies an integer or NULL for a rowid alias.
+* Each input has one cell per column. Each cell satisfies {name}`Value.Stored` for its
+  column. Each input supplies an integer or NULL for a rowid alias when one exists.
 * The rows of {name}`LiteralData.insertedBatch` meet NOT NULL, STRICT types and CHECK.
   Their rowids are in range and distinct, and each is absent from the old rows.
 * For every target key the new rows are pairwise conflict-free, and each old row
@@ -43,7 +44,7 @@ theorem InsertFits.of_valid {database : Database} {target : Nat} {table : Table}
     (values : List (List Value))
     (aliasFree : ∀ cells ∈ values, LiteralData.aliasMismatch table.shape cells = false)
     (stored : ∀ cells ∈ values, cells.length = table.shape.columns.length ∧
-      ∀ pair ∈ table.shape.columns.zip cells, Value.store pair.1.affinity pair.2 = pair.2) :
+      ∀ pair ∈ table.shape.columns.zip cells, Value.Stored pair.1.affinity pair.2) :
     let batch := LiteralData.insertedBatch table values
     batch.NotNull → batch.TypesFit → batch.ChecksHold → batch.RowidsInRange →
     batch.RowidsDistinct → (∀ old ∈ table.rows, ∀ newRow ∈ batch.rows, old.rowid ≠ newRow.rowid) →

@@ -111,6 +111,68 @@ private def generatedColumns : IO Unit := do
   let .error (.unsupported _) ← Database.tryFromFile "stale.sqlite"
     | throw (IO.userError "Expected refusal of a stale STORED cell.")
 
+/-- Check both import paths on a NUMERIC column whose initial REALs
+survived CTAS. A subsequent UPDATE must normalize only the selected row.
+Creating the covering index before the rewrite leaves stale key types. -/
+private def flexibleNumeric : IO Unit := do
+  let db ← Database.fromFile "flex.sqlite"
+  let copy ← Database.fromBytes (← IO.FS.readBinFile "flex.sqlite")
+  let two : Value := .real (2.0 : Float).toBits
+  let zero : Value := .real 0x8000000000000000
+  unless decide (db = copy) && db.rows "x" == some [[1, 3], [two, 4], [zero, 5]] do
+    throw (IO.userError "Check the imported REALs and the sign of zero.")
+  let changed := db.run (sql r"UPDATE x SET b=6 WHERE b=4")
+  unless changed.db.rows "x" == some [[1, 3], [2, 6], [zero, 5]] do
+    throw (IO.userError "Only the matched row should have been normalized.")
+  let indexed ← Database.fromFile "indexed.sqlite"
+  unless indexed.rows "x" == db.rows "x" do
+    throw (IO.userError "The fresh covering index should agree with the table.")
+  for write in [sql r"UPDATE x SET b=6 WHERE b=4",
+                sql r"INSERT INTO x VALUES(7,4) ON CONFLICT(b) DO UPDATE SET b=6",
+                sql r"INSERT INTO x SELECT 7,4 WHERE true ON CONFLICT(b) DO UPDATE SET b=6"] do
+    let [.unmodeled _] := (indexed.run write).outputs
+      | throw (IO.userError "A write could leave stale REALs in the covering index.")
+  let fresh ← Database.fromFile "after.sqlite"
+  unless fresh.rows "x" == some [[1, 0], [2, 0], [0, 0]] do
+    throw (IO.userError "The index built after the rewrite agrees with the table.")
+  let automatic ← Database.fromFile "automatic.sqlite"
+  unless automatic.rows "y" == some [[2]] do
+    throw (IO.userError "Check the automatic unique index.")
+  for path in ["before.sqlite", "partial.sqlite", "expression.sqlite"] do
+    let .error (.unsupported _) ← Database.tryFromFile path
+      | throw (IO.userError s!"Expected the index in {path} to prevent import.")
+    let .error (.unsupported _) ← Database.tryFromBytes (← IO.FS.readBinFile path)
+      | throw (IO.userError s!"Expected the index in the image of {path} to prevent import.")
+
+/-- SQLite transfers stored cells from a bare star, including whole REALs,
+but applies affinity after ordinary projection. Check both choices on the
+same source. A conflicting policy can also require an empty destination. -/
+private def recordTransfer : IO Unit := do
+  let db ← Database.fromFile "flex.sqlite"
+  let setup := db.run (sql r"CREATE TABLE y(a DECIMAL, b)")
+  let raw := db.rows "x"
+  let normalized : Option (List (List Value)) := some [[1, 3], [2, 4], [0, 5]]
+  for insert in [sql r"INSERT INTO y SELECT * FROM x",
+                 sql r"INSERT OR IGNORE INTO y SELECT * FROM x"] do
+    unless (setup.db.run insert).db.rows "y" == raw do
+      throw (IO.userError "An empty destination accepts raw records.")
+  for insert in [sql r"INSERT INTO y SELECT a,b FROM x",
+                 sql r"INSERT INTO y SELECT x.* FROM x",
+                 sql r"INSERT INTO y(a,b) SELECT * FROM x",
+                 sql r"INSERT INTO y SELECT * FROM x WHERE true",
+                 sql r"INSERT INTO y SELECT * FROM x RETURNING a"] do
+    unless (setup.db.run insert).db.rows "y" == normalized do
+      throw (IO.userError "An ordinary INSERT must normalize the REAL cells.")
+  let declared := db.run (sql r"CREATE TABLE y(a NUM COLLATE BINARY,b); INSERT INTO y SELECT * FROM x")
+  unless declared.db.rows "y" == normalized do
+    throw (IO.userError "Explicit and implicit BINARY differ for transfer.")
+  let full := setup.db.run (sql r"INSERT INTO y VALUES(9,9)")
+  let fallback := full.db.run (sql r"INSERT OR IGNORE INTO y SELECT * FROM x")
+  let append := full.db.run (sql r"INSERT INTO y SELECT * FROM x")
+  unless fallback.db.rows "y" == normalized.map ([9,9] :: ·) &&
+      append.db.rows "y" == raw.map ([9,9] :: ·) do
+    throw (IO.userError "Check the runtime emptiness test and conflict policy.")
+
 /-- The native fixture generator supplies independent SQLite input files. -/
 def main (args : List String) : IO Unit := do
   let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
@@ -119,6 +181,8 @@ def main (args : List String) : IO Unit := do
   clockDefault
   scalarDefaults
   generatedColumns
+  flexibleNumeric
+  recordTransfer
   malformed bad
   for path in ["missing.sqlite", "", ":memory:"] do
     let .error (.native _) ← Database.tryFromFile path

@@ -72,7 +72,7 @@ and split the support check and the summary of the row sequence. -/
             let steps := LiteralData.upsertSteps eval keys (db.catalog.writePolicy target table.shape algorithm)
               clauses table values
             if LiteralData.upsertReady keys table clauses values steps && Resolved.subqueriesPlain subqueries &&
-                Resolved.cellsReady eval rows && upsertJsonReady clauses [] then
+                Resolved.cellsReady eval rows && (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses []) then
               match LiteralData.upsertSummary table steps with
               | .ok (result, _) =>
                 let counts := LiteralData.upsertCounts keys clauses table.shape steps none
@@ -108,7 +108,7 @@ and split the support check and the summary of the row sequence. -/
           (Resolved.rowsAt eval table.shape.columns rows) = steps
         generalize (LiteralData.upsertReady (connection.state.database.keys target table) table clauses
           (Resolved.rowsAt eval table.shape.columns rows) steps && Resolved.subqueriesPlain subqueries &&
-          Resolved.cellsReady eval rows && upsertJsonReady clauses []) = ready
+          Resolved.cellsReady eval rows && (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses [])) = ready
         cases ready <;> simp only [Bool.not_false, ite_true, Bool.false_eq_true, ite_false, Bool.not_true]
         cases outcome : LiteralData.upsertSummary table steps with
         | ok pair =>

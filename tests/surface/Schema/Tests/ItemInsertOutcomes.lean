@@ -58,7 +58,7 @@ theorem items_fits (rows : List (List Row)) (valid : ({ catalog := itemsCatalog,
     simp only [List.mem_singleton] at member
     subst member
     rcases position with _ | _ | _ <;> simp [itemRow, itemValues, itemsShape] <;> rintro rfl rfl <;>
-      simp [items_id_integer, items_name_text, Value.store, numericStore]
+      simp [items_id_integer, items_name_text, Value.Stored, Value.Normalized, Value.store, numericStore]
   all_goals simp [Table.NotNull, Table.TypesFit, Table.ChecksHold, CatalogTable.allChecks, Table.RowidsInRange,
     Table.RowidsDistinct, validRowid, itemRow, itemValues, itemsShape]
   all_goals try (intro position column value; rcases position with _ | _ | _ <;> simp <;> rintro rfl rfl <;> simp)

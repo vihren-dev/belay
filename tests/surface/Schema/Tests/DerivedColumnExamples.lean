@@ -57,6 +57,7 @@ theorem joined_has_site : Nonempty (ConcatSite joined.raw (name! "t") (name! "id
      secondFound := by decide +kernel
      keysInside := by decide +kernel
      plain := by decide +kernel
+     stable := by decide +kernel
      noneFiring := by decide +kernel }⟩
 
 /-- The migration succeeds at the first context on every branch, so the context is in the domain of the

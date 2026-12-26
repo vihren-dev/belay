@@ -1,13 +1,37 @@
 """Generate independent inputs for the public database importer consumer."""
 
 import sqlite3
+import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
 
 
+def numeric_images(directory: Path) -> None:
+    """A covering index can retain a REAL after a rewrite changes only the table."""
+    create = """
+        CREATE TABLE x AS SELECT CAST(1 AS INT) AS a,3 AS b
+        UNION ALL SELECT 2.0,4 UNION ALL SELECT -0.0,5;
+    """
+    index = "CREATE INDEX ix ON x(a);"
+    edit = "UPDATE x SET b=0;"
+    variants = {
+        "flex": "CREATE INDEX by_b ON x(b);",
+        "indexed": index + "CREATE UNIQUE INDEX ub ON x(b);",
+        "before": index + edit,
+        "after": edit + index,
+        "expression": "CREATE INDEX ex ON x(a+1);",
+        "partial": "CREATE INDEX subset ON x(b) WHERE a>0;",
+        "automatic": "CREATE TABLE y(a NUMERIC UNIQUE); INSERT INTO y VALUES(2);",
+    }
+    for name, changes in variants.items():
+        path = directory / f"{name}.sqlite"
+        subprocess.run(["sqlite3", "-bail", str(path), create + changes], check=True, timeout=3)
+
+
 def generate(directory: Path) -> None:
     """Use a sparse physical rowid on the second table to detect any renumbering."""
+    numeric_images(directory)
     with closing(sqlite3.connect(directory / "sample.sqlite")) as db:
         db.executescript("""
             CREATE TABLE t(id INTEGER PRIMARY KEY, label TEXT UNIQUE, payload BLOB, score REAL, note);

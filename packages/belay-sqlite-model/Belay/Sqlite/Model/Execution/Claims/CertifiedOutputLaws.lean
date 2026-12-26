@@ -170,9 +170,9 @@ migrated table must satisfy for a moved read. -/
 simple scans and bound parameters that satisfy the premises below, the scans give the same modeled output,
 at any clocks and statement indexes. The premises are:
 
-* The table is at a position inside the rows of the database, has wide aliased rows, key positions and
-  columns inside the width, and no generated column. The appended column is not generated, and the
-  expression reads only the old columns.
+* The table is at a position inside the rows of the database, has wide rows and has
+  primary-key positions inside that width. The migrated database is the result of
+  {name}`Database.addDerivedColumn` at that position.
 * Both scans use the same table position and result columns. They can use different filters and result names. Both queries are calm, and the result
   columns read only old columns.
 * On each original row, with the stored value of the expression appended, the second filter keeps the row
@@ -193,10 +193,8 @@ theorem derivedColumn_lookup_outputs (clock : Option Clock) (before after : Nat)
     (aligned : position < connection.state.database.rows.length)
     (reached : migrated.state.database =
       connection.state.database.addDerivedColumn position table column derived triggers)
-    (wide : table.RowsWide) (aliased : table.RowsAliased)
-    (below : derived.readsBelow table.shape.columns.length = true)
+    (wide : table.RowsWide)
     (keysInside : ∀ key ∈ table.shape.primaryKey, key < table.shape.columns.length)
-    (plain : ∀ old ∈ table.shape.columns, old.generated = none) (newPlain : column.generated = none)
     (calmBefore : (Resolved.Statement.query
       (Query.simple [QuerySource.first position] beforeFilter columns beforeNames) []).Calm)
     (calmAfter : (Resolved.Statement.query
@@ -215,7 +213,7 @@ theorem derivedColumn_lookup_outputs (clock : Option Clock) (before after : Nat)
     afterFilter columns beforeNames afterNames table.shape.columns.length
     (fun cells => [Value.store column.affinity (derived.eval (EvalContext.plain 0) cells)])
     present (by rw [reached]; exact Database.table_addDerivedColumn column derived triggers present aligned)
-    calmBefore calmAfter (sourceRows_addDerivedColumn table column derived wide aliased below keysInside plain newPlain)
+    calmBefore calmAfter (sourceRows_addDerivedColumn table column derived wide keysInside)
     (fun cells member => Nat.le_of_eq (sourceRows_width wide cells member).symm) columnsBelow agree
 
 /-- For every connection with an original table, connection whose database is the migrated one, scan and
@@ -232,10 +230,8 @@ theorem derivedColumn_preserved_outputs (clock : Option Clock) (before after : N
     (aligned : position < connection.state.database.rows.length)
     (reached : migrated.state.database =
       connection.state.database.addDerivedColumn position table column derived triggers)
-    (wide : table.RowsWide) (aliased : table.RowsAliased)
-    (below : derived.readsBelow table.shape.columns.length = true)
+    (wide : table.RowsWide)
     (keysInside : ∀ key ∈ table.shape.primaryKey, key < table.shape.columns.length)
-    (plain : ∀ old ∈ table.shape.columns, old.generated = none) (newPlain : column.generated = none)
     (calm : (Resolved.Statement.query (Query.simple [QuerySource.first position] filter columns names) []).Calm)
     (filterBelow : ∀ condition ∈ filter, condition.readsBelow table.shape.columns.length = true)
     (columnsBelow : ∀ output ∈ columns, output.readsBelow table.shape.columns.length = true) :
@@ -248,7 +244,7 @@ theorem derivedColumn_preserved_outputs (clock : Option Clock) (before after : N
     table.shape.columns.length
     (fun cells => [Value.store column.affinity (derived.eval (EvalContext.plain 0) cells)])
     present (by rw [reached]; exact Database.table_addDerivedColumn column derived triggers present aligned)
-    calm (Statement.Calm.simple_names calm other) (sourceRows_addDerivedColumn table column derived wide aliased below keysInside plain newPlain)
+    calm (Statement.Calm.simple_names calm other) (sourceRows_addDerivedColumn table column derived wide keysInside)
     (fun cells member => Nat.le_of_eq (sourceRows_width wide cells member).symm) columnsBelow
     fun row member =>
       Query.filterKeeps_append (EvalContext.bound parameters) (EvalContext.bound_rowFree parameters) row _

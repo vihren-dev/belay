@@ -1,6 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Values.Core.Names
+public import Belay.Sqlite.Model.Values.Core.Comparison
 
 public section
 
@@ -39,10 +40,13 @@ def positiveZero (bits : UInt64) : UInt64 := if bits == negativeZeroBits then 0 
 
 /-- The 64-bit integer of a REAL for {lit}`sqlite3VdbeIntegerAffinity`: the integer when the
 double converts to a 64-bit integer and back without change and the integer is neither
-the least nor the greatest 64-bit integer; otherwise none. -/
+the least nor the greatest 64-bit integer. Check exact equality with
+{name}`Value.compare` before accepting the conversion, so comparison
+proofs need no axiom about native floating point. Otherwise return none. -/
 def wholeReal (bits : UInt64) : Option Int :=
   let whole := realToI64 (Float.ofBits bits)
-  if Float.ofBits bits == Float.ofInt whole && int64Minimum < whole && whole < int64Maximum then some whole
+  if Float.ofBits bits == Float.ofInt whole && int64Minimum < whole && whole < int64Maximum &&
+      Value.compare (.real bits) (.integer whole) == .eq then some whole
   else none
 
 /-- SQLite's {lit}`sqlite3VdbeIntegerAffinity` on a REAL: the integer of {name}`wholeReal`

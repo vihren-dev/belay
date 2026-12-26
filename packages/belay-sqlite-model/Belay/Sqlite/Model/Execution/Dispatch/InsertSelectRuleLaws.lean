@@ -71,7 +71,9 @@ theorem insertSelectReady_results {index target : Nat} {value : Int} {connection
 
 /-- At any context, clock, index, connection and parameters, suppose resolution gives INSERT SELECT
 without write programs and nonempty RETURNING. A missing clock or unknown counter ends the step.
-A missing table, absent or empty list of productions, or a failed support check ends it as unmodeled.
+The record transfer plan selects the source and cell conversions.
+A missing table, absent or empty list of productions, a rowid mismatch on transfer,
+or another failed support check ends it as unmodeled.
 Each supported success returns normalized written rows and applies its database and counts.
 An unmodeled main failure ends it. A modeled refusal gives the primary code and conflict transition.
 Further productions return their own outputs and connections in source order.
@@ -95,16 +97,17 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
           | none => .ended unmodeledHere
           | some table =>
             let eval := Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters db subqueries
-            match query.productions eval db false with
+            let plan := recordTransfer target cells query algorithm none db db table
+            match plan.productions query eval db false with
             | none | some [] => .ended unmodeledHere
             | some (first :: others) =>
-              let produce := insertSelectOutcome value eval db target table cells clauses algorithm none subqueries.isEmpty
+              let produce := insertSelectOutcome value eval db target table (plan.cells cells) clauses algorithm none subqueries.isEmpty
               let main := produce first
               let rest := others.map produce
               if main.ready && rest.all (fun other => other.ready && other.effect.isModeled) &&
-                  insertSelectTransferReady (insertSelectTransferRowids target cells query table db none) main && Resolved.subqueriesPlain subqueries &&
+                  insertSelectTransferReady plan.rowids main && Resolved.subqueriesPlain subqueries &&
                   Resolved.cellsReady eval [Resolved.fixedCells cells] &&
-                  upsertJsonReady clauses (head :: tail) then
+                  (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses (head :: tail)) then
                 let further := rest.map fun other => StatementExecution.ofWriteEffect connection index other.counts
                   (Output.bag (returnedRows eval (head :: tail) ((other.keyRows.getD []).map (·.values)))) other.effect
                 match main.effect with
@@ -124,7 +127,10 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
   | some table =>
     dsimp only
     simp only [Resolved.Statement.collectsSource_cons, Bool.not_true]
-    cases prods : query.productions (Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters connection.state.database subqueries) connection.state.database false with
+    cases prods : (recordTransfer target cells query algorithm none connection.state.database
+        connection.state.database table).productions query
+        (Resolved.statementContext value (connection.state.counters.view stmt.counterReads)
+          parameters connection.state.database subqueries) connection.state.database false with
     | none => simp
     | some list =>
       cases list with
@@ -135,8 +141,10 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
 
 /-! The exact step of INSERT from a query without RETURNING columns or write rules. -/
 
-/-- A missing clock or unknown counter ends the step. An absent target, absent source productions or
-a failed support check ends it as unmodeled. Each source production executes its rows in order.
+/-- A missing clock or unknown counter ends the step. The record transfer plan selects the
+source and cell conversions. An absent target, absent source productions, a rowid mismatch on
+transfer or another failed support check ends it as unmodeled. Each source production executes
+its rows in order.
 The first gives the main execution. A success reports its change count and installs its database
 and counters. An unmodeled main error ends the run. Each modeled error reports its primary code
 and applies its counts and conflict algorithm to the reached database. Each further production has
@@ -160,17 +168,18 @@ with {name}`insertSelectReady_results`, then expose the table, productions and s
           | none => .ended unmodeledHere
           | some table =>
             let eval := Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters db subqueries
-            match query.productions eval db (!Resolved.Statement.collectsSource target query subqueries [] none) with
+            let plan := recordTransfer target cells query algorithm none db db table
+            match plan.productions query eval db (!Resolved.Statement.collectsSource target query subqueries [] none) with
             | none | some [] => .ended unmodeledHere
             | some (first :: others) =>
-              let produce := insertSelectOutcome value eval db target table cells clauses algorithm none subqueries.isEmpty
+              let produce := insertSelectOutcome value eval db target table (plan.cells cells) clauses algorithm none subqueries.isEmpty
               let main := produce first
               let rest := others.map produce
               if main.ready && rest.all (fun other => other.ready && other.effect.isModeled) &&
-                  insertSelectTransferReady (insertSelectTransferRowids target cells query table db none) main &&
+                  insertSelectTransferReady plan.rowids main &&
                   Resolved.subqueriesPlain subqueries &&
                   Resolved.cellsReady eval [Resolved.fixedCells cells] &&
-                  upsertJsonReady clauses [] then
+                  (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses []) then
                 let further := rest.map fun other => StatementExecution.ofWriteEffect connection index other.counts
                   (.done (other.counts.changes.getD 0)) other.effect
                 match main.effect with
@@ -189,7 +198,13 @@ with {name}`insertSelectReady_results`, then expose the table, productions and s
   | none => simp
   | some table =>
     dsimp only
-    cases prods : query.productions (Resolved.statementContext value (connection.state.counters.view stmt.counterReads) parameters connection.state.database subqueries) connection.state.database (!Resolved.Statement.collectsSource target query subqueries [] none) with
+    obtain ⟨listings, prods⟩ := Exists.intro (p := fun outputs => (recordTransfer target cells query algorithm none connection.state.database
+        connection.state.database table).productions query
+        (Resolved.statementContext value (connection.state.counters.view stmt.counterReads)
+          parameters connection.state.database subqueries) connection.state.database (!Resolved.Statement.collectsSource target query subqueries [] none) = outputs) _ rfl
+    dsimp only [stmt] at prods
+    simp only [prods]
+    cases listings with
     | none => simp
     | some list =>
       cases list with

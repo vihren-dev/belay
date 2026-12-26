@@ -21,7 +21,7 @@ customers:
 noDuplicateEmails: rows [[1]]
 uniqueEmail: error 19
 Construction:
-CREATE TABLE "customers" ("email" COLLATE BINARY);
+CREATE TABLE "customers" ("email");
 INSERT INTO "customers" ("email") VALUES ('a');
 INSERT INTO "customers" ("email") VALUES ('A');
 

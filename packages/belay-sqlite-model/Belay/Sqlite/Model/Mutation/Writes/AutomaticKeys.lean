@@ -3,6 +3,7 @@ module
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
 
@@ -91,6 +92,16 @@ def SequenceEntry.finish (entry : SequenceEntry) (catalog : Catalog) (state : Ke
   if entry.slot.isSome && high == entry.original then .ok state
   else state.writeSequence catalog entry.position (entry.store high (state.rows.getD entry.position []))
 
+/-- A trigger or foreign key action can update a different table, including
+one in another schema. Until index entries are tracked separately, exclude
+such programs when a rewrite could leave a stale covering index. -/
+def indirectRewriteRisk (database : Database) (frame : RowFrame) (images : Option (Schemas Database)) : Bool :=
+  let risk := fun (db : Database) => db.catalog.zipIdx.any fun (_, pos) =>
+    (db.table pos).any (LiteralData.riskyRewrite db.catalog pos)
+  (frame.keys || !frame.programs.isEmpty) &&
+    (risk database || images.any fun family =>
+      risk family.main || risk family.temp || family.attached.any (fun item => risk item.value))
+
 /-- Run a single-target statement with its private high water mark.
 The optional family supplies other targets of trigger programs.
 Model restrictions exclude noncanonical sequence entries, automatic inserts
@@ -100,7 +111,7 @@ a live key independently of the candidate. -/
 def automaticWork (database : Database) (frame : RowFrame) (work : RowWork)
     (run : KeyState → Except KeyStop KeyState) (images : Option (Schemas Database) := none) : Except KeyStop KeyState :=
   let start : KeyState := { rows := database.rows, slot := frame.slot, images }
-  if frame.programs.any (fun program => program.body.any fun
+  if indirectRewriteRisk database frame images || frame.programs.any (fun program => program.body.any fun
       | .insert position _ _ _ _ slot => ((start.target database.catalog slot).bind fun db => db.catalog.tableAt position).any (·.autoIncrement)
       | .update .. | .delete .. | .query .. | .raise .. => false) then .error .undescribed
   else match work with

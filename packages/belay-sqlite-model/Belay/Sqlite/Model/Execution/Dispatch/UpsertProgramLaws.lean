@@ -55,7 +55,7 @@ executions. Proof sketch: apply {name}`runScriptStep_of_single_write` and evalua
             let steps := LiteralData.upsertSteps eval keys policy clauses table values
             let result := insertKeys rules value target policy clauses values db subqueries.isEmpty algorithm
             if LiteralData.upsertReady keys table clauses values steps && Resolved.subqueriesPlain subqueries &&
-                Resolved.cellsReady eval rows && upsertJsonReady clauses [] && result.ready then
+                Resolved.cellsReady eval rows && (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses []) && result.ready then
               match result.effect with
               | .ok database => .continued (.done (result.counts.changes.getD 0))
                 (connection.afterWrite database result.counts) []
@@ -98,7 +98,7 @@ executions. Proof sketch: apply {name}`runScriptStep_of_single_write` and evalua
             let steps := LiteralData.upsertSteps eval keys policy clauses table values
             let result := insertKeys rules value target policy clauses values db subqueries.isEmpty algorithm
             if LiteralData.upsertReady keys table clauses values steps && Resolved.subqueriesPlain subqueries &&
-                Resolved.cellsReady eval rows && upsertJsonReady clauses (head :: tail) && result.ready then
+                Resolved.cellsReady eval rows && (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses (head :: tail)) && result.ready then
               match result.effect with
               | .ok database => .continued (Output.bag (returnedRows eval (head :: tail) (result.written.map (·.values))))
                 (connection.afterWrite database result.counts) []
@@ -144,7 +144,7 @@ the transition and the projected rows on the resulting effect. -/
             let steps := LiteralData.upsertSteps eval keys (db.catalog.writePolicy target table.shape algorithm)
               clauses table values
             if LiteralData.upsertReady keys table clauses values steps && Resolved.subqueriesPlain subqueries &&
-                Resolved.cellsReady eval rows && upsertJsonReady clauses (head :: tail) then
+                Resolved.cellsReady eval rows && (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses (head :: tail)) then
               match LiteralData.upsertSummary table steps with
               | .ok (result, written) =>
                 let counts := LiteralData.upsertCounts keys clauses table.shape steps none
@@ -175,7 +175,7 @@ the transition and the projected rows on the resulting effect. -/
       (Resolved.rowsAt eval table.shape.columns rows) = steps
     generalize (LiteralData.upsertReady (connection.state.database.keys target table) table clauses
       (Resolved.rowsAt eval table.shape.columns rows) steps && Resolved.subqueriesPlain subqueries &&
-      Resolved.cellsReady eval rows && upsertJsonReady clauses (head :: tail)) = ready
+      Resolved.cellsReady eval rows && (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses (head :: tail))) = ready
     cases ready <;> simp only [ite_true, Bool.false_eq_true, ite_false]
     cases outcome : LiteralData.upsertSummary table steps with
     | ok pair =>

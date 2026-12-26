@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 """The repository root, from which the test reads conformance/requirements-3.51.0.json."""
 UNMODELED = {"insert-query-sorted-without-index",
              "insert-query-sorted-with-index", "insert-query-transfer-with-rowid-gap",
-             "insert-query-transfer-column-list", "insert-query-trigger-two-orders"}
+             "insert-query-trigger-two-orders"}
 """The cases whose source the model does not describe. For example,
 an ORDER BY over a source that may fail has no known failing row, and
 SQLite's transfer optimization copies rows under the rowids of the source. A trigger with a source

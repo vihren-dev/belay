@@ -33,7 +33,8 @@ theorem store_lowered (value : Value) : Value.store lowered.affinity (mapText lo
 
 /-- The real assignment evaluator appends the correct lowercase value for every
 input Value on this nonempty table. Proof sketch: discharge the structural
-premises of the universal row-map theorem from the concrete two-column schema. -/
+premises of the universal row-map theorem from the concrete two-column schema.
+The INTEGER and BLOB affinities keep every input stable under normalization. -/
 theorem backfill_for_every_value (value : Value) :
     (LiteralData.updated (EvalContext.plain 0) ((input value).appendColumns [(lowered, .null)])
       [(2, lowerEmail)] none).rows =
@@ -43,6 +44,7 @@ theorem backfill_for_every_value (value : Value) :
     (by simp [Table.RowsAliased, Row.Aliased, input])
     (by simp [lowerEmail, Expr.readsBelow, Expr.any, Arguments.any, Expr.isColumnFrom, input])
     (by simp [input]) rfl
+    (fun row _ => LiteralData.normalizeRow_of_other (input .null).shape.columns row.values (by decide +kernel))
   simpa [input, Row.appendValues, lowerEmail, eval_lower, Expr.eval_column, store_lowered] using rows
 
 /-- Every parameter Value, including NULL and nontext values, has the same lookup
@@ -99,6 +101,7 @@ theorem scan_transport (withoutRowid : Bool) :
     (by simp [lowerEmail, Expr.readsBelow, Expr.any, Arguments.any, Expr.isColumnFrom, scanInput])
     (by cases withoutRowid <;> simp [scanInput])
     (by simp [scanInput]) rfl
+    (fun row _ => LiteralData.normalizeRow_of_other (scanInput false).shape.columns row.values (by decide +kernel))
   have width : (scanInput withoutRowid).shape.columns.length = 2 := by simp [scanInput]
   rw [width] at scan
   simpa [lowerEmail, eval_lower, Expr.eval_column, store_lowered] using scan
@@ -147,6 +150,7 @@ theorem stored_table_for_every_value (value : Value) (after : Belay.Sqlite.Model
     (by simp [Table.RowsAliased, Row.Aliased, input])
     (by simp [lowerEmail, Expr.readsBelow, Expr.any, Arguments.any, Expr.isColumnFrom, input])
     (by simp [input]) rfl success
+    (fun row _ => LiteralData.normalizeRow_of_other (input .null).shape.columns row.values (by decide +kernel))
   simpa [input, Row.appendValues, lowerEmail, eval_lower, Expr.eval_column, store_lowered] using stored
 
 #print axioms store_lower

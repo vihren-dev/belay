@@ -133,28 +133,20 @@ theorem Database.rows_length_addDerivedColumn {database : Database} {tableName :
   rw [← stored]
   simp [Table.addDerivedColumn, oldRows]
 
-/-- For every original table with wide aliased rows, in-range primary-key positions, no generated column,
-appended column without a generated expression, and expression that reads only the old columns, evaluated in
-the plain context without parameters ({name}`EvalContext.plain` with clock 0), the scan of {name}`Table.addDerivedColumn` is the scan of the original with the stored value of the
-expression appended to each row. The row order, the rowids and the key order of the original table decide
-the order, whatever the stored order. Proof sketch: the actual backfill UPDATE computes these rows
-({name}`updated_derived_append`), and {name}`sourceRows_updated_derived` transports the scan. -/
+/-- For every original table with wide rows and in-range primary-key positions, any
+appended column and expression, scanning {name}`Table.addDerivedColumn` appends the stored
+value of the expression to each row of the old scan. The expression uses
+{name}`EvalContext.plain` with clock zero. This statement concerns the specified table.
+A backfill UPDATE must separately establish that it produces that table.
+Proof sketch: {name}`sourceRows_append_cell` transports the scan directly. -/
 theorem sourceRows_addDerivedColumn (table : Table) (column : CatalogColumn) (derived : Resolved.Expr)
-    (wide : table.RowsWide) (aliased : table.RowsAliased)
-    (below : derived.readsBelow table.shape.columns.length = true)
-    (keysInside : ∀ position ∈ table.shape.primaryKey, position < table.shape.columns.length)
-    (plain : ∀ old ∈ table.shape.columns, old.generated = none) (newPlain : column.generated = none) :
+    (wide : table.RowsWide)
+    (keysInside : ∀ position ∈ table.shape.primaryKey, position < table.shape.columns.length) :
     sourceRows (table.addDerivedColumn column derived) =
       (sourceRows table).map fun cells =>
-        cells ++ [Value.store column.affinity (derived.eval (EvalContext.plain 0) cells)] := by
-  have rows := updated_derived_append (EvalContext.plain 0) (EvalContext.plain_rowFree 0) table column derived
-    wide aliased below plain newPlain
-  have equal : LiteralData.updated (EvalContext.plain 0) (table.appendColumns [(column, .null)])
-      [(table.shape.columns.length, derived)] none = table.addDerivedColumn column derived :=
-    congrArg (fun rows : List Row => ({ shape := (table.addDerivedColumn column derived).shape, rows } : Table)) rows
-  rw [← equal]
-  exact sourceRows_updated_derived (EvalContext.plain 0) (EvalContext.plain_rowFree 0) table column derived wide
-    aliased below keysInside plain newPlain
+        cells ++ [Value.store column.affinity (derived.eval (EvalContext.plain 0) cells)] :=
+  sourceRows_append_cell table column (fun cells =>
+    Value.store column.affinity (derived.eval (EvalContext.plain 0) cells)) wide keysInside
 
 /-- Appending a trigger adds one catalog object and an empty row list.
 Proof sketch: compute the database update. -/
@@ -215,7 +207,7 @@ theorem Table.RowsWide.extendColumns {table : Table} (wide : table.RowsWide)
 and {name}`Table.RowsStored`, the table after {name}`Table.extendColumns` satisfies
 {name}`Table.RowsStored`. Without {name}`Table.RowsWide` the claim is not made. Proof sketch: an
 old position reads the old column and the old cell, which are stored; a new position reads the
-new column and its value stored with its own affinity ({name}`Value.store_store`). -/
+new column and its value stored with its own affinity ({name}`Value.stored_store`). -/
 theorem Table.RowsStored.extendColumns {table : Table} (wide : table.RowsWide) (stored : table.RowsStored)
     (columns : List (CatalogColumn × (Row → Value))) : (table.extendColumns columns).RowsStored := by
   rw [Table.RowsStored_iff_forall] at stored ⊢
@@ -237,7 +229,7 @@ theorem Table.RowsStored.extendColumns {table : Table} (wide : table.RowsWide) (
       simp [List.getElem?_map, found] at columnAt cellAt
       subst column
       subst value
-      exact Value.store_store _ _
+      exact Value.stored_store _ _
 
 /-- For every table and list of columns with value functions: if the table satisfies {name}`Table.RowsAliased`,
 the table after {name}`Table.extendColumns` does. Proof sketch: the alias cell is an old cell, and

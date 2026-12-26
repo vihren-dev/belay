@@ -203,7 +203,7 @@ theorem runStatement_upsert_rowsStored (clock : Int) (counters : Counters) (para
     clauses returning algorithm subqueries stored
     (fun table queue _ => ∀ values ∈ queue, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
       table.shape.columns[position]? = some column → values[position]? = some value →
-        Value.store column.affinity value = value)
+        Value.Stored column.affinity value)
     (fun _ found => (upsertReady_parts (runStatement_upsert_ready ready found)).2.2.1)
     fun _ found _ _ values _ _ same good ahead run =>
       ⟨(Table.RowsStored_iff_forall _).mpr (LiteralData.upsertRow_rowsOk (fun shape row => row.Stored shape.columns)

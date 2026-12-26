@@ -54,14 +54,14 @@ theorem StrictType.fits_null (kind : StrictType) : kind.fits .null = true := by
   cases kind <;> rfl
 
 /-- For a stored row and an existing column, reading the cell with NULL as the fallback
-gives a value unchanged by that column's affinity. A missing cell reads NULL.
+gives a {name}`Value.Stored` value for that affinity. A missing cell reads NULL.
 Proof sketch: split on whether the cell exists and apply storedness when it does. -/
 theorem Row.Stored.getD {row : Row} {columns : List CatalogColumn} (stored : row.Stored columns)
     {position : Nat} {column : CatalogColumn} (found : columns[position]? = some column) :
-    Value.store column.affinity (row.values.getD position .null) = row.values.getD position .null := by
+    Value.Stored column.affinity (row.values.getD position .null) := by
   rw [List.getD_eq_getElem?_getD]
   cases cell : row.values[position]? with
-  | none => simp [Value.store_null]
+  | none => exact Or.inl (Value.store_null _)
   | some value => exact stored position column value found cell
 
 /-- In any table with distinct rowids, two member rows with equal rowids are equal.
@@ -198,11 +198,11 @@ theorem validRowid_iff (rowid : Int) :
     validRowid rowid ↔ -(2 ^ 63 : Int) ≤ rowid ∧ rowid < 2 ^ 63 := Iff.rfl
 
 /-- For every row and column list, storage requires each corresponding cell to
-be fixed by its column affinity. Proof sketch: unfold {name}`Row.Stored`. -/
+satisfy {name}`Value.Stored` at its column affinity. Proof sketch: unfold {name}`Row.Stored`. -/
 theorem Row.Stored_iff (columns : List CatalogColumn) (row : Row) :
     row.Stored columns ↔ ∀ (position : Nat) (column : CatalogColumn) (value : Value),
         columns[position]? = some column → row.values[position]? = some value →
-        Value.store column.affinity value = value := Iff.rfl
+        Value.Stored column.affinity value := Iff.rfl
 
 /-- For every row and optional alias, the alias cell must contain the rowid
 whenever an alias exists. Proof sketch: unfold {name}`Row.Aliased`. -/
@@ -350,6 +350,19 @@ theorem Catalog.emptyDatabase_conforms (valid : catalog.Valid profile.limits) :
 
 /-! The stored form of a row, tested by pairing columns with cells. -/
 
+/-- For every affinity and value, {name}`LiteralData.storedForm` is true
+exactly when {name}`Value.Stored` holds. Proof sketch: split by affinity
+and value. Only a REAL at NUMERIC affinity bypasses the equality test. -/
+theorem LiteralData.storedForm_iff (affinity : Affinity) (value : Value) :
+    storedForm affinity value = true ↔ Value.Stored affinity value := by
+  cases affinity <;> cases value <;> simp [storedForm, Value.Stored, Value.Normalized]
+
+/-- Decide {name}`Value.Stored` using the executable admission test
+{name}`LiteralData.storedForm`. -/
+instance Value.decidableStored (affinity : Affinity) (value : Value) :
+    Decidable (Value.Stored affinity value) :=
+  decidable_of_iff _ (LiteralData.storedForm_iff _ _)
+
 /-- For every column list and row: if {name}`LiteralData.storedForm` holds for every
 column/cell pair of the zip, the row is {name}`Row.Stored` for the columns. Use this to
 prove stored form of a concrete row by computation, or of an admitted inserted row.
@@ -362,7 +375,7 @@ theorem Row.Stored.of_storedForm {columns : List CatalogColumn} {row : Row}
     simp [List.getElem?_zip_eq_some, columnAt, cellAt]
   have member := List.mem_of_getElem? pair
   have check := List.all_eq_true.mp all _ member
-  simpa [LiteralData.storedForm] using check
+  simpa [LiteralData.storedForm_iff] using check
 
 /-- For every column list and row: if the row is {name}`Row.Stored` for the columns,
 {name}`LiteralData.storedForm` holds for every column/cell pair of the zip. Proof
@@ -373,7 +386,7 @@ theorem Row.Stored.storedForm {columns : List CatalogColumn} {row : Row} (stored
   intro ⟨column, value⟩ member
   obtain ⟨position, pair⟩ := List.mem_iff_getElem?.mp member
   rw [List.getElem?_zip_eq_some] at pair
-  simpa [LiteralData.storedForm] using stored position column value pair.1 pair.2
+  simpa [LiteralData.storedForm_iff] using stored position column value pair.1 pair.2
 
 /-- Decide {name}`Row.Stored` by computing {name}`LiteralData.storedForm` over the zip of
 columns and cells, so a concrete row's stored form can be proved with {lit}`decide`. -/
@@ -381,17 +394,10 @@ instance Row.decidableStored (columns : List CatalogColumn) (row : Row) : Decida
   decidable_of_iff _ ⟨Row.Stored.of_storedForm, Row.Stored.storedForm⟩
 
 
-/-- A value passes the stored form test for an affinity exactly when applying
-that affinity leaves the value unchanged. Proof sketch: Boolean equality on values
-agrees with equality. -/
-theorem LiteralData.storedForm_iff (affinity : Affinity) (value : Value) :
-    storedForm affinity value = true ↔ Value.store affinity value = value := by
-  simp only [storedForm, beq_iff_eq]
-
 /-- For every storage affinity, the NULL cell is in the stored form of the affinity
 ({name}`LiteralData.storedForm`). Proof sketch: use the storage equation for NULL. -/
 theorem storedForm_null (affinity : Affinity) : LiteralData.storedForm affinity .null = true := by
-  exact (LiteralData.storedForm_iff _ _).mpr (Value.store_null _)
+  exact (LiteralData.storedForm_iff _ _).mpr (.inl (Value.store_null _))
 
 /-- For every row that is stored for the columns ({name}`Row.Stored`), column position and column at it: the cell of the
 row at the position, or NULL when the row has no cell there, is in the stored form of the column's affinity
@@ -403,7 +409,7 @@ theorem Row.Stored.storedForm_getD {columns : List CatalogColumn} {row : Row} (s
   cases cellAt : row.values[index]? with
   | none => simp [List.getD_eq_getElem?_getD, cellAt, storedForm_null]
   | some cell =>
-    simp only [List.getD_eq_getElem?_getD, cellAt, Option.getD_some, LiteralData.storedForm, beq_iff_eq]
+    simp only [List.getD_eq_getElem?_getD, cellAt, Option.getD_some, LiteralData.storedForm_iff]
     exact stored index column cell columnAt cellAt
 
 /-! The checks that decide the facts of an admitted database (ADR 0022, D1). Each check

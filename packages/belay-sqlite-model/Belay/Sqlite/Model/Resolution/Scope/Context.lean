@@ -64,6 +64,9 @@ fixed, as for an omitted column of INSERT with {lit}`VALUES`. -/
 inductive SourceCell where
   /-- The result column of the query at the position. -/
   | source (column : Nat)
+  /-- A column of a bare star in a potential raw record transfer. The
+  execution plan restores ordinary source cells when transfer is ineligible. -/
+  | record (column : Nat)
   /-- A cell that does not read the query: an omitted column's default or the clock. -/
   | cell (cell : Cell)
   deriving Repr, DecidableEq

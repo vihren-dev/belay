@@ -138,6 +138,19 @@ def sourceCells (columns : List CatalogColumn) (positions : List Nat) : Except V
     | some written => .ok (.source written)
     | none => (omittedCell column).map .cell) columns
 
+/-- Preserve the syntax that enables raw transfer. SQLite checks the
+unexpanded star and the absence of a destination list. A qualified star,
+a redundant WHERE, or a RETURNING clause selects ordinary insertion. -/
+def transferCells (names : Option (List Identifier)) (body : Syntax.SelectBody)
+    (returning : List Syntax.ResultColumn) (cells : List Resolved.SourceCell) : List Resolved.SourceCell :=
+  if names.isNone && body.columns == [.star] && body.joins.isEmpty && body.filter.isNone &&
+      body.groupBy.isEmpty && body.orderBy.isEmpty && body.limit.isNone && body.compound.isNone &&
+      !body.distinct && body.subqueries.isEmpty && returning.isEmpty then
+    cells.map fun
+      | .source i | .record i => .record i
+      | .cell c => .cell c
+  else cells
+
 /-- Resolve INSERT from a query as far as SQLite prepares it. Path 1 is the column list, path 2 the
 query ({name}`resolveSelectDetailsTraced` below it, as for a {lit}`SELECT` statement), path 3 the
 {lit}`ON CONFLICT` clauses and path 5 the {lit}`RETURNING` columns, as for {name}`resolveInsertTraced`. The
@@ -177,7 +190,7 @@ def resolveInsertQueryTraced (context : ResolveContext) (catalog : Catalog) (tab
   let policy := catalog.writePolicy position table algorithm
   if policy.mixed then Traced.lift (restrict [] .mixedConflictAlgorithms)
   else if replacesDefault table policy then Traced.lift (restrict [] .replaceDefault)
-  else Traced.ok (.insertSelect position cells source clauses columns algorithm subqueries, catalog)
+  else Traced.ok (.insertSelect position (transferCells names body returning cells) source clauses columns algorithm subqueries, catalog)
 
 /-! Preparation inspects the expressions of a statement and its trigger programs before execution. -/
 
@@ -191,7 +204,7 @@ def Cell.expression? : Cell → Option Expr
 /-- The expression of a cell of INSERT from a query, if it has one: a cell that does not read the
 query ({name}`SourceCell.cell`) with an expression. -/
 def SourceCell.expression? : SourceCell → Option Expr
-  | .source _ => none
+  | .source _ | .record _ => none
   | .cell fixed => fixed.expression?
 
 /-- Every expression of a step of a trigger program that evaluation reads (ADR 0018, D5): the

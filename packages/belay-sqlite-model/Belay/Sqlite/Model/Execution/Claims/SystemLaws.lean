@@ -24,6 +24,8 @@ import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 import all Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 import all Belay.Sqlite.Model.Mutation.Writes.RowEngine
 
+import all Belay.Sqlite.Model.Mutation.Writes.RecordTransfer
+
 public section
 
 set_option doc.verso true
@@ -140,7 +142,7 @@ private theorem outcome_empty (db : Database) (target : Nat) (t : Table)
       insertSelectOutcome y b db target t cells [] algorithm rules plain ⟨[], none⟩ := by
   cases rules <;>
     simp only [insertSelectOutcome, LiteralData.insertStream_eq, insertSelectRows, List.map_nil, LiteralData.upsertSteps,
-      Option.map_none, Option.map_some, insertKeys, rowsKeys, automaticWork, Resolved.WriteRules.frame,
+      Option.map_none, Option.map_some, insertKeys, rowsKeys, automaticWork, indirectRewriteRisk, Resolved.WriteRules.frame,
       runRows, runFocused, ↓reduceIte, runLocalRows, List.foldlM_nil]
 
 /-- Every certified INSERT SELECT gives the same computation at all clock
@@ -162,12 +164,14 @@ private theorem insert_empty (state : SqlState) (params : List Value) (x y : Int
   cases present : state.database.table target with
   | none => simp only [SqlState.statementRun, runStatement, insertSelectRun, present]
   | some t =>
-    have same := outcome_empty state.database target t cells alg rules subs.isEmpty x y
+    have ordinary : recordTransfer target cells q alg rules state.database state.database t = .ordinary := by
+      simp [recordTransfer, scan]
+    have same := outcome_empty state.database target t (RecordTransfer.ordinary.cells cells) alg rules subs.isEmpty x y
       (Resolved.statementContext x (state.counters.view
         (Resolved.Statement.insertSelect target cells q [] [] alg subs rules).counterReads) params state.database subs)
       (Resolved.statementContext y (state.counters.view
         (Resolved.Statement.insertSelect target cells q [] [] alg subs rules).counterReads) params state.database subs)
-    simp only [SqlState.statementRun, runStatement, insertSelectRun, present,
+    simp only [SqlState.statementRun, runStatement, insertSelectRun, present, ordinary, RecordTransfer.productions,
       Resolved.Query.productions_empty state.database q subs scan nested, List.map_nil, ready, same]
 
 /-- Every certified write has the same computation and observations at all

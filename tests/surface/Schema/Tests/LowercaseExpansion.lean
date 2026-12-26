@@ -31,7 +31,7 @@ def expansion (tableName name sourceName : Identifier) (first second : Identifie
 /-- A database has a table into which a plain TEXT field can be added and filled by a migration: the table is
 physical, found by name at a catalog position, has an id column, and no column of the new name. Its primary-key
 positions lie inside its columns, its columns are plain (not generated), and the catalog with the new field
-added selects no trigger for an UPDATE of that field. Other tables, indexes, triggers and rows are
+added selects no trigger for an UPDATE of that field. Old rows are stable under storage normalization. Other tables, indexes and triggers are
 unrestricted. The facts say nothing about the written value that fills the field. -/
 structure TextFieldSite (database : Database.Raw) (tableName idName storedName : Identifier) where
   /-- The catalog position of the table. -/
@@ -52,6 +52,8 @@ structure TextFieldSite (database : Database.Raw) (tableName idName storedName :
   keysInside : ∀ key ∈ table.shape.primaryKey, key < table.shape.columns.length
   /-- No original column is generated. -/
   plain : ∀ old ∈ table.shape.columns, old.generated = none
+  /-- Rewriting an old row leaves every stored representation unchanged. -/
+  stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values
   /-- With the new column added, the catalog selects no trigger for an UPDATE of that column. -/
   noneFiring : (database.catalog.addColumn position (textColumn storedName table.shape.strict)).triggersFiring
     { table := position, event := .update (some [table.shape.columns.length]) } = []
@@ -106,6 +108,7 @@ def LowercaseSite.toSite {database : Database.Raw} {tableName idName sourceName 
       intro first second cells
       rfl
     keysInside := site.keysInside, plain := site.plain
+    stable := site.stable
     noneFiring := by rw [definedColumn_text]; exact site.noneFiring }
 
 end LowercaseFixture

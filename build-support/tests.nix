@@ -131,6 +131,7 @@ in {
   nativeImport = suite "nativeImport" {
     inputs = [ (root + /tests/native-import/fixtures.py) ];
     runtime = nativeImportConsumer;
+    tools = [ native.sqlite ];
   };
   # Owner-approved provisional deployment pin; devops#47 will supply the matching deployment revision.
   observability = assert pkgs.clickhouse.version == "26.8.7.19-lts"; suite "observability" {

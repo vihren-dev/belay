@@ -103,7 +103,8 @@ theorem runStatement_insertSelect_none_alternatives (clock : Int) (counters : Co
   | none => intro _ alternative member; simp at member
   | some table =>
     dsimp only
-    cases productions : query.productions (Resolved.statementContext clock counters parameters database subqueries) database
+    cases productions : (recordTransfer target cells query algorithm none database database table).productions query
+          (Resolved.statementContext clock counters parameters database subqueries) database
         (!Resolved.Statement.collectsSource target query subqueries returning none) with
     | none => intro _ alternative member; simp at member
     | some list =>

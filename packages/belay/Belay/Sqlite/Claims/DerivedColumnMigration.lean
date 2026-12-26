@@ -65,6 +65,8 @@ structure Site (database : Database.Raw) (tableName : Identifier) (definition : 
   keysInside : ∀ key ∈ table.shape.primaryKey, key < table.shape.columns.length
   /-- No original column is generated. -/
   plain : ∀ old ∈ table.shape.columns, old.generated = none
+  /-- A backfill keeps the representation of every old cell. -/
+  stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values
   /-- With the new column added, the catalog selects no trigger for an UPDATE of that column. -/
   noneFiring : (database.catalog.addColumn position (definedColumn table.shape.strict definition)).triggersFiring
     { table := position, event := .update (some [table.shape.columns.length]) } = []
@@ -132,7 +134,7 @@ theorem Site.run_state {database : Database.Raw} {tableName : Identifier} {defin
   exact derivedColumn_state (context := runContext) (clock := clock) (index := index) (connection := connection)
     (tableName := tableName) (definition := definition) (value := value) site.table addValues updateValues triggers
     site.found site.present site.constraintFree site.admitted site.fresh site.operand site.below site.contextFree
-    wide aliased site.plain foreign recursive site.noneFiring ok
+    wide aliased site.plain site.stable foreign recursive site.noneFiring ok
 
 /-- For every site, migration values, connection whose database is the site's database, with wide aliased
 rows in the site's table and both settings off, a migration that succeeds from the connection, and every
