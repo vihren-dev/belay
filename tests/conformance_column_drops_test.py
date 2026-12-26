@@ -19,22 +19,15 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kern
               pytest.mark.requires_lean, pytest.mark.requires_native("translation-program", "sqlite3")]
 ROOT = Path(__file__).resolve().parents[1]
 """The repository root, from which the test reads conformance/requirements-3.51.0.json."""
-UNMODELED = {
-    "column-drop-parent-unrelated": "the parent of a foreign key is outside the model for a drop, so the statement is a restriction",
-}
-"""The cases the model does not describe, with the reason. Each one is a restriction of the model, never a
-different answer: no case disagrees."""
 PREDICT_TIMEOUT_SECONDS = 300
 """One predict run over all cases of the module."""
 
 
 def test_column_drop_verdicts_of_the_judge(runtime_root: Path) -> None:
-    """The subject's prediction of every case, judged as the judge does it: every case agrees with native SQLite
-    except the ones that are restricted, and the failure of a definition that still names the column, which SQLite
-    reports while the statement runs, has the phase `step`."""
+    """The subject agrees with SQLite on every drop, including drops on FK parents.
+    A definition that still names the column gives an error in the `step` phase."""
     records = authored_column_drops.records()
     assert [record["name"] for record in records] == [case.name for case in authored_column_drops.definitions()]
-    assert set(UNMODELED) <= {record["name"] for record in records}
     resolved_ids(records, json.loads((ROOT / "conformance/requirements-3.51.0.json").read_text()))
     lines = "".join(json.dumps(subject_input(record), sort_keys=True) + "\n" for record in records)
     result = subprocess.run([sys.executable, "-m", "conformance.predict", "--runtime", str(runtime_root)],
@@ -43,8 +36,7 @@ def test_column_drop_verdicts_of_the_judge(runtime_root: Path) -> None:
     verdicts = {record["name"]: case_verdict(record, json.loads(line))
                 for record, line in zip(records, result.stdout.splitlines(), strict=True)}
     assert len(verdicts) == len(records)
-    assert {name for name, verdict in verdicts.items() if verdict.name == "MODEL_UNSUPPORTED"} == set(UNMODELED), verdicts
-    assert {name for name, verdict in verdicts.items() if verdict.name not in ("AGREE", "MODEL_UNSUPPORTED")} == set(), verdicts
+    assert all(verdict.name == "AGREE" for verdict in verdicts.values()), verdicts
     phases = {record["name"]: [event.get("phase") for event in record["trace"]] for record in records}
     assert phases["column-drop-primary-key"][0] == "prepare"
     assert phases["column-drop-index-reads-column"][0] == "step"
@@ -56,8 +48,10 @@ def test_column_drop_cases_in_the_kernel(runtime_root: Path, tmp_path: Path) -> 
     translator = runtime_translator(runtime_root)
     prepared = []
     for record in authored_column_drops.records():
-        case, _ = prepare(record, translator)
-        if case is not None and record["name"] not in UNMODELED:
+        case, error = prepare(record, translator)
+        if record["name"] == "column-drop-parent-unrelated":
+            assert case is not None, error
+        if case is not None:
             prepared.append(case)
     assert len(prepared) >= 20
     answers = compiled_many(prepared, runtime_root, emit_lean=True)

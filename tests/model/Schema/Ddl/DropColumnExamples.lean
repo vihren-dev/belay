@@ -142,9 +142,8 @@ def rowsAfter (database : Database) (statement : Syntax.Statement) : Option (Lis
 #guard errorIn withTwoChecks (.dropColumn (name! "w") (name! "a") "a") ==
   some (.dependentObject .table (name! "w") .afterDropColumn (.expression (.noSuchColumn (name! "A"))))
 
--- A table that is the parent of a foreign key is outside the model, and so is a foreign key that names the column
--- as a child column when the error is not known. The error of the child column is known.
-#guard restricted (migration withChild [drop "t" "b"])
+-- The unrelated parent column can leave. The child declaration still needs its local column.
+#guard dropsAndRuns withChild (drop "t" "b")
 #guard errorIn withChild (drop "f" "b") ==
   some (.dependentObject .table (name! "f") .afterDropColumn (.expression (.unknownForeignKeyColumn (name! "b"))))
 #guard dropsAndRuns withChild (drop "f" "a")
