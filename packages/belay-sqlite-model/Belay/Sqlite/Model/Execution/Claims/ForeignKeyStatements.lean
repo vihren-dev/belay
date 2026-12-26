@@ -19,8 +19,9 @@ namespace Belay.Sqlite.Model
 * Those four plain forms without rules require a target outside every FK child/parent read.
 * Queries, settings, preparation errors and transaction controls require nothing here.
 * CREATE, also CREATE VIEW, requires that every old declaration keeps its selected parent
-  ({name}`Catalog.CreateKeepsSelection`). New declarations have no rows to check. A view has no
-  rows and no declarations.
+  ({name}`Catalog.CreateKeepsSelection`). A column-list CREATE TABLE has no rows.
+  CREATE TABLE AS SELECT produces a table without foreign-key declarations. A view has
+  no rows and no declarations.
 * A rewrite of the catalog by a rename requires that every foreign key keeps its selected parent
   ({name}`Catalog.selectedParents`): the run stores the new catalog only when it keeps the outline, and the
   rows then find their parents again. A rename that makes a key find a parent that it did not find before
@@ -47,7 +48,7 @@ def Resolved.Statement.ForeignKeyRowsCondition (profile : Profile) (database : D
           ForeignKeyAssignmentConditions database.catalog target assignments
   | .begin | .commit | .rollback | .query .. | .prepareError _ | .setting .. | .dropColumn .. => True
   | .rewrite renamed => renamed.selectedParents = database.catalog.selectedParents
-  | .createTable _ name shape => database.catalog.CreateKeepsSelection {name, entry := .table shape}
+  | .createTableAs _ name shape .. | .createTable _ name shape => database.catalog.CreateKeepsSelection {name, entry := .table shape}
   | .createIndex _ name index => database.catalog.CreateKeepsSelection {name, entry := .index index}
   | .createTrigger _ name trigger => database.catalog.CreateKeepsSelection {name, entry := .trigger trigger}
   | .createView _ name view => database.catalog.CreateKeepsSelection {name, entry := .view view}
@@ -72,7 +73,7 @@ compatible with the selected mapping:
   imply this.
 * Every other form keeps the catalog and requires nothing, whatever the rows and enforcement. -/
 def Resolved.Statement.ForeignKeySchemaCondition (database : Database) : Resolved.Statement → Prop
-  | .createTable _ name shape => database.catalog.CreateKeepsSelection {name, entry := .table shape} ∧
+  | .createTableAs _ name shape .. | .createTable _ name shape => database.catalog.CreateKeepsSelection {name, entry := .table shape} ∧
       database.catalog.CreateLocatesNewKeys {name, entry := .table shape}
   | .createIndex _ name index => database.catalog.CreateKeepsSelection {name, entry := .index index}
   | .createTrigger _ name trigger => database.catalog.CreateKeepsSelection {name, entry := .trigger trigger}
@@ -99,7 +100,7 @@ def Resolved.Statement.ForeignKeySchemaCondition (database : Database) : Resolve
 For a removed referenced parent, which only the row atom survives, use the individual laws. -/
 def Resolved.Statement.ForeignKeyAtomsCondition (profile : Profile) (database : Database) :
     Resolved.Statement → Prop
-  | .createTable _ name shape => database.catalog.CreateLocatesNewKeys {name, entry := .table shape}
+  | .createTableAs _ name shape .. | .createTable _ name shape => database.catalog.CreateLocatesNewKeys {name, entry := .table shape}
   | .createIndex .. | .createTrigger .. | .createView .. => True
   | .addColumn target column refuses => database.AddColumnRowsCondition target column refuses ∧
       database.catalog.AddColumnLocatesNewKeys target column

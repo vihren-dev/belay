@@ -14,17 +14,18 @@ def Script.isQuery (script : Script) : Bool :=
   | [(statement, _)] => statement.readsOnly
   | [] | _ :: _ :: _ => false
 
-/-- For every script that is a query, no statement of the script is written as INSERT from a query. Proof sketch:
-a query has one statement that only reads, and INSERT from a query writes. -/
+/-- For every script that is a query, no statement in the script consumes a query
+({name}`Syntax.Statement.consumesQuery`). Proof sketch: a query script has one read-only
+statement. Both INSERT from a query and CREATE TABLE AS SELECT write to a table. -/
 theorem Script.noInsertSelect_of_isQuery {script : Script} (query : script.isQuery = true) :
-    ∀ entry ∈ script.statements, entry.1.isInsertSelect = false := by
+    ∀ entry ∈ script.statements, entry.1.consumesQuery = false := by
   unfold Script.isQuery at query
   split at query
   · rename_i statement values same
     intro entry member
     rw [same] at member
     obtain rfl := List.mem_singleton.1 member
-    cases statement <;> simp_all [Syntax.Statement.readsOnly, Syntax.Statement.isInsertSelect]
+    cases statement <;> simp_all [Syntax.Statement.readsOnly, Syntax.Statement.consumesQuery]
   all_goals simp at query
 
 /-- Whether the script is one statement that is a query with a source that names a schema, as

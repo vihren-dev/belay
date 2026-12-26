@@ -22,20 +22,21 @@ open Belay.Sqlite.Model Translation
 
 /-- Whether the statement can change the stored rows of a table, or the catalog positions that
 index them, so that rows known before it are not known after it. Every statement that writes, and
-every statement that creates, drops or alters a catalog object, counts: a dropped view or index
+every statement that creates, drops or alters a catalog object, counts.
+For example, CREATE TABLE AS SELECT populates a new table and a dropped view or index
 moves the positions of the objects after it. Only a query, a transaction statement and a pragma
 leave the rows as they were; a later {lit}`ROLLBACK` follows the write that it undoes. -/
 def mayChangeRows : Syntax.Statement → Bool
   | .select .. | .begin _ | .commit | .rollback | .pragma .. => false
-  | .insert .. | .insertSelect .. | .update .. | .delete .. | .dropTable .. | .createTable .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
+  | .insert .. | .insertSelect .. | .update .. | .delete .. | .dropTable .. | .createTable .. | .createTableAs .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
   | .createView .. | .createIndex .. | .dropView .. | .dropIndex .. | .createTrigger ..
   | .dropTrigger .. => true
 
-/-- Only a change to the MAIN catalog can move or remove an exported origin.
+/-- CREATE TABLE with explicit columns or a query can introduce a MAIN origin.
 Compare catalogs on relevant DDL to exclude failures and conditional no-ops. -/
 private def changesMainTable (statement : Syntax.Statement) (before after : SchemaConnection) : Bool :=
   match statement with
-  | .createTable .. | .dropTable .. | .renameTable .. =>
+  | .createTable .. | .createTableAs .. | .dropTable .. | .renameTable .. =>
     before.state.database.main.catalog != after.state.database.main.catalog
   | .rollback => before.state.snapshot.isSome
   | .createIndex .. | .createView .. | .createTrigger .. | .dropIndex .. | .dropView ..

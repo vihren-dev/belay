@@ -127,7 +127,7 @@ def test_retained_commit_coverage(runtime_root: Path) -> None:
     """The coverage workload admits the frozen transaction failure and names its trace indices."""
     case = retained_case(Path("conformance/cases/commit_without_transaction.json"))
     assert compiled(case, runtime_root)["verdict"] == "AGREE"
-    assert constructors("Statement")[9] == "commit"
+    assert constructors("Statement")[10] == "commit"
     assert constructors("ExecutionError")[3] == "noActiveTransaction"
 
 

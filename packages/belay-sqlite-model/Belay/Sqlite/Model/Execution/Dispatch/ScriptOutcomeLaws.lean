@@ -315,20 +315,26 @@ theorem runScriptStep_error_failure {context : ResolveContext} {clock : Option C
   unfold runScriptStepFailure
   simp [resolution, valued, unknown, ready, halted]
 
-/-! Scripts without INSERT from a query (ADR 0019, D4, amended 2026-10-25). A script whose statements are
-none of them written as INSERT from a query meets the condition of {name}`Belay.Sqlite.Model.ScriptConditionsWith` that no
-statement it reaches is an INSERT from a query, on every connection. So its statements have one execution
-each, and the laws that read the model's own run hold for every complete execution. -/
+/-! Scripts without query-consuming writes (ADR 0019, D4). -/
 
-/-- For every context, optional clock, index, connection and statements with their values, none of which is
-written as INSERT from a query ({name}`Syntax.Statement.isInsertSelect`): no statement that the run reaches
-resolves to an INSERT from a query without rules. Plain words: a script that has no INSERT from a query has one
-execution for each statement, on every connection. Proof sketch: induction on the statements; the head
-resolves to such a statement by {name}`resolveStatement_single`, and the rest meets the condition on every
-connection by the induction hypothesis. -/
+/-- For every context, optional clock, index, connection and script with
+bindings, suppose {name}`Syntax.Statement.consumesQuery` is false for
+every entry. This excludes INSERT from a query and CREATE TABLE AS SELECT.
+
+Then {name}`ScriptConditionsWith` holds with no database invariant and
+the following condition at every reached step. If resolution succeeds,
+the clock supplies a value and the statement run is ready,
+{name}`Resolved.Statement.fromQuery` is false. Thus the resolved statement
+is neither a rule-free INSERT from a query nor CREATE TABLE AS SELECT.
+The step condition requires nothing when any of those premises fails.
+A stopped run imposes no condition on the suffix. A continuing run checks
+the suffix on every successor. An empty script imposes no condition.
+
+Proof sketch: induct on the script. Apply {name}`resolveStatement_single`
+to the head and the induction hypothesis to the tail on each successor. -/
 theorem ScriptConditionsWith.of_not_insertSelect (context : ResolveContext) (clock : Option Clock) :
     ∀ (index : Nat) (connection : Connection) (script : List (Syntax.Statement × List Value)),
-      (∀ entry ∈ script, entry.1.isInsertSelect = false) →
+      (∀ entry ∈ script, entry.1.consumesQuery = false) →
         ScriptConditionsWith (fun _ => True) (fun _ _ _ resolved _ => resolved.fromQuery = false) context clock index connection script
   | _, _, [], _ => trivial
   | index, connection, (statement, parameters) :: rest, notQuery => by

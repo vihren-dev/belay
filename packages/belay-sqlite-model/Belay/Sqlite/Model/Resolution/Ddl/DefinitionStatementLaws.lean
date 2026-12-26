@@ -147,8 +147,9 @@ theorem resolveCreateTable_form (context : ResolveContext) (catalog after : Cata
     | (cases ok; exact .inl ⟨_, rfl⟩)
     | (cases ok; done)
 
-/-- For every successful resolution of ADD COLUMN, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of ADD COLUMN, the resolved statement is neither CREATE TABLE AS SELECT
+nor INSERT SELECT without rules ({name}`Resolved.Statement.fromQuery`).
+Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of ADD COLUMN. -/
 theorem resolveAddColumn_single (context : ResolveContext) (enforced : Bool) (catalog after : Catalog)
     (tableName : Identifier) (definition : Syntax.ColumnDefinition) (statement : Resolved.Statement)
@@ -162,8 +163,9 @@ theorem resolveAddColumn_single (context : ResolveContext) (enforced : Bool) (ca
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of DROP TABLE, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of DROP TABLE, the resolved statement is neither CREATE TABLE AS SELECT
+nor INSERT SELECT without rules ({name}`Resolved.Statement.fromQuery`).
+Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of DROP TABLE. -/
 theorem resolveDropTable_single {catalog after : Catalog} (name : Identifier)
     (ifExists : Bool) (statement : Resolved.Statement)
@@ -175,8 +177,9 @@ theorem resolveDropTable_single {catalog after : Catalog} (name : Identifier)
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of DROP INDEX, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of DROP INDEX, the resolved statement is neither CREATE TABLE AS SELECT
+nor INSERT SELECT without rules ({name}`Resolved.Statement.fromQuery`).
+Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of DROP INDEX. -/
 theorem resolveDropIndex_single {catalog after : Catalog} (name : Identifier)
     (ifExists : Bool) (statement : Resolved.Statement)
@@ -188,8 +191,9 @@ theorem resolveDropIndex_single {catalog after : Catalog} (name : Identifier)
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of DROP TRIGGER, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of DROP TRIGGER, the resolved statement is neither CREATE TABLE AS SELECT
+nor INSERT SELECT without rules ({name}`Resolved.Statement.fromQuery`).
+Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of DROP TRIGGER. -/
 theorem resolveDropTrigger_single {catalog after : Catalog} (name : Identifier)
     (ifExists : Bool) (statement : Resolved.Statement)
@@ -201,8 +205,9 @@ theorem resolveDropTrigger_single {catalog after : Catalog} (name : Identifier)
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of DROP VIEW, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of DROP VIEW, the resolved statement is neither CREATE TABLE AS SELECT
+nor INSERT SELECT without rules ({name}`Resolved.Statement.fromQuery`).
+Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of DROP VIEW. -/
 theorem resolveDropView_single {catalog after : Catalog} (name : Identifier)
     (ifExists : Bool) (statement : Resolved.Statement)
@@ -214,8 +219,9 @@ theorem resolveDropView_single {catalog after : Catalog} (name : Identifier)
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of a pragma ({name}`resolvePragma`), the resolved statement is no INSERT
-from a query without rules. Proof sketch: every branch of the resolver gives a setting, a query or a prepare
+/-- For every successful resolution of a pragma ({name}`resolvePragma`), the resolved statement is neither
+CREATE TABLE AS SELECT nor INSERT SELECT without rules.
+Proof sketch: every branch of the resolver gives a setting, a query or a prepare
 error. -/
 theorem resolvePragma_single {state next : ResolveState} {pragma : Syntax.Pragma}
     {resolved : Resolved.Statement} (ok : resolvePragma state pragma = .ok (resolved, next)) :
@@ -225,7 +231,8 @@ theorem resolvePragma_single {state next : ResolveState} {pragma : Syntax.Pragma
   all_goals first | (cases ok; rfl) | (cases ok)
 
 /-- For every successful resolution of a pragma statement ({name}`resolveStatementPragma`), the resolved
-statement is no INSERT from a query without rules. Proof sketch: a view branch is a query or a prepare error;
+statement is neither CREATE TABLE AS SELECT nor INSERT SELECT without rules.
+Proof sketch: a view branch is a query or a prepare error;
 every other pragma is {name}`resolvePragma_single`. -/
 theorem resolveStatementPragma_single {context : ResolveContext} {state next : ResolveState}
     {pragma : Syntax.Pragma} {resolved : Resolved.Statement}

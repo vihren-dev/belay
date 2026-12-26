@@ -24,7 +24,8 @@ MUTANTS = {
 
 SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
     "Values/Scalar/Values", "Query/Calm/RowChecks", "Mutation/Writes/LiteralDomain",
-    "Execution/State/SqlState", "Execution/Dispatch/WriteExecution", "Execution/Dispatch/StepSemantics",
+    "Execution/State/SqlState", "Execution/Dispatch/WriteExecution", "Execution/Dispatch/Materialize",
+    "Execution/Dispatch/StepSemantics",
     "Execution/Dispatch/ScriptExecution", "Execution/State/Connection", "Execution/Dispatch/SqlExecution",
     "Execution/State/Output", "Execution/Dispatch/OutputSemantics")),
             *(f"packages/verifier-conformance/VerifierConformance/{name}.lean" for name in (
@@ -40,6 +41,7 @@ EXECUTION_RANGES = {
     "SqlState": (("structure StatementRun.Alternative ", "def clockUnmodeled "),),
     "WriteExecution": (("def checkedWrite ", "namespace LiteralData"),
                        ("def insertSelectOutcome ", MODEL_END)),
+    "Materialize": (("def materializeRun ", MODEL_END),),
     "StepSemantics": (("def step ", MODEL_END),),
     "Connection": (("abbrev Clock ", "def triggerStatement "),),
     "Output": (("abbrev ResultRow ", "inductive Output "),

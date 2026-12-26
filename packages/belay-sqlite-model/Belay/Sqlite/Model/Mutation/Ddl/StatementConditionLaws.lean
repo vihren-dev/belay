@@ -27,7 +27,8 @@ namespace Belay.Sqlite.Model
 * every other statement: nothing. -/
 def Resolved.Statement.NotNullCondition (database : Database) : Resolved.Statement → Prop
   | .addColumn target _ _ => database.RowsWideAt target
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .insert ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _
+  | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .insert ..
   | .update .. | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
 
 /-- The condition of a statement on the database for the atom "types fit":
@@ -37,7 +38,8 @@ def Resolved.Statement.NotNullCondition (database : Database) : Resolved.Stateme
 * every other statement: nothing. -/
 def Resolved.Statement.TypesFitCondition (database : Database) : Resolved.Statement → Prop
   | .addColumn target column _ => database.RowsWideAt target ∧ database.StrictDefaultFitsAt target column
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .insert ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _
+  | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .insert ..
   | .update .. | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
 
 /-- The condition of a statement on the database for the atom "checks hold":
@@ -47,7 +49,8 @@ def Resolved.Statement.TypesFitCondition (database : Database) : Resolved.Statem
 * every other statement: nothing. -/
 def Resolved.Statement.ChecksHoldCondition (database : Database) : Resolved.Statement → Prop
   | .addColumn target _ _ => database.RowsWideAt target ∧ database.ChecksReadBelowAt target
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .insert ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _
+  | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .insert ..
   | .update .. | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
 
 /-- For every profile, admitted database and statement: the statement meets its condition for "not null"
@@ -58,7 +61,7 @@ theorem Resolved.Statement.notNullCondition_of_admitted {profile : Profile} {dat
     statement.NotNullCondition database := by
   cases statement with
   | addColumn target column _ => exact database.rowsWideAt_of_admitted admitted target
-  | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
+  | createTableAs | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
   | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
 
 /-- For every profile, admitted database and statement: the statement meets its condition for "checks hold"
@@ -72,7 +75,7 @@ theorem Resolved.Statement.checksHoldCondition_of_admitted {profile : Profile} {
   | addColumn target column _ =>
     exact ⟨database.rowsWideAt_of_admitted admitted target,
       Database.checksReadBelowAt_of_valid admitted.catalogSupported target⟩
-  | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
+  | createTableAs | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
   | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
 
 /-- Read the ADD COLUMN premises for {name}`Resolved.Statement.NotNullCondition` at the target.
@@ -113,7 +116,8 @@ theorem Resolved.Statement.ChecksHoldCondition.atTable {database : Database} {ta
 def Resolved.Statement.KeysCondition (database : Database) : Resolved.Statement → Prop
   | .addColumn target _ _ => database.AddColumnCondition target
   | .drop positions _ => database.catalog.DropCondition positions
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert .. | .update ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _
+  | .dropColumn .. | .begin | .commit | .rollback | .insert .. | .update ..
   | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
 
 /-- For the given database, the condition of a statement that a run reaches on the database
@@ -129,7 +133,8 @@ def Resolved.Statement.RunCondition (database : Database) : Resolved.Statement �
     ((database.catalog.tableAt index.table).any fun table => index.supported table.columns.length) = true
   | .addColumn target _ _ => database.AddColumnCondition target
   | .drop positions _ => database.catalog.DropCondition positions
-  | .createTable .. | .createView .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert .. | .update ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createTrigger .. | .rewrite _ | .dropColumn ..
+  | .begin | .commit | .rollback | .insert .. | .update ..
   | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
 
 /-- For every database and statement: if the statement meets its run condition
@@ -140,7 +145,8 @@ statement has the condition {lean}`True` in the statement theorem. -/
 theorem Resolved.Statement.keysCondition_of_runCondition {database : Database} :
     ∀ {statement : Resolved.Statement}, statement.RunCondition database → statement.KeysCondition database
   | .addColumn .., condition | .drop .., condition => condition
-  | .createTable .., _ | .createView .., _ | .createIndex .., _ | .createTrigger .., _ | .rewrite _, _ | .dropColumn .., _ | .begin, _ | .commit, _ | .rollback, _
+  | .createTableAs .., _ | .createTable .., _ | .createView .., _ | .createIndex .., _ | .createTrigger .., _
+  | .rewrite _, _ | .dropColumn .., _ | .begin, _ | .commit, _ | .rollback, _
   | .insert .., _ | .update .., _ | .upsert .., _ | .insertSelect .., _ | .delete .., _ | .prepareError _, _ | .query .., _
   | .setting _ _, _ => trivial
 
@@ -149,7 +155,8 @@ true for every other statement. For example, a script of CREATE TABLE and writes
 condition. -/
 def Resolved.Statement.unconditioned : Resolved.Statement → Bool
   | .createIndex .. | .addColumn .. | .drop .. => false
-  | .createTable .. | .createView .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert .. | .update ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createTrigger .. | .rewrite _ | .dropColumn ..
+  | .begin | .commit | .rollback | .insert .. | .update ..
   | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => true
 
 /-- For every database and statement: if the statement has no run condition
@@ -272,7 +279,8 @@ theorem Resolved.Statement.runCondition_of_link {profile : Profile} {database : 
     exact Catalog.createIndex_supported (name := name) (limits := profile.limits) applied
   | addColumn target column _ => exact database.addColumnCondition_of_admitted admitted target
   | drop positions rules => exact Catalog.DropClosed.dropCondition link
-  | createTable | createView | createTrigger | rewrite | dropColumn | begin | commit | rollback | insert | update | upsert | insertSelect
+  | createTableAs | createTable | createView | createTrigger | rewrite | dropColumn | begin | commit
+  | rollback | insert | update | upsert | insertSelect
   | delete | prepareError | query | setting => trivial
 
 /-- For every profile, admitted database and statement that meets {name}`Resolved.Statement.SchemaLink` on the
@@ -286,7 +294,7 @@ theorem Resolved.Statement.typesFitCondition_of_link {profile : Profile} {databa
   cases statement with
   | addColumn target column _ =>
     exact ⟨database.rowsWideAt_of_admitted admitted target, Database.strictDefaultFitsAt_of_fits link.2⟩
-  | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
+  | createTableAs | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
   | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
 
 /-- For every profile, admitted database and statement that meets the hypotheses of

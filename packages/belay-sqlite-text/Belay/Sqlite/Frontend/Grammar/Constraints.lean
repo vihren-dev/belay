@@ -10,15 +10,9 @@ namespace Belay.Sqlite.Translation
 
 open Belay.Sqlite.Model
 
-/-- The characters that {lit}`sqlite3Isspace` accepts, which SQLite trims from a CHECK label. -/
-def sqliteSpace (character : Char) : Bool := " \t\n\x0c\r\x0b".contains character
-
 /-- The text without the {name}`sqliteSpace` characters at its start and end. -/
 def trimSpace (text : String) : String :=
   String.ofList ((text.toList.dropWhile sqliteSpace).reverse.dropWhile sqliteSpace).reverse
-
-/-- The text without the {name}`sqliteSpace` characters at its end. -/
-def trimSpaceEnd (text : String) : String := String.ofList (text.toList.reverse.dropWhile sqliteSpace).reverse
 
 /-- Whether the text ends with the lowercase ASCII word, each letter in either ASCII case, as
 {lit}`sqlite3_strnicmp` compares a keyword. -/

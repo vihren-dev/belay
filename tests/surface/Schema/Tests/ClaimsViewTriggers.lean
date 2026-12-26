@@ -67,7 +67,7 @@ def writeBody (script : Script) : Option Syntax.BodyStatement := do
   | .update table assignments filter _ subqueries none none => some (.update table assignments filter subqueries)
   | .delete table filter _ subqueries none none => some (.delete table filter subqueries)
   | .update .. | .delete .. => none
-  | .select .. | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
+  | .select .. | .createTable .. | .createTableAs .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => none
 

@@ -13,14 +13,14 @@ def migration (tableName : Identifier) (definition : Syntax.ColumnDefinition) (v
     (addValues updateValues : List Value) (triggers : List ((Identifier × CatalogTrigger) × List Value)) : Script :=
   ⟨derivedColumnScript tableName definition value addValues updateValues triggers⟩
 
-/-- For every migration, none of its statements is written as INSERT from a query. Plain words: each
-statement of a migration has one execution. Proof sketch: the statements are an ADD COLUMN, an UPDATE and
-CREATE TRIGGER statements. -/
+/-- For every derived-column migration, no statement in the migration consumes a query
+({name}`Syntax.Statement.consumesQuery`). Proof sketch: ADD COLUMN, UPDATE and CREATE TRIGGER
+all have this property. -/
 theorem migration_noInsertSelect (tableName : Identifier) (definition : Syntax.ColumnDefinition)
     (value : Syntax.Expr) (addValues updateValues : List Value)
     (triggers : List ((Identifier × CatalogTrigger) × List Value)) :
     ∀ entry ∈ (migration tableName definition value addValues updateValues triggers).statements,
-      entry.1.isInsertSelect = false := by
+      entry.1.consumesQuery = false := by
   intro entry member
   simp only [migration, derivedColumnScript, List.mem_cons, List.mem_map] at member
   rcases member with rfl | rfl | ⟨trigger, -, rfl⟩ <;> rfl

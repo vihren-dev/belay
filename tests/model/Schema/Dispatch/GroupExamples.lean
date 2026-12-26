@@ -21,7 +21,7 @@ def rowsOf (statement : Syntax.Statement) : Answer :=
     | some (_, run) => .rows run.rows
     | none => .restricted
   | some (.prepareError error) => .error error
-  | some (.createTable ..) | some (.createView ..) | some (.createIndex ..) | some (.createTrigger ..) | some (.addColumn ..) | some (.rewrite _) | some (.dropColumn ..) | some (.drop ..) | some (.setting ..) | some .begin | some .commit
+  | some (.createTableAs ..) | some (.createTable ..) | some (.createView ..) | some (.createIndex ..) | some (.createTrigger ..) | some (.addColumn ..) | some (.rewrite _) | some (.dropColumn ..) | some (.drop ..) | some (.setting ..) | some .begin | some .commit
   | some .rollback | some (.insert ..) | some (.upsert ..) | some (.insertSelect ..) | some (.update ..) | some (.delete ..) | none => .restricted
 
 -- SELECT g, count(*) + 1, max(v) - min(v) FROM t GROUP BY g ORDER BY g.

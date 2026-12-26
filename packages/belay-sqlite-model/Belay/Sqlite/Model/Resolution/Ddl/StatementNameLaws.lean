@@ -9,6 +9,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.DropLaws
 import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
 import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.MaterializedResolutionLaws
 import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
 import Belay.Sqlite.Model.Resolution.StatementAttr
 import Belay.Sqlite.Model.Resolution.Write.ResolutionLaws
@@ -90,6 +91,14 @@ theorem resolveStatement_namesUnique (context : ResolveContext) (state next : Re
     cases hsaved : state.saved
     · simpa [hsaved] using current
     · simpa [hsaved] using saved _ hsaved
+  | createTableAs =>
+    simp only [statement_arms, ResolveState.withCatalog, Except.map] at ok
+    split at ok <;> cases ok
+    rcases resolveCreateTableAs_cases (by assumption) with ⟨_, _, unchanged⟩ | ⟨_, removed⟩ |
+      ⟨table, _, _, _, _, added, fresh, _⟩
+    · apply keep; rw [unchanged]; exact .same
+    · apply keep; rw [removed]; exact .remove _
+    · apply keep; rw [added]; exact .createTableWithSequence table fresh
   | createTable name columns constraints options ifNotExists =>
     simp only [statement_arms, ResolveState.withCatalog, Except.map] at ok
     split at ok <;> cases ok

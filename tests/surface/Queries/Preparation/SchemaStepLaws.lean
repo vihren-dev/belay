@@ -115,10 +115,10 @@ theorem resolves_sound {connection : Connection} {statement : Syntax.Statement} 
     exact ⟨pair.1, pair.2, same⟩
   · cases checked
 
-/-- The kind of a resolved statement that the examples tell apart: a CREATE TABLE at a position with a name, a drop
+/-- The kind of a resolved statement that the examples tell apart: a plain CREATE TABLE at a position with a name, a drop
 with rules (foreign keys on, or trigger programs) of some positions, and every other statement. -/
 inductive Shape where
-  /-- A CREATE TABLE of the name at the position. -/
+  /-- A plain CREATE TABLE of the name at the position, without a query. -/
   | createTable (position : Nat) (name : Identifier)
   /-- A drop of the positions that comes with rules. -/
   | dropWithRules (positions : List Nat)
@@ -130,6 +130,7 @@ deriving DecidableEq
 constructor makes this definition fail to compile until it is classified. -/
 def shapeOf : Resolved.Statement → Shape
   | .createTable position name _ => .createTable position name
+  | .createTableAs .. => .other
   | .drop positions (some _) => .dropWithRules positions
   | .drop _ none => .other
   | .createView .. => .other

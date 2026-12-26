@@ -129,7 +129,7 @@ def ReadAnalysis.analyze (width : Nat) : Resolved.Statement → ReadAnalysis.Res
       | .initialTable _ | .each .. | .subquery .. | .pragma _ => .unknown .notSimpleTableRead
     | [] | _ :: _ :: _ => .unknown .notSimpleTableRead
   | .query _ (_ :: _) => .unknown .hasSubqueries
-  | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .drop .. | .begin
+  | .createView .. | .createTableAs .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .drop .. | .begin
   | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .upsert .. | .delete .. | .prepareError _
   | .setting .. | .rewrite _ | .dropColumn .. =>
     .unknown .notQuery

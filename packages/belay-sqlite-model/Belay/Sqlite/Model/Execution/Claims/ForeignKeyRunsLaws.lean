@@ -15,6 +15,7 @@ import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeForeignKeyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyQueryLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SelectReadinessLaws
@@ -41,6 +42,8 @@ theorem rowReferences_statementKeeps (profile : Profile) :
       (fun _ _ _ statement database => statement.ForeignKeyRowsCondition profile database) :=
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds met => runStatement_rowReferences clock counters parameters statement holds met)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
+    (fun _ _ _ _ _ _ _ _ _ _ holds met _ member =>
+      materialized_satisfies member fun _ copy => copy.rowReferences holds met)
 
 /-- For every profile and supplied mapping, each statement that keeps the catalog
 ({name}`Resolved.Statement.KeepsParentSchema`) and meets the FK row condition preserves both
@@ -60,6 +63,7 @@ theorem foreignKeyAtoms_statementKeeps (profile : Profile) (mapping : ForeignKey
     (holds.1.rowReferences_iff_selected.mp holds.2) condition.2 result kept
   exact ⟨schema, schema.rowReferences_iff_selected.mpr rows⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
+    (fun _ _ _ _ _ _ _ _ _ _ _ met => False.elim met.1)
 
 /-- For any supplied mapping, clock, counters, parameters and input satisfying both FK
 atoms, a statement that keeps the catalog and meets the row condition preserves both atoms in success and partial
@@ -88,6 +92,9 @@ theorem foreignKeyAtomsSelected_statementKeeps (profile : Profile) :
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds met =>
     runStatement_foreignKeyAtomsSelected _ clock counters parameters statement holds met)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
+    (fun _ _ _ _ _ _ _ _ _ _ holds _ _ member =>
+      materialized_satisfies member fun _ copy =>
+        ⟨copy.parentSchemas holds.1, copy.rowReferences holds.2 (holds.1.createKeepsSelection _)⟩)
 
 /-! Foreign-key pragma row generation connected to the query statement that executes it.
 Preparation remains a separate condition; empty generated rows do not establish compatible

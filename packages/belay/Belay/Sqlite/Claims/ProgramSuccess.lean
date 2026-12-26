@@ -48,7 +48,7 @@ def Sql.SucceedsFrom {α : Type} (clock : Option Clock) (index : Nat) (connectio
           (fun seen => (rest seen).SucceedsFrom clock (index + 1) found.next) found.output
 
 /-- For a continuing statement with no further execution ({lit}`others = []`, as for every statement
-that is no INSERT from a query), success is the condition on its one execution, the model's own,
+that does not consume a query), success is the condition on its one execution, the model's own,
 with the output and connection of the step. Proof sketch: the executions of the step are that one
 execution ({name}`RunStep.executions`). -/
 theorem Sql.succeedsFrom_continued {α : Type} {clock : Option Clock} {index : Nat} {connection : Connection}

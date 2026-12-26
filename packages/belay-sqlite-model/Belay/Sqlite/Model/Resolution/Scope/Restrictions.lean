@@ -16,6 +16,8 @@ the model does not describe and which decision introduced the restriction. -/
 inductive RestrictionKind where
   /-- A schema contains only CREATE TABLE, CREATE VIEW, CREATE INDEX and CREATE TRIGGER statements (ADR 0008; ADR 0018, D5). -/
   | schemaStatement
+  /-- CREATE TABLE AS SELECT with an unsupported source or result column. -/
+  | materialization
   /-- The requested internal table definition is outside the model. SQLite creates the sequence table implicitly. -/
   | engineTable
   /-- Column names {lit}`rowid`, {lit}`_rowid_` and {lit}`oid` are not modeled (ADR 0008). -/
@@ -226,7 +228,7 @@ def RestrictionKind.registry : RestrictionKind → RestrictionRegistry
   | .subqueryReadsTarget | .distinctOrderBy | .triggerWritesOwnTable | .schemaTriggerOrder
   | .foreignKeyMismatchOrder => .undecided
   | .rowidName => .unrepresented
-  | .schemaStatement | .engineTable | .rowidColumnName
+  | .schemaStatement | .materialization | .engineTable | .rowidColumnName
   | .unmodeledDefault | .indexStringTerm | .indexDateFunction | .indexJsonFunction | .checkFunction
   | .addColumnCheckError | .generatedFunction | .generatedLoop | .parameterErrorOrder
   | .addColumnStrictType
@@ -244,6 +246,7 @@ def RestrictionKind.registry : RestrictionKind → RestrictionRegistry
 /-- The stable id of a restriction: lowercase words joined by hyphens. -/
 def RestrictionKind.id : RestrictionKind → String
   | .schemaStatement => "schema-statement"
+  | .materialization => "materialization"
   | .engineTable => "engine-table"
   | .rowidColumnName => "rowid-column-name"
   | .unmodeledDefault => "unmodeled-default"
@@ -310,7 +313,7 @@ def RestrictionKind.id : RestrictionKind → String
 
 /-- Every restriction, in the order of the registry. -/
 def RestrictionKind.all : List RestrictionKind :=
-  [.schemaStatement, .engineTable, .rowidColumnName, .unmodeledDefault, .indexStringTerm, .indexDateFunction, .indexJsonFunction, .unknownCollation, .checkFunction, .addColumnCheckError, .generatedFunction, .generatedLoop, .parameterErrorOrder, .upsertGenerated, .addColumnStrictType, .dropConstraintIndex, .addColumnConstraint, .rowDependentKey, .conflictWithoutTarget, .mixedConflictAlgorithms, .constraintAlgorithmUpdate, .replaceDefault, .insertColumnTwice, .updateColumnTwice, .rowidName, .joinOperator, .laterTableInOn, .systemTable, .unmodeledFunction, .aggregateInExpression, .aliasInExpression, .viewBodyCheck, .groupByTerm, .bareColumn, .aggregateOrderBy, .windowValue, .negativeOffset, .windowedGroupSum, .constantFunctionError, .tableFunction, .functionJoin, .laterSourceInArguments, .jsonSubtype, .subqueryHere, .outerAggregate, .subqueryFallibleCall, .subqueryReadsTarget, .distinctOrderBy, .deferredForeignKey, .foreignKeyUpsert, .raiseForm, .triggerForm, .triggerWritesOwnTable, .schemaTriggerOrder,
+  [.schemaStatement, .materialization, .engineTable, .rowidColumnName, .unmodeledDefault, .indexStringTerm, .indexDateFunction, .indexJsonFunction, .unknownCollation, .checkFunction, .addColumnCheckError, .generatedFunction, .generatedLoop, .parameterErrorOrder, .upsertGenerated, .addColumnStrictType, .dropConstraintIndex, .addColumnConstraint, .rowDependentKey, .conflictWithoutTarget, .mixedConflictAlgorithms, .constraintAlgorithmUpdate, .replaceDefault, .insertColumnTwice, .updateColumnTwice, .rowidName, .joinOperator, .laterTableInOn, .systemTable, .unmodeledFunction, .aggregateInExpression, .aliasInExpression, .viewBodyCheck, .groupByTerm, .bareColumn, .aggregateOrderBy, .windowValue, .negativeOffset, .windowedGroupSum, .constantFunctionError, .tableFunction, .functionJoin, .laterSourceInArguments, .jsonSubtype, .subqueryHere, .outerAggregate, .subqueryFallibleCall, .subqueryReadsTarget, .distinctOrderBy, .deferredForeignKey, .foreignKeyUpsert, .raiseForm, .triggerForm, .triggerWritesOwnTable, .schemaTriggerOrder,
     .sourceColumnName, .recursiveCommonTable, .compoundOrderByTerm, .foreignKeyMismatchOrder, .connectionCounterRead, .nondeterministicErrorOrder, .initialDatabase, .currentSchema, .alterRename, .alterDrop]
 
 -- The ids are distinct.
@@ -322,6 +325,7 @@ def RestrictionKind.all : List RestrictionKind :=
 and what to write instead. -/
 def RestrictionKind.message : RestrictionKind → String
   | .schemaStatement => "a schema contains only CREATE TABLE, CREATE VIEW, CREATE INDEX and CREATE TRIGGER statements; move the other statement to the script"
+  | .materialization => "cannot materialize this query; use a supported SELECT and give its columns distinct names"
   | .engineTable => "this internal table definition is not modeled; omit explicit sqlite_sequence declarations and allow at least two columns for AUTOINCREMENT"
   | .rowidColumnName => "column names rowid, _rowid_ and oid are not modeled; rename the column"
   | .unmodeledDefault => "default expression is not modeled; use a literal default"

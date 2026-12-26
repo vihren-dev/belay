@@ -34,7 +34,7 @@ def body (results : List String) (source : String := "s") : Syntax.SelectBody :=
 /-- The prepare error of a resolution, if it is one. -/
 def prepared : Except NodeRestriction (Resolved.Statement × ResolveState) → Option PrepareError
   | .ok (.prepareError error, _) => some error
-  | .ok (.createView .., _) | .ok (.createTable .., _) | .ok (.createIndex .., _) | .ok (.createTrigger .., _)
+  | .ok (.createView .., _) | .ok (.createTableAs .., _) | .ok (.createTable .., _) | .ok (.createIndex .., _) | .ok (.createTrigger .., _)
   | .ok (.addColumn .., _) | .ok (.rewrite _, _) | .ok (.dropColumn .., _) | .ok (.drop .., _) | .ok (.begin, _) | .ok (.commit, _) | .ok (.rollback, _) | .ok (.insert .., _)
   | .ok (.upsert .., _) | .ok (.insertSelect .., _) | .ok (.update .., _) | .ok (.delete .., _) | .ok (.query .., _) | .ok (.setting .., _)
   | .error _ => none
@@ -47,7 +47,7 @@ def refused : Except NodeRestriction (Resolved.Statement × ResolveState) → Op
 /-- The cells of the resolved INSERT from a query, if the resolution is one. -/
 def cellsOf : Except NodeRestriction (Resolved.Statement × ResolveState) → Option (List Resolved.SourceCell)
   | .ok (.insertSelect _ cells .., _) => some cells
-  | .ok (.prepareError _, _) | .ok (.createView .., _) | .ok (.createTable .., _) | .ok (.createIndex .., _)
+  | .ok (.prepareError _, _) | .ok (.createView .., _) | .ok (.createTableAs .., _) | .ok (.createTable .., _) | .ok (.createIndex .., _)
   | .ok (.createTrigger .., _) | .ok (.addColumn .., _) | .ok (.rewrite _, _) | .ok (.dropColumn .., _) | .ok (.drop .., _) | .ok (.begin, _) | .ok (.commit, _)
   | .ok (.rollback, _) | .ok (.insert .., _) | .ok (.upsert .., _) | .ok (.update .., _) | .ok (.delete .., _)
   | .ok (.query .., _) | .ok (.setting .., _) | .error _ => none

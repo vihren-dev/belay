@@ -43,7 +43,7 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 
 /-- The facts about the input catalog for each resolved statement.
-* CREATE TABLE, VIEW, TRIGGER and INDEX append at the end. An index also refers to a table.
+* CREATE TABLE (with or without a query), VIEW, TRIGGER and INDEX append at the end. An index also refers to a table.
 * ADD COLUMN refers to a table and the default fits its strict type ({name}`strictDefaultFits`).
 * DROP COLUMN removes a droppable column and stores the catalog with that column removed.
 * A rewrite meets the supplied relation between the original and new catalogs.
@@ -52,7 +52,7 @@ namespace Belay.Sqlite.Model
 
 For example, {lean}`(Resolved.Statement.begin).SchemaLinkFor (fun _ _ => True) []` holds. -/
 def Resolved.Statement.SchemaLinkFor (rewriteOk : Catalog → Catalog → Prop) (catalog : Catalog) : Resolved.Statement → Prop
-  | .createTable target .. | .createView target .. | .createTrigger target .. => target = catalog.length
+  | .createTableAs target .. | .createTable target .. | .createView target .. | .createTrigger target .. => target = catalog.length
   | .createIndex target _ index => target = catalog.length ∧ (catalog.tableAt index.table).isSome = true
   | .addColumn target column _ => (catalog.tableAt target).isSome = true ∧ strictDefaultFits column = true
   | .dropColumn target index stored => catalog.droppable target index = true ∧ stored = catalog.dropColumn target index
@@ -66,7 +66,7 @@ Proof sketch: reduce the predicate for each constructor. -/
 theorem Resolved.Statement.schemaLinkFor_iff (rewriteOk : Catalog → Catalog → Prop)
     (catalog : Catalog) (statement : Resolved.Statement) :
     statement.SchemaLinkFor rewriteOk catalog ↔ match statement with
-  | .createTable target .. | .createView target .. | .createTrigger target .. => target = catalog.length
+  | .createTableAs target .. | .createTable target .. | .createView target .. | .createTrigger target .. => target = catalog.length
   | .createIndex target _ index => target = catalog.length ∧ (catalog.tableAt index.table).isSome = true
   | .addColumn target column _ => (catalog.tableAt target).isSome = true ∧ strictDefaultFits column = true
   | .dropColumn target index stored => catalog.droppable target index = true ∧ stored = catalog.dropColumn target index

@@ -1,5 +1,8 @@
 module
 
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+
 public import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
@@ -21,11 +24,40 @@ the raw statement readiness condition. The combined certificate preserves all se
 
 namespace Belay.Sqlite.Model
 
+/-- A property closed under checked writes needs only the ordinary
+CREATE premise for an entire CTAS. Proof sketch: use the own-run
+hypothesis for the fresh empty table, then apply the checked write
+law to each complete installation. A source fault retains no new rows. -/
+private theorem ofCheckedWrites {property : Database → Prop} {condition : StatementCondition}
+    {read : Database → Database} (laws : WriteLaws property)
+    (create : ∀ clock counters parameters target name table flexible query subqueries database,
+      condition clock counters parameters (.createTableAs target name table flexible query subqueries) database →
+      condition clock counters parameters (.createTable target name table) database)
+    (own : ∀ (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement)
+      (database : Database), property database → condition clock counters parameters statement database →
+        (runStatement clock counters parameters statement database none (read database)).effect.Satisfies property)
+    (compatible : ∀ (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat) (cells : List Resolved.SourceCell) (source : Resolved.Query)
+      (clauses : List Resolved.ConflictClause) (returning : List (Resolved.Expr × String))
+      (algorithm : Option ConflictAlgorithm) (subqueries : List Resolved.Query)
+      (literals : List (List Resolved.Cell)) (database : Database),
+      ((runStatement clock counters parameters (.insertSelect target cells source clauses returning algorithm subqueries none) database none (read database)).ready = true →
+        (runStatement clock counters parameters (.upsert target literals clauses returning algorithm subqueries none) database none (read database)).ready = true) →
+      condition clock counters parameters (.insertSelect target cells source clauses returning algorithm subqueries none) database →
+        condition clock counters parameters (.upsert target literals clauses returning algorithm subqueries none) database)
+    : StatementKeeps property condition read :=
+  StatementKeeps.ofOwnRun own compatible fun clock counters parameters target name table flexible query
+      subqueries database held met _ member =>
+    materialized_satisfies member fun _ copy =>
+      copy.preserve laws (copy.created (own clock counters parameters _ database held
+        (create clock counters parameters target name table flexible query subqueries database met)))
+
 /-- For every limits and evaluator inputs, a database with a valid catalog and a valid applied
 catalog keeps catalog validity on every effect in {name}`StatementKeeps`, without readiness. Proof sketch: lift {name}`runStatement_catalogSupported` to all effects. -/
 theorem catalogSupported_statementKeeps (limits : Limits) :
     StatementKeeps (Database.CatalogSupported limits) (fun _ _ _ => Resolved.Statement.AppliedValid limits) :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ valid applied =>
+  ofCheckedWrites (catalogSupportedLaws limits)
+    (fun _ _ _ _ _ _ _ _ _ _ h => by simpa only [Resolved.Statement.AppliedValid, Resolved.Statement.applyCatalog_eq] using h)
+    (fun clock counters parameters statement _ valid applied =>
     runStatement_catalogSupported limits clock counters parameters statement valid applied)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => by
       simpa only [Resolved.Statement.AppliedValid, Resolved.Statement.applyCatalog_eq] using h)
@@ -34,7 +66,9 @@ theorem catalogSupported_statementKeeps (limits : Limits) :
 in {name}`StatementKeeps`, independently of readiness and other atoms.
 Proof sketch: lift {name}`runStatement_rowsShaped` to all effects. -/
 theorem rowsShaped_statementKeeps : StatementKeeps Database.RowsShaped fun _ _ _ _ _ => True :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ shaped _ =>
+  ofCheckedWrites rowsShapedLaws
+    (fun _ _ _ _ _ _ _ _ _ _ h => h)
+    (fun clock counters parameters statement _ shaped _ =>
     runStatement_rowsShaped clock counters parameters statement shaped)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
 
@@ -42,7 +76,9 @@ theorem rowsShaped_statementKeeps : StatementKeeps Database.RowsShaped fun _ _ _
 effect in {name}`StatementKeeps`, independently of readiness and other atoms.
 Proof sketch: lift {name}`runStatement_rowidsDistinct` to all effects. -/
 theorem rowidsDistinct_statementKeeps : StatementKeeps Database.RowidsDistinct fun _ _ _ _ _ => True :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ distinct _ =>
+  ofCheckedWrites rowidsDistinctFacts.laws
+    (fun _ _ _ _ _ _ _ _ _ _ h => h)
+    (fun clock counters parameters statement _ distinct _ =>
     runStatement_rowidsDistinct clock counters parameters statement distinct)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
 
@@ -51,7 +87,9 @@ effect in {name}`StatementKeeps` when the raw statement run is ready. Proof sket
 theorem rowidsInRange_statementKeeps :
     StatementKeeps Database.RowidsInRange fun clock counters parameters statement database =>
       (runStatement clock counters parameters statement database).ready = true :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ inRange ready =>
+  ofCheckedWrites rowidsInRangeLaws
+    (fun _ _ _ _ _ _ _ _ _ _ h => by simp [runStatement])
+    (fun clock counters parameters statement _ inRange ready =>
     runStatement_rowidsInRange clock counters parameters statement inRange ready)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ ready met => ready met)
 
@@ -61,7 +99,9 @@ Proof sketch: lift {name}`runStatement_rowsWide`, transporting readiness to each
 theorem rowsWide_statementKeeps :
     StatementKeeps Database.RowsWide fun clock counters parameters statement database =>
       (runStatement clock counters parameters statement database).ready = true :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ wide ready =>
+  ofCheckedWrites rowsWideLaws
+    (fun _ _ _ _ _ _ _ _ _ _ h => by simp [runStatement])
+    (fun clock counters parameters statement _ wide ready =>
     runStatement_rowsWide clock counters parameters statement wide ready)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ ready met => ready met)
 
@@ -71,7 +111,9 @@ Proof sketch: combine the two independent statement facts and transport readines
 theorem rowsStored_statementKeeps :
     StatementKeeps Database.RowsStoredWide fun clock counters parameters statement database =>
       (runStatement clock counters parameters statement database).ready = true :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds ready database kept =>
+  ofCheckedWrites (rowsStoredLaws.and rowsWideLaws)
+    (fun _ _ _ _ _ _ _ _ _ _ h => by simp [runStatement])
+    (fun clock counters parameters statement _ holds ready database kept =>
     ⟨runStatement_rowsStored clock counters parameters statement holds.1 holds.2 ready database kept,
       runStatement_rowsWide clock counters parameters statement holds.2 ready database kept⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ ready met => ready met)
@@ -83,7 +125,9 @@ the INSERT-query bridge transports readiness to selected upserts. -/
 theorem rowsAliased_statementKeeps (limits : Limits) :
     StatementKeeps (Database.RowsAliasedSupported limits) fun clock counters parameters statement database =>
       statement.AppliedValid limits database ∧ (runStatement clock counters parameters statement database).ready = true :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds met database kept =>
+  ofCheckedWrites (rowsAliasedLaws.and (catalogSupportedLaws limits))
+    (fun _ _ _ _ _ _ _ _ _ _ h => by simpa only [Resolved.Statement.AppliedValid, Resolved.Statement.applyCatalog_eq, runStatement] using And.intro h.1 (show true = true from rfl))
+    (fun clock counters parameters statement _ holds met database kept =>
     ⟨runStatement_rowsAliased limits clock counters parameters statement holds.1 holds.2 met.2 database kept,
       runStatement_catalogSupported limits clock counters parameters statement holds.2 met.1 database kept⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ ready met =>
@@ -95,7 +139,9 @@ all effects using the INSERT-query readiness implication. -/
 theorem admitted_statementKeeps (profile : Profile) (read : Database → Database := id) :
     StatementKeeps (Database.Admitted profile) (fun clock counters parameters statement database =>
       statement.AppliedValid profile.limits database ∧ (runStatement clock counters parameters statement database none (read database)).ready = true) read :=
-  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ admitted met database kept =>
+  ofCheckedWrites (admittedWriteLaws profile)
+    (fun _ _ _ _ _ _ _ _ _ _ h => by simpa only [Resolved.Statement.AppliedValid, Resolved.Statement.applyCatalog_eq, runStatement] using And.intro h.1 (show true = true from rfl))
+    (fun clock counters parameters statement _ admitted met database kept =>
     ⟨runStatement_catalogSupported profile.limits clock counters parameters statement admitted.catalogSupported
         met.1 database kept,
       runStatement_rowsShaped clock counters parameters statement admitted.rowsShaped database kept,

@@ -149,17 +149,18 @@ theorem Sql.branch_map_iff {α β : Type} (function : α → β) (program : Sql 
         exact ⟨found, member, selected, { tail with value := tail.value.map function }, choice,
           (later selected _ _ _ _).mpr ⟨tail, tailBranch, rfl⟩, rfl⟩
 
-/-- For every list of statements with inputs, none of which is INSERT from a query, and every branch of the sent program, the
-branch reaches the connection of the model's script run and has as many outputs as that run. This holds
+/-- For every list of statements with inputs, assume no statement consumes a query
+({name}`Syntax.Statement.consumesQuery`). For every clock, index and connection, each branch of
+the sent program reaches the connection of the model's script run and has as many outputs as that run. This holds
 for every concrete reply, because a step's next connection does not
-depend on the chosen output. With an INSERT from a query, another execution of the statement can reach another
-connection. Proof sketch: induction on the statements. A stopping step gives the
+depend on the chosen output. An INSERT from a query or a CREATE TABLE AS SELECT can reach a
+different connection for each order of the input rows. Proof sketch: induction on the statements. A stopping step gives the
 same one-output result in both. After a continuing step, which has one execution
 ({name}`ScriptConditionsWith.single_step`), {name}`Sql.branch_map_iff` reduces the branch to a branch of the
 remaining statements. -/
 theorem sendStatements_branch_shape (statements : List (Syntax.Statement × List Value)) :
     ∀ clock index connection (result : SqlRun (List Reply)),
-      (∀ entry ∈ statements, entry.1.isInsertSelect = false) →
+      (∀ entry ∈ statements, entry.1.consumesQuery = false) →
       (sendStatements statements).Branch clock index connection result →
         result.connection = (runScriptFrom runContext clock index connection statements).connection ∧
         result.outputs.length = (runScriptFrom runContext clock index connection statements).outputs.length := by

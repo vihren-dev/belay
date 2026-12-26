@@ -52,7 +52,7 @@ each resolved statement constructor. -/
 theorem Resolved.Statement.isControl_eq (statement : Resolved.Statement) :
     statement.isControl = match statement with
       | .begin | .commit | .rollback | .setting .. => true
-      | .createView .. | .createTable .. | .createIndex .. | .createTrigger ..
+      | .createView .. | .createTableAs .. | .createTable .. | .createIndex .. | .createTrigger ..
       | .addColumn .. | .drop .. | .rewrite .. | .dropColumn ..
       | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
       | .prepareError .. | .query .. => false := by cases statement <;> rfl
@@ -62,6 +62,7 @@ change the catalog. Proof sketch: compute the transition in each constructor. -/
 theorem Resolved.Statement.applyCatalog_eq (statement : Resolved.Statement) (catalog : Catalog) :
     statement.applyCatalog catalog = match statement with
   | .createView _ name view => catalog.createView name view
+  | .createTableAs _ name table _ _ _ => catalog.createTableWithSequence name table
   | .createTable _ name table => catalog.createTableWithSequence name table
   | .createIndex _ name index => catalog.createIndex name index
   | .createTrigger _ name trigger => catalog.createTrigger name trigger

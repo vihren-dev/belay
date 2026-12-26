@@ -204,16 +204,30 @@ theorem SchemaPlan.finish_valid {p : Profile} {plan : SchemaPlan} {c : SchemaCon
       · contradiction
     · contradiction
 
-/-- For any profile, schema plan, valid session, valid target connection,
-resolution, time, index, bindings and read frame, finishing a covered order
-from {name}`incompleteAttemptsWith` preserves session validity.
-Proof sketch: only an INSERT without rules has such orders. For each
-successful order the local effect preserves validity and has no companion
-writes, so the usual publication law applies. -/
+/-- For any profile, schema plan, session, target connection, resolved
+statement, clock reading, index, bindings and read frame, assume the following.
+
+* All visible and saved session images satisfy {name}`Database.Valid`
+  for the profile.
+* The target connection's visible database and any saved database
+  satisfy the same condition.
+* Applying the statement to the visible target catalog gives a valid
+  catalog under the profile limits ({name}`Resolved.Statement.AppliedValid`).
+
+For every successful result of {name}`incompleteAttemptsWith` using
+{name}`SchemaPlan.finish` on that plan and frame, all visible and saved
+images of the next session are valid for the profile. Errors and an
+empty list impose no condition.
+
+Proof sketch: use {name}`insertProduction_valid` for a rule-free INSERT
+and {name}`materialization_valid` for CREATE TABLE AS SELECT. Neither case
+has companion writes, so {name}`SchemaPlan.finish_valid` transfers local
+validity to the session. -/
 theorem SchemaPlan.covered_valid {p : Profile} (plan : SchemaPlan) {c : SchemaConnection}
     {target : Connection} (s : Resolved.Statement) (value : Int) (index : Nat)
     (params : List Value) (frame : Database) (valid : SchemaConnection.Holds (Database.Valid p) c)
     (localValid : target.state.Holds (Database.Valid p)) {result : SchemaExecution}
+    (applied : s.AppliedValid p.limits target.state.database)
     (member : .ok result ∈ incompleteAttemptsWith frame
       (fun stmt alt => plan.finish p c target stmt value index params frame alt.toRun)
       params target s value) : SchemaConnection.Holds (Database.Valid p) result.next := by
@@ -238,6 +252,10 @@ theorem SchemaPlan.covered_valid {p : Profile} (plan : SchemaPlan) {c : SchemaCo
             contradiction
         · contradiction
     · contradiction
+  · obtain ⟨effect, listed, built⟩ := List.mem_map.mp member
+    refine SchemaPlan.finish_valid valid localValid ?_ ?_ built
+    · exact materialization_valid localValid.1 applied (List.mem_filter.mp listed).1
+    · intro images equal; contradiction
   all_goals contradiction
 
 /-- For any connection, execution context, optional clock, index, statement
@@ -284,7 +302,7 @@ theorem SchemaConnection.attempt_valid {c : SchemaConnection} {context : Resolve
         · cases ok
           rcases List.mem_cons.mp member with impossible | covered
           · contradiction
-          · exact SchemaPlan.covered_valid _ _ _ _ _ _ valid localValid covered
+          · exact SchemaPlan.covered_valid _ _ _ _ _ _ valid localValid applied covered
         rename_i ready
         simp at ready
         simp only [SqlState.statementRun, Bool.and_eq_true] at ready

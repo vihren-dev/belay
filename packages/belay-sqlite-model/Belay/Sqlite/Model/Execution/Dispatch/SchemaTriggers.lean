@@ -25,7 +25,7 @@ def SchemaConnection.bindings (c : SchemaConnection) (s : Syntax.Statement) : Tr
   | .insert _ _ _ _ _ cols .. | .insertSelect _ _ _ _ _ cols .. |
     .update _ _ _ cols .. | .delete _ _ cols .. =>
     if cols.isEmpty then b else { b with order := b.order.returning }
-  | .select .. | .begin .. | .commit | .rollback | .pragma .. | .createTable .. | .createView ..
+  | .select .. | .begin .. | .commit | .rollback | .pragma .. | .createTableAs .. | .createTable .. | .createView ..
   | .createIndex .. | .createTrigger .. | .dropIndex .. | .dropView .. | .dropTable ..
   | .dropTrigger .. | .renameTable .. | .renameColumn .. | .addColumn .. | .dropColumn .. => b
 
@@ -71,7 +71,7 @@ def SchemaConnection.installPrivate (c : SchemaConnection) (profile : Profile)
 /-- Conditional no-ops resolve to an empty drop. Only a nonempty edit
 can invalidate bindings when SQLite rolls back the transaction. -/
 def Resolved.Statement.changesSchema : Resolved.Statement → Bool
-  | .createTable .. | .createIndex .. | .createView .. | .createTrigger .. | .drop (_ :: _) _
+  | .createTableAs .. | .createTable .. | .createIndex .. | .createView .. | .createTrigger .. | .drop (_ :: _) _
   | .addColumn .. | .dropColumn .. | .rewrite .. => true
   | .drop [] _ | .begin | .rollback | .commit | .prepareError .. | .setting .. | .query ..
   | .insert .. | .insertSelect .. | .upsert .. | .update .. | .delete .. => false
@@ -101,7 +101,7 @@ def SchemaConnection.rebind (c : SchemaConnection) (before : Schemas Database) (
     | some { name, entry := .trigger _ } =>
       remember (some (if slot == .temp then bindings.erase name else bindings))
     | some { entry := .view _, .. } | some { entry := .index _, .. } | none => remember (some bindings)
-  | .drop [] _ | .createTable .. | .createIndex .. | .createView .. | .begin | .rollback | .commit
+  | .drop [] _ | .createTableAs .. | .createTable .. | .createIndex .. | .createView .. | .begin | .rollback | .commit
   | .prepareError .. | .setting .. | .query .. | .insert .. | .insertSelect .. | .upsert ..
   | .update .. | .delete .. => remember (some bindings)
 

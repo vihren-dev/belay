@@ -48,17 +48,7 @@ def valueRows (tree : SqlTree) (node : ParseNode) : TranslateM (Located (List (L
   let one := (← require tree selectNode ["oneselect"])[0]!
   unless tree.symbols one == ["values"] || tree.symbols one == ["mvalues"] do
     unsupported one "Only VALUES rows are modeled as an INSERT source; write INSERT ... VALUES (...)"
-  let mut current := (tree.children one)[0]!
-  let mut listed : Array ParseNode := #[]
-  let mut fuel := tree.nodes.size + 1
-  while current.symbol == "mvalues" && fuel > 0 do
-    fuel := fuel - 1
-    let earlier := ((tree.children current)[0]?.map (·.symbol)).getD ""
-    let parts ← require tree current [earlier, "COMMA", "LP", "nexprlist", "RP"]
-    listed := listed.push parts[3]!
-    current := parts[0]!
-  listed := listed.push (← require tree current ["VALUES", "LP", "nexprlist", "RP"])[2]!
-  let rows ← listed.reverse.mapM fun row => do
+  let rows ← (← valueRowNodes tree one).mapM fun row => do
     let items ← leftList tree row [(1, ["expr"]), (3, ["nexprlist", "COMMA", "expr"])]
     return sequence (← items.mapM fun item => queryExpression tree (last item)) row.start row.stop
   return sequence rows node.start node.stop

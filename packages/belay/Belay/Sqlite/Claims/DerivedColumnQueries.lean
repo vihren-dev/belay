@@ -211,9 +211,9 @@ is preserved. -/
 
 /-- For a database with a {name}`Site`, a migration that succeeds, and two statements whose steps
 have equal outputs on the original connection and on any connection with the migrated database, the
-first statement translates into the second after the migration, when neither statement is written as
-INSERT from a query (such a statement has one execution, and so has each statement of the
-migration). The equal-outputs premise must hold for every clock index after the migration and gets
+first statement translates into the second after the migration, when neither statement consumes a
+query ({name}`Syntax.Statement.consumesQuery`). Each has one execution, as does each statement of
+the migration. The equal-outputs premise must hold for every clock index after the migration and gets
 the table's row facts; so must the premise of equal predicates of permitted results
 ({name}`runScriptPermits`, ADR 0035 D9). The result covers every permitted
 branch. Proof sketch: success of the sent script gives the model run; {name}`derivedColumn_state`
@@ -225,7 +225,7 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
     (triggers : List ((Identifier × CatalogTrigger) × List Value))
     (db : Database) (env : Env) (site : Site db.raw tableName definition value)
     (original replacement : Syntax.Statement) (originalParameters replacementParameters : List Value)
-    (originalSingle : original.isInsertSelect = false) (replacementSingle : replacement.isInsertSelect = false)
+    (originalSingle : original.consumesQuery = false) (replacementSingle : replacement.consumesQuery = false)
     (outputs : site.table.RowsWide → site.table.RowsAliased → site.position < db.raw.rows.length →
       ∀ (migrated : Connection) (after : Nat),
         migrated.state.database = site.reached (triggers.map (·.1)) →
@@ -292,10 +292,11 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
     exact ⟨result, by dsimp only [ExecutionContext.initial] at branch; rw [oneConnection, oneCount] at branch; exact branch, seen⟩
 
 /-- For every class of valid databases that each give a {name}`Site`, complete environment and read
-that is moved by {name}`Site.LookupMove` for the site of the database, if the migration succeeds,
-then the original statement and the replacement statement have the same set of branch observations. The statements are read-only. The class of databases and its
-site for each database are arguments, so a caller can use a narrower description of a site than the
-general one, such as one that names the id and the source column. Plain words: for every such
+that is moved by {name}`Site.LookupMove` for the site of the database, assume both statements
+are read-only and neither consumes a query ({name}`Syntax.Statement.consumesQuery`). If the migration
+succeeds, the original and replacement statements have the same set of branch observations.
+The class of databases and its site for each database are arguments, so a caller can use a
+narrower description of a site than the general one, such as one that names the id and the source column. Plain words: for every such
 database and environment, if the migration succeeds, the read before it gives the same result as the
 moved read after it. The table, the column definition, the written expression, the triggers and the
 values bound to the statements are arbitrary within the premises of the site. Proof sketch:
@@ -306,7 +307,7 @@ theorem queryTranslates (tableName : Identifier) (definition : Syntax.ColumnDefi
     (addValues updateValues : List Value) (triggers : List ((Identifier × CatalogTrigger) × List Value))
     (original replacement : Syntax.Statement) (parameters : List Value)
     (originalReads : original.readsOnly = true) (replacementReads : replacement.readsOnly = true)
-    (originalSingle : original.isInsertSelect = false) (replacementSingle : replacement.isInsertSelect = false)
+    (originalSingle : original.consumesQuery = false) (replacementSingle : replacement.consumesQuery = false)
     (domain : Database → Prop) (siteOf : ∀ db, domain db → Site db.raw tableName definition value)
     (move : ∀ (db : Database) (inside : domain db),
       (siteOf db inside).LookupMove (triggers.map (·.1)) original replacement parameters) :
@@ -327,13 +328,15 @@ theorem queryTranslates (tableName : Identifier) (definition : Syntax.ColumnDefi
           (lookup.listed env.clock 0 rfl)
 
 /-- For every class of valid databases that each give a {name}`Site`, complete environment and read that
-{name}`Site.ReadPreserved` keeps for the site of the database, if the migration succeeds, then the read gives the same set of branch observations after the migration as before it. Proof sketch:
+{name}`Site.ReadPreserved` keeps for the site of the database, assume the statement is read-only
+and does not consume a query ({name}`Syntax.Statement.consumesQuery`). If the migration succeeds,
+the read gives the same set of branch observations after the migration as before it. Proof sketch:
 {name}`translatesAt_of_outputs` with {name}`Model.derivedColumn_preserved_outputs` and
 {name}`runScriptPermits_iff_of_output_eq`. -/
 theorem queryPreserves (tableName : Identifier) (definition : Syntax.ColumnDefinition) (value : Syntax.Expr)
     (addValues updateValues : List Value) (triggers : List ((Identifier × CatalogTrigger) × List Value))
     (statement : Syntax.Statement) (parameters : List Value) (reads : statement.readsOnly = true)
-    (single : statement.isInsertSelect = false)
+    (single : statement.consumesQuery = false)
     (domain : Database → Prop) (siteOf : ∀ db, domain db → Site db.raw tableName definition value)
     (kept : ∀ (db : Database) (inside : domain db), (siteOf db inside).ReadPreserved (triggers.map (·.1)) statement) :
     Migration.QueryPreserves

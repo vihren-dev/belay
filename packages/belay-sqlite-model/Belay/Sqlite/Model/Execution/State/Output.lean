@@ -213,7 +213,7 @@ def sampleRows (result : Bags.Ranked (List Value)) : List (List Value) :=
 def Resolved.Statement.returnsRows : Resolved.Statement → Bool
   | .insert _ _ returning .. | .upsert _ _ _ returning .. | .insertSelect _ _ _ _ returning .. | .update _ _ _ returning .. | .delete _ _ returning .. =>
     !returning.isEmpty
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
   | .rollback | .prepareError _ | .query .. | .setting .. => false
 
 /-! This module describes the output names used by ADD COLUMN's empty-table check. -/

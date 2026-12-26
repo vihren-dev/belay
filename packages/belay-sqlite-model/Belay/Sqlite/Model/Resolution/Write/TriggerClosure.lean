@@ -159,7 +159,7 @@ SQLite documents as undefined. -/
 
 /-- The request of a resolved write ({name}`FireRequest`): its table and event, and for the
 DELETE of DROP TABLE with foreign keys on, one that fires no trigger of the table; none for a
-statement that writes no row. -/
+statement that writes no row or populates a fresh table without triggers. -/
 def Resolved.Statement.fireRequest (keys : Bool) : Resolved.Statement → Option FireRequest
   | .insert table _ _ _ _ => some { table, event := .insert }
   | .upsert table _ _ _ algorithm _ _ => some { table, event := .insert, algorithm }
@@ -167,7 +167,8 @@ def Resolved.Statement.fireRequest (keys : Bool) : Resolved.Statement → Option
   | .update table assignments _ _ _ _ => some { table, event := .update (some (assignments.map (·.1))) }
   | .delete table _ _ _ _ => some { table, event := .delete }
   | .drop (table :: _) _ => if keys then some { table, event := .delete, fire := false } else none
-  | .drop [] _ | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit
+  | .drop [] _ | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger ..
+  | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit
   | .rollback | .prepareError _ | .query .. | .setting .. => none
 
 /-- The tables that the requests write, with the writes that they cause through the programs
@@ -264,7 +265,7 @@ it has no triggers or foreign keys. A skipped row can advance the sequence. -/
 def Resolved.Statement.allocates (catalog : Catalog) : Resolved.Statement → Bool
   | .insert target .. | .upsert target .. | .insertSelect target .. =>
     (catalog.tableAt target).any (·.autoIncrement)
-  | .update .. | .delete .. | .drop .. | .createTable .. | .createView .. | .createIndex ..
+  | .update .. | .delete .. | .drop .. | .createTableAs .. | .createTable .. | .createView .. | .createIndex ..
   | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit
   | .rollback | .prepareError _ | .query .. | .setting .. => false
 

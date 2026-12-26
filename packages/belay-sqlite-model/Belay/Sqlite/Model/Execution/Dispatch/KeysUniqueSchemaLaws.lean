@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
+
 public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 public import Belay.Sqlite.Model.Catalog.KeyReadLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
@@ -172,6 +174,16 @@ statement keeps {lit}`Database.KeysUnique` on the databases that a run keeps fro
 when it meets its condition ({lit}`Resolved.Statement.KeysCondition`). It covers the writes with
 and without foreign keys and trigger programs, and has no hypothesis on the support check. -/
 
+/-- Installing checked CTAS rows preserves unique keys. Proof sketch:
+ordinary CREATE preserves them for the empty table and the write law
+applies to the checked installation. -/
+theorem Materialized.keysUnique {database db : Database} {target : Nat} {name : Identifier}
+    {shape : CatalogTable} (copy : Materialized database target name shape db)
+    (unique : database.KeysUnique) : db.KeysUnique :=
+  (Database.keysUnique_iff_every _).mpr (copy.preserve keysUniqueFacts.laws
+    ((Database.keysUnique_iff_every _).mp (copy.created
+      (runStatement_createTable_keysUnique 0 {} [] target name shape unique))))
+
 /-- The statement theorem. For every read image, clock value, counters, parameter list, resolved statement and
 database: if the database satisfies {name}`Database.KeysUnique` and the statement meets its
 condition on the database ({name}`Resolved.Statement.KeysCondition`), the effect of
@@ -186,6 +198,7 @@ theorem runStatement_keysUnique (clock : Int) (counters : Counters) (parameters 
     {database : Database} (unique : database.KeysUnique) (condition : statement.KeysCondition database) :
     (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.KeysUnique := by
   cases statement with
+  | createTableAs => exact materialized_own fun _ copy => copy.keysUnique unique
   | createTable target name shape => exact runStatement_createTable_keysUnique clock counters parameters target name shape unique
   | createIndex target name index => exact runStatement_createIndex_keysUnique clock counters parameters target name index unique
   | createView target name view =>
@@ -275,5 +288,7 @@ theorem keysUnique_statementKeeps :
     runStatement_keysUnique clock counters parameters statement unique
       (Resolved.Statement.keysCondition_of_runCondition condition))
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => Resolved.Statement.runCondition_upsert)
+
+    (fun _ _ _ _ _ _ _ _ _ _ held _ _ member => materialized_satisfies member fun _ copy => copy.keysUnique held)
 
 end Belay.Sqlite.Model

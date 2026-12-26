@@ -148,9 +148,7 @@ def test_writes_keep_rows_assignments_and_numeric_text(parse_sql: Callable[..., 
 
 
 @pytest.mark.parametrize(("sql", "refused"), [
-    ("CREATE TABLE IF NOT EXISTS t AS SELECT 1;", "AS SELECT 1"),
     ("CREATE TABLE t(a) STRICTER;", "STRICTER"),
-    ("CREATE TABLE t AS SELECT 1;", "AS SELECT 1"),
     ("CREATE TABLE t(a, UNIQUE(a COLLATE NOCASE));", "a COLLATE NOCASE"),
     ("CREATE TABLE t(a, FOREIGN KEY (a DESC) REFERENCES p);", "DESC"), ("CREATE TABLE t(a, PRIMARY KEY(a DESC));", "DESC"),
     ("BEGIN IMMEDIATE TRANSACTION named;", "TRANSACTION named"),

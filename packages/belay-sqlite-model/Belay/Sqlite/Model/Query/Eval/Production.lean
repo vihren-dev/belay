@@ -132,6 +132,16 @@ def Query.preferredOrders (context : EvalContext) (query : Query) (rows : List (
       { key := .expression expr, collation } }
     preferOrder (sorted.results context rows) orders
 
+/-- Without an outer sort, SQLite concatenates UNION ALL terms from
+left to right. A term with a settled bag of at most one row introduces
+no internal ordering choice. This also covers literal VALUES rows. -/
+def Query.fixedConcatenation (context : EvalContext) (query : Query) (source : SourceRows) : Bool :=
+  query.orderBy.isEmpty && query.compound.any fun compound =>
+    compound.rest.all (fun entry => entry.1 == .unionAll) &&
+    compound.terms.all fun index =>
+      let run := context.subqueries index (source.rows.headD [])
+      run.rowsCertain && run.ending == .done && run.rows.length ≤ 1
+
 /-- For an input with unspecified order, require a settled block without
 order-dependent failures. LIMIT zero needs no rows. A window type mismatch
 occurs before delivery. Only a source-free statement can otherwise report
@@ -149,6 +159,7 @@ def Query.windowProductions (context : EvalContext) (query : Query) (source : So
   if bound.limit == some 0 then return [sample]
   guard ((query.settledRun context source.rows).fault == .none)
   if let some compound := query.compound then
+    if query.fixedConcatenation context source then return [sample]
     -- A settled compound has fixed representatives. Each term must
     -- also supply a fixed bag before we permute the outer ties.
     guard (compound.terms.all fun index =>
@@ -211,6 +222,24 @@ def Query.productions (context : EvalContext) (query : Query) (database : Databa
     (streaming : Bool) : Option (List SourceProduction) := do
   let attempts ← query.productionAttempts context database streaming
   return (← attempts.mapM id).eraseDups
+
+/-- For a fault-free nonaggregate block, CTAS assigns observable rowids
+to the permitted arrangements of the ranked answer. In particular, even
+a table with no index can give more than one assignment. If enumeration
+exceeds the window budget, retain the successful sample with an explicit
+gap. The symbolic path can represent an entire free group instead.
+Keep the ordinary producer for source faults and aggregate choices. -/
+def Query.copyAttempts (context : EvalContext) (query : Query) (database : Database) :
+    Option (List (Option SourceProduction)) := do
+  let source ← query.source context database
+  if !query.aggregate && query.compound.isNone && query.listableOn context source.rows &&
+      (query.settledRun context source.rows).fault == .none then
+    if let some sample := query.productionOver context source true then
+      if sample.failure.isNone then
+        match query.windowProductions context source true with
+        | some orders => return orders.map some
+        | none => return [some sample, none]
+  query.productionAttempts context database true
 
 end Resolved
 end Belay.Sqlite.Model

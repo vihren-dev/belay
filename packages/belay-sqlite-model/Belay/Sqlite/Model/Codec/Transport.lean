@@ -153,9 +153,10 @@ def Syntax.Statement.defaultFields : List (String × String × Lean.Json) :=
    ("delete", "subqueries", .arr #[]), ("update", "alias", .null), ("delete", "alias", .null),
    ("select", "having", .null), ("select", "distinct", .bool false),
    ("select", "compound", .null), ("createTable", "temporary", .null),
+   ("createTableAs", "temporary", .null), ("createTableAs", "subqueries", .arr #[]),
    ("createView", "temporary", .null), ("createTrigger", "temporary", .null),
    ("createTrigger", "targetSchema", .null)] ++
-  ["createView", "createTable", "createIndex", "addColumn",
+  ["createView", "createTable", "createTableAs", "createIndex", "addColumn",
    "renameTable", "renameColumn", "dropColumn", "dropTable",
    "dropView", "dropIndex", "insert", "insertSelect",
    "update", "delete", "pragma", "createTrigger",
@@ -427,7 +428,7 @@ def ExecutionError.message (clock : Int) (counters : Counters) (parameters : Lis
   | .transactionAlreadyActive => "cannot start a transaction within a transaction"
   | .noActiveTransaction => match statement with
     | .rollback => "cannot rollback - no transaction is active"
-    | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
+    | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
     | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .query .. | .setting .. =>
       "cannot commit - no transaction is active"
   | .constraintViolation | .constraintFail | .constraintRollback => constraintMessage clock counters parameters statement database

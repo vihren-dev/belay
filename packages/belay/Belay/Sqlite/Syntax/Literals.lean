@@ -262,9 +262,9 @@ task, part 2a). Two diagnostics exist, and each context gives one of them:
   that the results differ, because nothing evaluated the query. A query that always gives one row,
   such as an aggregate, can still get it; turn the warnings off then.
 
-An {lit}`INSERT ... SELECT` is the one statement that gets the risk warning in every context: its
-output is {lit}`done`, so a run gives no evidence of the order dependence, and the rows that it inserts
-can depend on the order. {lit}`orderRunWarnings` adds this warning to the evidence of a run.
+Both {lit}`INSERT ... SELECT` and {lit}`CREATE TABLE ... AS SELECT` get the risk warning in
+every context. The same completion reply can accompany different stored rows.
+{lit}`orderRunWarnings` adds this warning to the evidence of a run.
 
 A warning never changes the term, the success of the elaboration or a proof obligation. The option
 {lit}`sql.orderWarnings` turns both off. -/
@@ -280,9 +280,11 @@ namespace Belay.Sqlite
 
 open Lean Elab Term Belay.Sqlite.Model Translation
 
-/-- Whether the statement is a query, or inserts the rows of a query, that takes rows with
+/-- Whether the statement returns or stores query rows selected with
 {lit}`LIMIT` or {lit}`OFFSET`. -/
 def takesRowsByLimit : Syntax.Statement → Bool
+  | .createTableAs _ none .. => false
+  | .createTableAs _ (some { limit, offset, .. }) ..
   | .select (limit := limit) (offset := offset) .. | .insertSelect (source := { limit, offset, .. }) .. =>
     limit.isSome || offset.isSome
   | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
@@ -291,18 +293,20 @@ def takesRowsByLimit : Syntax.Statement → Bool
 
 /-- Whether a query with the given clauses reads rows from a source or from a compound query, takes
 rows with {lit}`LIMIT` or {lit}`OFFSET` and has no {lit}`ORDER BY`. The clauses are those of a
-{lit}`SELECT` statement and of the query of an {lit}`INSERT ... SELECT` ({name}`Syntax.SelectBody`),
-which are the same fields. For example, the clauses of {lit}`SELECT a FROM t LIMIT 1` are, and those
+{lit}`SELECT` statement, the source of {lit}`INSERT ... SELECT` ({name}`Syntax.SelectBody`) or
+the source of {lit}`CREATE TABLE ... AS SELECT` ({name}`Syntax.Subquery`). For example, the clauses of {lit}`SELECT a FROM t LIMIT 1` are, and those
 of {lit}`SELECT 1 LIMIT 1` are not. -/
 def clausesLimitWithoutOrder (limit offset : Option Syntax.Expr) (orderBy : List Syntax.OrderTerm)
     (source : Option Syntax.TableReference) (compound : Option Syntax.Compound) : Bool :=
   (limit.isSome || offset.isSome) && orderBy.isEmpty && (source.isSome || compound.isSome)
 
-/-- Whether the statement is a query, or inserts the rows of a query, that takes rows with
+/-- Whether the statement returns or stores query rows selected with
 {lit}`LIMIT` or {lit}`OFFSET`, has no {lit}`ORDER BY` and reads rows from a source or from a compound
 query ({name}`clausesLimitWithoutOrder`). For example, {lit}`SELECT a FROM t LIMIT 1` and
 {lit}`INSERT INTO s SELECT a FROM t LIMIT 1` are, and {lit}`SELECT 1 LIMIT 1` is not. -/
 def limitsWithoutOrder : Syntax.Statement → Bool
+  | .createTableAs _ none .. => false
+  | .createTableAs _ (some { source, orderBy, limit, offset, compound, .. }) ..
   | .select (source := source) (orderBy := orderBy) (limit := limit) (offset := offset) (compound := compound) ..
   | .insertSelect (source := { source, orderBy, limit, offset, compound, .. }) .. =>
     clausesLimitWithoutOrder limit offset orderBy source compound
@@ -310,18 +314,22 @@ def limitsWithoutOrder : Syntax.Statement → Bool
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => false
 
-/-- Whether the statement inserts the rows of a query. -/
+/-- Whether the statement can store query rows, for example with
+{lit}`CREATE TABLE backup AS SELECT * FROM t`. -/
 def insertsQueryRows : Syntax.Statement → Bool
-  | .insertSelect .. => true
+  | .insertSelect .. | .createTableAs .. => true
   | .select .. | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => false
 
-/-- The text of the risk warning for the statement. It does not say that the results differ. An
-{lit}`INSERT ... SELECT` says that the inserted rows may depend on the order. -/
+/-- The risk warning of a query or a write that uses it. For example, the rows
+stored by {lit}`CREATE TABLE IF NOT EXISTS` can depend on the order if the table is new. -/
 def orderRiskMessage (statement : Syntax.Statement) : String :=
-  let (subject, rows) := if insertsQueryRows statement
-    then ("this statement inserts the rows of a query that", "the rows that it inserts")
+  let (subject, rows) :=
+    if statement matches .createTableAs .. then
+      ("this statement uses a query that", "the rows in the table if created")
+    else if insertsQueryRows statement then
+      ("this statement inserts the rows of a query that", "the rows that it inserts")
     else ("this query", "the rows that it selects")
   s!"{subject} takes rows with LIMIT or OFFSET and has no ORDER BY, so {rows} may depend on an order " ++
     "that SQLite does not promise; add an ORDER BY with a unique order. " ++
@@ -358,10 +366,10 @@ def orderEvidenceWarnings (items : List (Located Syntax.Statement)) (outputs : L
       { start, stop, message := orderEvidenceMessage item.value alternatives }
 
 /-- The warnings of a context that runs its statements: the evidence of the statements with several
-permitted results ({name}`orderEvidenceWarnings`), and the risk of each {lit}`INSERT ... SELECT` that
-takes rows by {lit}`LIMIT` without {lit}`ORDER BY`. The output of an insert is {lit}`done` or, with
-{lit}`RETURNING`, the returned rows, never several permitted results, so the insert has no evidence and no
-statement warns twice ({name}`insertsQueryRows`). -/
+permitted results ({name}`orderEvidenceWarnings`), and the risk of a write from a query that
+takes rows by {lit}`LIMIT` without {lit}`ORDER BY`. A successful table creation
+reports completion. A successful insert reports completion or {lit}`RETURNING` rows.
+Neither report lists the alternative writes ({name}`insertsQueryRows`). -/
 def orderRunWarnings (items : List (Located Syntax.Statement)) (outputs : List Output) : List Diagnostic :=
   orderEvidenceWarnings items outputs ++
     (items.filter fun item => insertsQueryRows item.value && limitsWithoutOrder item.value).map orderRiskDiagnostic

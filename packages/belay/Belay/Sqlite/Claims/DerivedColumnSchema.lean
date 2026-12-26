@@ -48,7 +48,8 @@ theorem migrationParts_some {script : Script} {tableName : Identifier} {definiti
 schema, by a check that the kernel can evaluate. It is true when all of these hold:
 
 * {name}`migrationParts` gives the parts of the migration;
-* the read has one statement, which reads only and is no INSERT from a query;
+* the read has one statement, which reads only and does not consume a query
+  ({name}`Syntax.Statement.consumesQuery`);
 * the catalog of the schema passes {name}`siteFacts` for the parts ({name}`siteCheck`);
 * the statement passes {name}`readCheck` at the table of the site.
 
@@ -58,7 +59,7 @@ condition: when it is false, the read can still be preserved, and a proof with a
 def preservesCheck (schema : Database) (migration : Script) (statements : List Syntax.Statement) : Bool :=
   match migrationParts migration, statements with
   | some (tableName, definition, value, _, _), [statement] =>
-    statement.readsOnly && !statement.isInsertSelect &&
+    statement.readsOnly && !statement.consumesQuery &&
       match siteParts schema.raw.catalog tableName definition value with
       | some (position, shape, derived, affinity) =>
         siteFacts schema.raw.catalog tableName definition value (position, shape, derived, affinity) &&
@@ -100,7 +101,7 @@ theorem preserves_of_check {schema : Database} {migration query : Script}
   obtain ⟨statements⟩ := query
   rcases statements with _ | ⟨⟨actual, parameters⟩, _ | ⟨_, _⟩⟩ <;>
     simp only [Script.isQuery] at reads <;> try contradiction
-  have actualSingle : actual.isInsertSelect = false := by
+  have actualSingle : actual.consumesQuery = false := by
     cases actual <;> first | rfl | contradiction
   unfold preservesCheck at checked
   split at checked

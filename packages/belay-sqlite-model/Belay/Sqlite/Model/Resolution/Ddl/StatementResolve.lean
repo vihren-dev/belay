@@ -14,9 +14,10 @@ import Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
 import Belay.Sqlite.Model.Resolution.Ddl.Drops
 import Belay.Sqlite.Model.Resolution.Ddl.Pragma
 import Belay.Sqlite.Model.Resolution.Ddl.RenameDispatch
+import Belay.Sqlite.Model.Resolution.Select.MaterializedColumns
 import Belay.Sqlite.Model.Resolution.Select.SelectResolution
 import Belay.Sqlite.Model.Resolution.Select.SyntaxExpressions
-import Belay.Sqlite.Model.Resolution.Write.Assignments
+public import Belay.Sqlite.Model.Resolution.Write.Assignments
 import Belay.Sqlite.Model.Resolution.Write.InsertQueries
 import Belay.Sqlite.Model.Resolution.Write.RowWrites
 import Belay.Sqlite.Model.Resolution.Write.TriggerClosure
@@ -71,6 +72,52 @@ def resolveCreateIndexIf (context : ResolveContext) (catalog : Catalog) (name : 
   if ifNotExists && createIndexKept catalog name tableName then .ok (.drop [], catalog.drop [])
   else resolveCreateIndex context catalog name unique tableName terms filter
 
+/-- Source paths in CTAS have two roots. The main SELECT is field one and
+its nested queries occupy field two, in place of SELECT field eight. -/
+def materializedPath : List Nat → List Nat
+  | 8 :: rest => 2 :: rest
+  | path => 1 :: path
+
+/-- Resolve the source against the original catalog and infer the new
+columns. SQLite reports a missing table or a source expression error at
+preparation. Keep the written locations for those errors. A restriction
+in the source, a duplicate name that requires a random suffix, or a
+schema outside {name}`CatalogTable.supported` is a model restriction. -/
+def resolveMaterializedSource (context : ResolveContext) (catalog : Catalog) (name : Identifier)
+    (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) (env : ReadEnvironment) :
+    TracedResolution :=
+  let source := resolveSelectProjectTraced (fun q qs _ columns => (q, qs, materializedColumns (columns ())))
+    context catalog query subqueries none env
+  let result : StatementResolution := match source.drop with
+    | .error (.noSuchTable target) => prepareError catalog (.noSuchTable target)
+    | .error (.value (.prepare issue)) => prepareError catalog (.expression issue)
+    | .error (.value (.restriction path kind)) => restrict (materializedPath path) kind
+    | .ok (_, _, none) => restrict [1] .materialization
+    | .ok (q, qs, some (table, flexible)) =>
+      let table : CatalogTable := { columns := table.columns }
+      if !table.supported context.profile.limits then restrict [1] .materialization else
+      .ok (.createTableAs catalog.length name table flexible q qs, catalog.createTableWithSequence name table)
+  ⟨result, source.trace.map fun occurrence => { occurrence with path := materializedPath occurrence.path }⟩
+
+/-- SQLite checks the target before the source. With {lit}`IF NOT EXISTS`,
+an existing table or view at a nonreserved name makes this a no-op.
+Otherwise a reserved name or a conflict with a table, view or index
+is a SQLite preparation error. An untranslated source is a model
+restriction only if the target checks leave a table to create. -/
+def resolveCreateTableAs (context : ResolveContext) (catalog : Catalog) (name : Identifier)
+    (query : Option Syntax.Subquery) (subqueries : List Syntax.Subquery) (ifNotExists : Bool)
+    (env : ReadEnvironment) : TracedResolution :=
+  if ifNotExists && createTableKept catalog name then Traced.lift (.ok (.drop [], catalog.drop []))
+  else if reservedName name then Traced.lift (prepareError catalog (.expression (.reservedName name)))
+  else match catalog.find name with
+    | some (_, { entry := .table _, .. }) => Traced.lift (prepareError catalog (.tableExists name))
+    | some (_, { entry := .view _, .. }) => Traced.lift (prepareError catalog (.viewExists name))
+    | some (_, { entry := .index _, .. }) => Traced.lift (prepareError catalog (.indexNameUsed name))
+    | some (_, { entry := .trigger _, .. }) | none =>
+      match query with
+      | none => Traced.lift (restrict [1] .materialization)
+      | some body => resolveMaterializedSource context catalog name body subqueries env
+
 /-! Name resolution of one statement against the state of a script, with the name trace. -/
 
 /-- Resolve the ON table independently of the trigger's home catalog.
@@ -98,6 +145,8 @@ def resolveStatementRun (context : ResolveContext) (state : ResolveState) (state
   | .commit => pure (.commit, { state with saved := none })
   | .rollback => pure (.rollback, { state with catalog := state.saved.getD state.catalog, saved := none })
   | .pragma pragma .. => Traced.lift (resolveStatementPragma context state pragma env)
+  | .createTableAs name query subqueries ifNotExists .. =>
+    state.withCatalogTraced (resolveCreateTableAs context state.catalog name query subqueries ifNotExists env)
   | .createTable name columns constraints options ifNotExists .. =>
     Traced.lift (state.withCatalog (resolveCreateTableIf context state.catalog name columns constraints options ifNotExists
       (env.name (env.focus.getD .main))))
@@ -146,6 +195,7 @@ def resolveStatementRun (context : ResolveContext) (state : ResolveState) (state
 /-- A single catalog cannot choose a destination for an explicit schema
 or a TEMP declaration. Source qualifiers are checked during read resolution. -/
 def Syntax.Statement.needsDestination : Syntax.Statement → Bool
+  | .createTableAs _ _ _ _ schema temporary => schema.isSome || temporary.isSome
   | .createTable _ _ _ _ _ schema temporary => schema.isSome || temporary.isSome
   | .createIndex _ _ _ _ _ _ schema => schema.isSome
   | .renameTable _ _ schema => schema.isSome
@@ -202,7 +252,7 @@ TRIGGER. -/
 def Syntax.Statement.describesCatalog (statement : Syntax.Statement) : Bool :=
   match statement with
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. => !statement.needsDestination
-  | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
+  | .createTableAs .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
   | .delete .. | .select .. | .pragma .. => false
 
 /-- The first schema statement that cannot describe a catalog, as a restriction. -/
@@ -213,7 +263,7 @@ def schemaStatementRestriction (schema : List Syntax.Statement) : Option Restric
 /-- The prepare error of a resolved statement, if it is one. -/
 def Resolved.Statement.prepareError? : Resolved.Statement → Option PrepareError
   | .prepareError error => some error
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin
   | .commit | .rollback | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .query .. | .setting .. => none
 
 /-- The zero-based index and error of the first prepare error in a list of

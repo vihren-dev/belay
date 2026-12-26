@@ -11,6 +11,7 @@ import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyRunLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatements
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeForeignKeyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyAddColumnLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeyDdlSelectedLaws
@@ -45,6 +46,7 @@ theorem runStatement_parentSchemasCompatibleSelected (clock : Int) (counters : C
         (fun after => after.ParentSchemasCompatible after.catalog.foreignKeyMapping) :=
     fun after kept => (runStatement_parentSchemasCompatible _ clock counters parameters statement holds met after kept).selected
   cases statement with
+  | createTableAs => exact materialized_own fun _ copy => copy.parentSchemas holds
   | createTable _ name shape =>
     exact runStatement_create_parentSchemasCompatibleSelected clock counters parameters _ {name, entry := .table shape}
       rfl holds condition.1 condition.2
@@ -84,5 +86,7 @@ theorem parentSchemasCompatibleSelectedKeeps :
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds met =>
     runStatement_parentSchemasCompatibleSelected clock counters parameters statement holds met)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
+    (fun _ _ _ _ _ _ _ _ _ _ holds _ _ member =>
+      materialized_satisfies member fun _ copy => copy.parentSchemas holds)
 
 end Belay.Sqlite.Model

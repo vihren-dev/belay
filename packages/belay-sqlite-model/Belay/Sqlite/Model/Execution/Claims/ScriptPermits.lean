@@ -22,7 +22,7 @@ nonempty list satisfies the condition for any root. Every nonquery statement sat
 This condition excludes dangling expression indices. -/
 def Resolved.Statement.ExpressionsLinked : Resolved.Statement → Prop
   | .query q subs => subs = [] → q.withoutExpressionSubqueries = true
-  | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..
+  | .createTableAs .. | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..
   | .drop .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert ..
   | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>
     True
@@ -41,7 +41,7 @@ def Resolved.Statement.MeaningPermits (statement : Resolved.Statement) (value : 
   | .query selected nested => ∃ permitted, selected.meaning
       (Resolved.statementContext value (counters.view statement.counterReads) parameters database
         nested initial) database initial nested permitted ∧ permitted.canon = result
-  | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..
+  | .createTableAs .. | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..
   | .drop .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert ..
   | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>
     False

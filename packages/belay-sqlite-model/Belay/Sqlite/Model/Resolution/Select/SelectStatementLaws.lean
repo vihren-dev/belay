@@ -98,7 +98,7 @@ def Syntax.Statement.asQuery? : Syntax.Statement → Option (Syntax.Subquery × 
   | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound =>
     some ({ columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound },
       subqueries)
-  | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
+  | .createTableAs .. | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => none
 
@@ -121,7 +121,7 @@ theorem Syntax.Statement.asQuery_eq (statement : Syntax.Statement) :
   | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound =>
     some ({ columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound },
       subqueries)
-  | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
+  | .createTableAs .. | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => none := by
   cases statement <;> rfl
@@ -218,7 +218,7 @@ def readParts (context : ResolveContext) (catalog : Catalog) :
     | some reference, [], [], [], none, none, [], none, false, none =>
       tableReadParts context catalog columns reference filter
     | _, _, _, _, _, _, _, _, _, _ => none
-  | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn ..
+  | .createTableAs .. | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn ..
   | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback | .insert ..
   | .insertSelect .. | .update .. | .delete .. | .pragma .. | .createTrigger .. | .dropTrigger .. => none
 

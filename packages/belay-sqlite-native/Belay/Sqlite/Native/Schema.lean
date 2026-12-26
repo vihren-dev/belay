@@ -51,7 +51,8 @@ private def matchesObject (kind name owner : String) (statement : Model.Syntax.S
   | .createTrigger n _ _ _ table .. => kind == "trigger" && id == n && target.sameName table
   | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
   | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger ..
-  | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
+  -- SQLite stores a plain CREATE TABLE for CTAS. Never run a query from schema text.
+  | .createTableAs .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
   | .delete .. | .select .. | .pragma .. => false
 
 /-- Rebuild the catalog of the pinned profile. Constraint indexes come from their tables.

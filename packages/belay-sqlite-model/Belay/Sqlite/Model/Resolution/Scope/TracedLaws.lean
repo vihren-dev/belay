@@ -224,7 +224,8 @@ def ResolveState.after (state : ResolveState) : Resolved.Statement → ResolveSt
   | .commit => { state with saved := none }
   | .rollback => { state with catalog := state.saved.getD state.catalog, saved := none }
   | .setting setting on => state.set on setting
-  | statement@(.createTable ..) | statement@(.createView ..) | statement@(.createIndex ..) | statement@(.createTrigger ..)
+  | statement@(.createTableAs ..) | statement@(.createTable ..) | statement@(.createView ..) | statement@(.createIndex ..)
+  | statement@(.createTrigger ..)
   | statement@(.addColumn ..) | statement@(.rewrite _) | statement@(.dropColumn ..) | statement@(.drop ..)
   | statement@(.insert ..) | statement@(.update ..) | statement@(.upsert ..) | statement@(.insertSelect ..) | statement@(.delete ..)
   | statement@(.prepareError _) | statement@(.query ..) =>
@@ -240,7 +241,8 @@ theorem ResolveState.after_of_isControl (state : ResolveState) {statement : Reso
     state.after statement = { state with catalog := statement.applyCatalog state.catalog } := by
   cases statement with
   | begin | commit | rollback | setting => cases ordinary
-  | createTable | createView | createIndex | createTrigger | addColumn | rewrite | dropColumn | drop | insert | update | upsert | insertSelect | delete
+  | createTableAs | createTable | createView | createIndex | createTrigger | addColumn | rewrite
+  | dropColumn | drop | insert | update | upsert | insertSelect | delete
   | prepareError | query => rfl
 
 /-- The resolution state is valid under the limits: the current catalog is valid
