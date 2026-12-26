@@ -1,3 +1,4 @@
+import Belay.Sqlite.Claims.InteractionLaws
 import Belay.Sqlite.Check.CheckedLiteral
 import Belay.Sqlite.Check.Files
 import Belay.Sqlite.Program.Display

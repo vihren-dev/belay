@@ -161,4 +161,26 @@ theorem runScriptStep_select_output {context : ResolveContext} {clock : Option C
     rw [advanceRun_prepareError_halts]
     exact .inr (.inl ⟨_, rfl⟩)
 
+/-- No clock, parameters, resolved statement, pre-state, run, transition or initial
+database can produce an empty choice through {name}`Output.ofStep`.
+Proof sketch: only query results can produce choices. Apply
+{name}`Output.ofResults_shape` to the listed results. -/
+theorem Output.ofStep_ne_empty (clock : Int) (parameters : List Value) (stmt : Resolved.Statement)
+    (before : SqlState) (run : StatementRun) (transition : SqlTransition) (initial : Option Database) :
+    Output.ofStep clock parameters stmt before run transition initial ≠ .oneOf [] := by
+  have listed (rs : List (Bags.Ranked (List Value))) : Output.ofResults rs ≠ .oneOf [] := by
+    rcases Output.ofResults_shape rs with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, _, _, h⟩ <;> simp [h]
+  unfold Output.ofStep
+  split <;> try (intro h; contradiction)
+  split
+  · split
+    · exact nofun
+    · split
+      · exact listed _
+      · exact nofun
+  all_goals
+    split
+    · split <;> exact nofun
+    · exact nofun
+
 end Belay.Sqlite.Model
