@@ -39,7 +39,7 @@ theorem join_base_context {a b : EvalContext} (db : Database) (before : Option D
     have same := List.all_eq_true.mp base j ‹j ∈ q.sources›
     cases hj : j.source with
     | subquery i w => simp [hj, Source.isSubquery] at same
-    | table _ | initialTable _ | pragma _ =>
+    | table _ | rowidTable _ | initialTable _ | pragma _ =>
       simp only [QuerySource.join, hj, tbl, joined]
     | each json path =>
       have jsonMem : json ∈ j.expressions := by simp [QuerySource.expressions, hj]
