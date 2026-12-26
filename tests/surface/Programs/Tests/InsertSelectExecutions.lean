@@ -8,6 +8,7 @@ the index gives them to 10 and 20, as native SQLite 3.51.0 does for the filter {
 
 set_option doc.verso true
 set_option maxRecDepth 8192
+set_option maxHeartbeats 600000
 set_option exponentiation.threshold 2048
 
 namespace InsertSelectExecutionExamples
@@ -144,12 +145,9 @@ theorem other_branch_required : ¬ ScriptConditionsWith (fun _ => True)
       ((database.rowsAt 2).map (·.values.getD 1 .null)).head? = some (.integer 20))
     runContext inputClock 6 start.connection [(copyStatement, []), (inputStatement, [.integer 42])] := by
   intro met
-  have later := met.2
-  change ∀ execution ∈ [_, _], _ at later
-  have alternative := later _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))
-  have required := alternative.1 ⟨trivial, fun _ _ => trivial⟩ _ _ 17 rfl rfl rfl
-  change false = true ∨ some (Value.integer 10) = some (.integer 20) at required
-  simp at required
+  suffices false = true ∨ some (Value.integer 10) = some (.integer 20) by simp at this
+  exact (met.2 _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))).1
+    ⟨trivial, fun _ _ => trivial⟩ _ _ 17 rfl rfl rfl
 
 /-- A missing selected clock ends execution; even a false condition is unnecessary at that step
 and throughout its suffix. Proof sketch: resolution selects a clock-reading query, which has no clock value. -/

@@ -11,6 +11,7 @@ namespace InsertSelectExecutionExamples
 open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 
+set_option maxHeartbeats 600000 in
 /-- Every copy branch succeeds and the actual first row is 20, but the full profile
 rejects that row guarantee: a permitted database differs. Proof sketch: reuse the
 existing all-branch success and first-row counterexample through the profile predicate. -/
