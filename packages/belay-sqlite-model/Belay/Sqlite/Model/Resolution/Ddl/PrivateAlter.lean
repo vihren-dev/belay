@@ -86,14 +86,14 @@ def privateAlter (context : ResolveContext) (catalogs : Schemas Catalog) (writte
       let some (position, shape) := catalogs.main.findTable table | throw (.restricted .alterRename)
       let some index := columnPosition shape.columns column | throw (.restricted .alterRename)
       return some (← renamePrivate context catalogs after (.column position index) (.column quoted) table column new)
-    | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .dropColumn ..
+    | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .dropColumn ..
     | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin .. | .rollback | .commit
     | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma .. =>
       throw (.restricted .alterRename)
   | .dropColumn _ _ after =>
     checkPrivateDrop context catalogs after
     return none
-  | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .drop ..
+  | .createView .. | .createTableAs .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .drop ..
   | .begin | .commit | .rollback | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
   | .prepareError .. | .query .. | .setting .. => return none
 

@@ -11,8 +11,9 @@ module proves for a certified read. First, a certified read keeps the connection
 execution and returns the scan rows on the connection where it started. Second, the read counts
 no change. The module does not prove that the migration reaches one connection with one output count; the
 caller gives that fact as a premise ({lit}`uniform`), and the premise holds for a sent script
-({lit}`sendStatements_branch_shape`) when no statement of the script is written as INSERT from a query: such a
-statement can have more than one execution, so a sent script that has one can reach different connections. The clock must give one date at every index, because a read that
+({lit}`sendStatements_branch_shape`) when no statement in the script consumes a query. An INSERT from a
+query or a CREATE TABLE AS SELECT can reach different connections for different row orders.
+The clock must give one date at every index, because a read that
 moves the statement index must not change the migration.
 -/
 
@@ -111,14 +112,15 @@ theorem ReadCertificate.commutesOn {μ : Type} (migration : Sql μ) {certificate
 read of the statement commutes fully with the migration ({name}`Migration.CommutesOn`). The premises are those of
 {name}`ReadCertificate.commutesOn`, except that the migration's reached connection is the connection of the
 model's run of the script from index 0, so the caller needs no premise about branches and no statement of
-the starting index, only that no statement of the script is written as INSERT from a query. Plain words: for every context where the predicate holds and the script succeeds, the
+the starting index. Assume that no statement in the script consumes a query
+({name}`Syntax.Statement.consumesQuery`). For every context where the predicate holds and the script succeeds, the
 obligations of the certificate hold between the context's connection and the connection that the script
 reaches. Proof sketch: every branch of a sent script reaches the connection and the output count of the
 model's run ({name}`sendStatements_branch_shape`); a clock with one date at every index makes that
 run independent of the start index ({name}`Sql.runFrom_index`); so {name}`ReadCertificate.commutesOn` applies. -/
 theorem ReadCertificate.commutesOn_send (script : Script) {certificate : ReadCertificate}
     (valid : certificate.Valid) (statement : Syntax.Statement) (values : List Value)
-    (admitted : ExecutionContext → Prop) (single : ∀ entry ∈ script.statements, entry.1.isInsertSelect = false)
+    (admitted : ExecutionContext → Prop) (single : ∀ entry ∈ script.statements, entry.1.consumesQuery = false)
     (constant : ∀ state, admitted state → ∀ assignment ∈ state.clock, ∀ one other, assignment one = assignment other)
     (obligations : ∀ state, Migration.Domain (send script) admitted state →
       certificate.Obligations runContext statement state.connection

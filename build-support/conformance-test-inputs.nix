@@ -26,6 +26,7 @@ let
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/LiteralDomain.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/SqlState.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/WriteExecution.lean)
+    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/Materialize.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptExecution.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SqlExecution.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/Connection.lean)

@@ -90,7 +90,9 @@ stored before any trigger or index that a later statement creates, and no trigge
 ({name}`SchemaConstruction.inline`). Otherwise, for example with an ALTER TABLE, the text's other
 statements come first, then the rows of every table with the triggers off
 ({name}`SchemaConstruction.triggersOff`). None when the text has a PRAGMA, which can change the
-connection that inserts the rows, or a row has no SQL spelling. The construction is a proposal:
+connection that inserts the rows, or a row has no SQL spelling. For CREATE TABLE AS SELECT,
+return none so the caller can print the catalog. Replaying its source query could insert
+rows twice. The construction is a proposal:
 both paths restore the automatic keys last. The caller validates that it builds exactly the database. -/
 def schemaRowsSql (schema : String) (database : Database) : IO (Option SchemaConstruction) := do
   let .ok items ← translated schema | return none
@@ -102,7 +104,7 @@ def schemaRowsSql (schema : String) (database : Database) : IO (Option SchemaCon
     let some text := String.fromUTF8? (bytes.extract span.start span.stop) | return none
     match item.statement.value with
     | .insert .. | .insertSelect .. => continue
-    | .pragma .. => return none
+    | .pragma .. | .createTableAs .. => return none
     | .createTable name .. =>
       inline := inline.bind fun fragments => (tableRowsSql database name).map (fragments.push <| text ++ ";\n" ++ ·)
       statements := statements.push (text ++ ";\n")

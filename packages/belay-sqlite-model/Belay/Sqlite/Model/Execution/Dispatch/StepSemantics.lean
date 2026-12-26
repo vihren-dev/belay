@@ -1,6 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.State.SqlState
+import Belay.Sqlite.Model.Execution.Dispatch.Materialize
 public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
 import Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
@@ -151,7 +152,7 @@ def step (clock : Int) (counters : Counters) (parameters : List Value) (statemen
     let ran := query.runOn clock counters parameters database subqueries
     let ctx := Resolved.statementContext clock counters parameters database subqueries
     dispatchedEffect database ran (query.nestedAnswer subqueries ctx database none ran)
-  | .begin | .commit | .rollback | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. =>
+  | .createTableAs .. | .begin | .commit | .rollback | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. =>
     .error (.unmodeled, database)
 
 /-! The execution and support check for one resolved SQL statement. -/
@@ -219,6 +220,8 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
           | .ok _ => none
           | .error (reason, _, _) => some reason))
         (rules.map fun rules => insertKeys rules clock target policy clauses values database subqueries.isEmpty algorithm (images := images))
+  | .createTableAs target name shape flexible query subqueries =>
+    materializeRun clock counters parameters target name shape flexible query subqueries database sourceImage
   | .insertSelect target cells query clauses returning algorithm subqueries rules =>
     insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries rules database sourceImage images
   | .update target assignments filter returning subqueries rules => match database.table target with

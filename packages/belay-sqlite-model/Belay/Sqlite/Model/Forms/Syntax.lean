@@ -165,8 +165,7 @@ def initialSchemaName : Identifier := name! "before"
 
 /-- Whether a written schema name is {name}`initialSchemaName`, compared without ASCII letter
 case. For example, {lean}`Identifier.isInitialSchema (name! "BEFORE")` is {lean}`true`. -/
-def _root_.Belay.Sqlite.Model.Identifier.isInitialSchema (name : Identifier) : Bool :=
-  name.sameName initialSchemaName
+def _root_.Belay.Sqlite.Model.Identifier.isInitialSchema (name : Identifier) : Bool := name.sameName initialSchemaName
 
 /-- What {lit}`RAISE` does in a trigger (ADR 0018, D5): {lit}`IGNORE` ends the row, and the
 others fail the statement with that conflict algorithm. -/
@@ -297,8 +296,7 @@ structure TableReference where
 
 /-- Whether the reference names a table or view of the initial database, as in
 {lit}`before.t` ({name}`initialSchemaName`). -/
-def TableReference.readsInitial (reference : TableReference) : Bool :=
-  reference.schema.any (·.isInitialSchema)
+def TableReference.readsInitial (reference : TableReference) : Bool := reference.schema.any (·.isInitialSchema)
 
 /-- One join of {lit}`FROM` after the first table: the keywords of its operator, the
 joined table, its optional {lit}`ON` condition and its optional {lit}`USING` column
@@ -715,6 +713,11 @@ inductive Statement where
   Use {lean}`(none : Option (List Identifier))` to derive names when the view is used. -/
   | createView (name : Identifier) (ifNotExists : Bool) (columns : Option (List Identifier))
       (query : Subquery) (subqueries : List Subquery := []) (schema temporary : Option Identifier := none)
+  /-- CREATE TABLE AS SELECT with the original query and nested queries.
+  A missing body denotes a grammatically valid source outside the frontend
+  language. An IF NOT EXISTS no-op can skip its translation. -/
+  | createTableAs (name : Identifier) (query : Option Subquery) (subqueries : List Subquery := [])
+      (ifNotExists : Bool := false) (schema temporary : Option Identifier := none)
   /-- {lit}`CREATE TABLE [IF NOT EXISTS] name (columns, constraints) options`. With
   {lit}`ifNotExists`, a table or a view of the name makes the statement a no-op; use false for
   a statement without the clause. -/

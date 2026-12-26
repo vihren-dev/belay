@@ -93,7 +93,7 @@ def Syntax.Statement.destinationError (statement : Syntax.Statement) (slot : Sch
     missing table (if slot == .temp then target else canonical)
   | .pragma (.foreignKeyCheck (some table)) (some _) | .pragma (.check _ _ (some table)) (some _) =>
     missing table canonical
-  | .pragma .. | .select .. | .createTable .. | .createView ..
+  | .pragma .. | .select .. | .createTableAs .. | .createTable .. | .createView ..
   | .begin _ | .commit | .rollback => error
 
 /-- An unqualified trigger on a TEMP table becomes temporary. An explicit
@@ -130,6 +130,7 @@ in an unknown schema. -/
 def statementOwner (catalogs : Schemas Catalog) (statement : Syntax.Statement) :
     Except PrepareError (Option SchemaId) := do
   match statement with
+  | .createTableAs _ _ _ _ schema temporary
   | .createTable _ _ _ _ _ schema temporary | .createView _ _ _ _ _ schema temporary =>
     return some (← createRelationOwner catalogs schema temporary)
   | .createIndex _ _ table _ _ _ schema =>

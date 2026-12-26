@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Select.DerivedColumns
 public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
@@ -13,6 +14,7 @@ public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
 import Belay.Sqlite.Model.Resolution.Scope.NameTrace -- shake: keep (Verso reference to NameTrace.settled)
 import Belay.Sqlite.Model.Resolution.Select.CommonTables
+import Belay.Sqlite.Model.Resolution.Select.MaterializedColumns
 import Belay.Sqlite.Model.Resolution.Select.CompoundQueries
 import Belay.Sqlite.Model.Resolution.Select.QueryBody
 import Belay.Sqlite.Model.Resolution.Select.ResultColumns
@@ -82,19 +84,21 @@ source is {name}`RestrictionKind.initialDatabase`. The occurrences are those of 
 subqueries and the clauses of the query; a name of a copy of a {lit}`WITH` definition or a stored view is
 moved to the written statement ({name}`CommonTableCopies.originalOccurrence`), and each name is
 recorded once ({name}`NameTrace.settled`). -/
-def resolveSelectDetailsTraced (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
+def resolveSelectProjectTraced {α : Type}
+    (project : Resolved.Query → List Resolved.Query → Scope → (Unit → List DerivedColumn) → α)
+    (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
     (subqueries : List Syntax.Subquery) (initial : Option Catalog := none)
     (env : ReadEnvironment := {}) :
-    Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) :=
+    Traced SourceIssue α :=
   let dqs := context.profile.dqsDml
-  let ordinary : Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) := do
+  let ordinary : Traced SourceIssue α := do
     let expanded ← prepareQuerySourcesTraced catalog 8 query subqueries initial env
     let env := expanded.copies.environment env
     let query := expanded.query
     let subqueries := expanded.copies.queries.toList
     let columnNames := expanded.copies.columnNames
     let viewRoots := expanded.copies.viewRoots
-    let result : Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) := do
+    let result : Traced SourceIssue α := do
       let (pending, scope) ← resolveSourcesTraced catalog query.source query.joins 0
         (fun index => sourceExpansion catalog 8 subqueries none index columnNames initial env) [] initial env
       if let some issue := starIssue scope query.columns then throw (.value issue)
@@ -106,20 +110,25 @@ def resolveSelectDetailsTraced (context : ResolveContext) (catalog : Catalog) (q
       let scope := main.scope
       let pending := main.pending
       let scopes := scopes.map fun scope => { scope with scope := scope.scope.refreshSources shapes }
-      let body : Traced ValueIssue (Resolved.Query × List Resolved.Query) := match query.compound with
+      let body : Traced ValueIssue (Resolved.Query × List Resolved.Query × (Unit → List DerivedColumn)) := match query.compound with
         | some compound => do
           let terms ← compoundTerms 0 none compound (scopes.map QueryScope.scope) subqueries resolvedSubqueries shapes
-          pure ((← resolveCompoundBodyTraced dqs 0 query compound terms).1, terms.map CompoundTerm.query)
+          pure ((← resolveCompoundBodyTraced dqs 0 query compound terms).1, terms.map CompoundTerm.query,
+            fun _ => compoundSourceColumns (terms.map fun term =>
+              resultSourceColumns term.scope term.shapes term.written.columns
+                (materializedNames term.scope term.shapes term.written.columns term.query.names)))
         | none => do
           let (resolved, _) ← resolveQueryBodyTraced dqs scope { later := shapes } [] pending query
-          pure (resolved, [resolved])
-      let (resolvedQuery, ran) ← body.mapError SourceIssue.value
+          pure (resolved, [resolved], fun _ =>
+            resultSourceColumns scope { later := shapes } query.columns
+              (materializedNames scope { later := shapes } query.columns resolved.names))
+      let (resolvedQuery, ran, columns) ← body.mapError SourceIssue.value
       if let some issue := expanded.copies.recursionIssue 8 resolvedSubqueries then throw (.value issue)
       let terms := (query.compound.map Syntax.Compound.terms).getD []
       if (List.range subqueries.length).any (!terms.contains ·) &&
           ran.any fun (ran : Resolved.Query) => ran.sources.isEmpty && ran.expressions.any (·.any Resolved.Expr.isFallibleCall) then
         throw (SourceIssue.value (ValueIssue.restriction [] .subqueryFallibleCall))
-      pure (resolvedQuery, resolvedSubqueries, scope)
+      pure (project resolvedQuery resolvedSubqueries scope columns)
     (result.settle.mapError (expanded.copies.originalIssue 8)).mapOccurrences (expanded.copies.originalOccurrence 8)
 
   match ordinary.drop with
@@ -129,9 +138,18 @@ def resolveSelectDetailsTraced (context : ResolveContext) (catalog : Catalog) (q
       let trace := written.schemaOccurrences [1] ++
         [tableOccurrence [1] written.table (.source (source.reference 0))] ++
         written.alias.toList.map (aliasOccurrence [1])
-      ⟨.ok (resolved, [], [source]), trace⟩
+      ⟨.ok (project resolved [] [source] fun _ =>
+        resultSourceColumns [source] { later := [] } query.columns
+          (materializedNames [source] { later := [] } query.columns resolved.names)), trace⟩
     | _, _ => ordinary
   | _ => ordinary
+
+/-- Resolve an ordinary SELECT without computing the schema of a materialized copy. -/
+def resolveSelectDetailsTraced (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
+    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
+    Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) :=
+  resolveSelectProjectTraced (fun q qs scope _ => (q, qs, scope)) context catalog query subqueries initial env
 
 /-- The query, the subqueries and the scope of a {lit}`SELECT`:
 {name}`resolveSelectDetailsTraced` without its trace. -/
@@ -246,7 +264,7 @@ def PrepareError.viewModified? : PrepareError → Option Identifier
 ({name}`PrepareError.viewModified?`). -/
 def Resolved.Statement.isViewModify : Resolved.Statement → Bool
   | .prepareError error => error.viewModified?.isSome
-  | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn ..
+  | .createView .. | .createTableAs .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn ..
   | .drop .. | .begin | .commit | .rollback | .setting .. | .query .. | .insert .. | .update ..
   | .upsert .. | .insertSelect .. | .delete .. => false
 
@@ -292,7 +310,8 @@ source in it ({name}`Resolved.Query.readsInitial`). A statement that is not a qu
 initial database, because the resolver gives sources of the initial origin only to queries. -/
 def Resolved.Statement.readsInitial : Resolved.Statement → Bool
   | .query main inner => main.readsInitial || inner.any Resolved.Query.readsInitial
-  | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop ..
+  | .createView .. | .createTableAs .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn ..
+  | .rewrite _ | .dropColumn .. | .drop ..
   | .begin | .commit | .rollback | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete .. | .prepareError _
   | .setting .. => false
 

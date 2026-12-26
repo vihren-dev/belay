@@ -35,7 +35,7 @@ CREATE TABLE, VIEW, TRIGGER and a non-unique index qualify. A UNIQUE index needs
 def Resolved.Statement.createsBySchema : Resolved.Statement → Bool
   | .createTable .. | .createView .. | .createTrigger .. => true
   | .createIndex _ _ key => !key.unique
-  | .addColumn .. | .dropColumn .. | .drop .. | .rewrite .. | .begin | .commit | .rollback | .insert ..
+  | .createTableAs .. | .addColumn .. | .dropColumn .. | .drop .. | .rewrite .. | .begin | .commit | .rollback | .insert ..
   | .update .. | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting .. => false
 
 /-- Each resolved creation that passes {name}`Resolved.Statement.createsBySchema` succeeds on every
@@ -90,7 +90,7 @@ def Resolved.Statement.succeedsBySchema (statement : Resolved.Statement) (state 
     (none :: (List.range state.catalog.length).map some).any fun table =>
       statement == keyCheckQuery table && state.catalog.keyCheckOrdered table
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. => statement.createsBySchema
-  | .addColumn ..
+  | .createTableAs .. | .addColumn ..
   | .rollback | .drop _ (some _) | .insert .. | .insertSelect .. | .update .. | .delete ..
   | .upsert .. | .prepareError _ => false
 

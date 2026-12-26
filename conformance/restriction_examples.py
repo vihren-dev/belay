@@ -21,6 +21,7 @@ from conformance.sql_text import runtime_translator
 
 EXAMPLES: dict[str, tuple[str, str]] = {
     "schema-statement": ("CREATE TABLE t(a INTEGER); INSERT INTO t VALUES (1);", "SELECT a FROM t;"),
+    "materialization": ("CREATE TABLE s(x);", "CREATE TABLE t AS SELECT x & 1 FROM s;"),
     "engine-table": ("CREATE TABLE t(a INTEGER); CREATE TABLE sqlite_sequence(name, seq);", "SELECT a FROM t;"),
     "rowid-column-name": ("CREATE TABLE t(a INTEGER);", "CREATE TABLE u(rowid TEXT);"),
     "check-function": ("CREATE TABLE t(a TEXT);", "CREATE TABLE u(a TEXT CHECK (date(a) IS NOT NULL));"),

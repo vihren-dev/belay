@@ -1,5 +1,6 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Catalog.CanonicalCreate
 public import Belay.Sqlite.Model.Catalog.CatalogData
 public import Belay.Sqlite.Model.Catalog.DatabaseData
 public import Belay.Sqlite.Model.Catalog.Schemas

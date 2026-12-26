@@ -20,7 +20,7 @@ theorem actual_run_succeeds {σ α : Type} [Runnable σ α] {p : σ} {predicate 
     {env : Env} (complete : env.Complete) : (db.run p env).outputs.allOk = true :=
   success.allOk holds complete
 theorem scripts_need_no_extra_branches (script : Script) (predicate : Database → Prop)
-    (single : ∀ entry ∈ script.statements, entry.1.isInsertSelect = false) :
+    (single : ∀ entry ∈ script.statements, entry.1.consumesQuery = false) :
     Succeeds script predicate ↔
       ∀ db, predicate db → ∀ env : Env, env.Complete → (db.run script env).outputs.allOk = true :=
   Succeeds.script_iff script predicate single

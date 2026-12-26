@@ -82,14 +82,34 @@ def tableConstraints (tree : SqlTree) (listed : ParseNode) (last' : Option Strin
         constraints := constraints.push (deferral tree (tree.children final)[0]! .deferral)
   return constraints
 
-/-- CREATE TABLE with column definitions and table constraints, and the clause {lit}`IF NOT EXISTS`
-as a flag. -/
+/-- Keep the source range even if translation lacks an expression constructor.
+Resolution can skip this query for a no-op. Syntax and resource errors
+still fail the statement. Parameters already have their statement numbers. -/
+private def materializedQuery (tree : SqlTree) (body : ParseNode) :
+    TranslateM (Located (Option Syntax.Subquery) × Located (List Syntax.Subquery)) := do
+  let scope ← get
+  let action := statementSubqueries (queryClauses tree body)
+  match action.run' { scope with materializing := true } with
+  | .ok (clauses, items) =>
+    let query := clauses.subquery (missing body.start body.stop) body.start body.stop
+    return (query.present, sequence items body.start body.stop)
+  | .error refusal =>
+    if refusal.status != "UNSUPPORTED" then throw refusal
+    return (missing body.start body.stop, sequence #[] body.start body.stop)
+
+/-- Translate a table with column definitions or a query. Preserve qualification,
+the TEMP keyword and IF NOT EXISTS for target resolution before source lookup. -/
 def createTable (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts := tree.children command
   let header ← require tree parts[0]! ["createkw", "temp", "TABLE", "ifnotexists", "nm", "dbnm"]
-  let body ← require tree parts[1]! ["LP", "columnlist", "conslist_opt", "RP", "table_option_set"]
   let temporary := temporaryKeyword tree header[1]!
   let (tableName, schema) ← nameWithSchema tree header[4]! header[5]!
+  if tree.symbols parts[1]! == ["AS", "select"] then
+    let (query, items) ← materializedQuery tree (tree.children parts[1]!)[1]!
+    return composite (.createTableAs tableName.value query.value items.value
+        (!header[3]!.children.isEmpty) schema.value temporary.value) command.start command.stop
+      #[tableName.span, query.span, items.span, spanOf header[3]!, schema.span, temporary.span]
+  let body ← require tree parts[1]! ["LP", "columnlist", "conslist_opt", "RP", "table_option_set"]
   let mut columns : Array (Located Syntax.ColumnDefinition) := #[]
   let mut current : Option String := none
   for item in ← leftList tree body[1]! [(2, ["columnname", "carglist"]), (4, ["columnlist", "COMMA", "columnname", "carglist"])] do

@@ -82,9 +82,12 @@ def resultColumn (mappers : Mappers) (tree : SqlTree) (node : ParseNode) (parts 
     let mapped ← mappers.expression tree value
     let tokens ← if (← get).nameTokens then expressionNameTokens tree value.start value.stop mapped.span firstSubquery
       else pure []
-    return composite (.expression mapped.value named.value { text := tree.text value, tokens }) value.start
-      (max value.stop parts[3]!.stop)
-      #[mapped.span, named.span, spanOf value]
+    -- SQLite trims whitespace from the scan range but keeps trailing comments.
+    let text := if (← get).materializing then trimSpaceEnd (tree.slice value.start parts[2]!.start)
+      else tree.text value
+    let written := { spanOf value with stop := value.start + text.utf8ByteSize }
+    return composite (.expression mapped.value named.value { text, tokens }) value.start
+      (max written.stop parts[3]!.stop) #[mapped.span, named.span, written]
   | _ => unsupported node "Only `*` and expressions are modeled as result columns; write the column names"
 
 /-- The result columns of a {lit}`selcollist` node in text order. Like the Python translation, it

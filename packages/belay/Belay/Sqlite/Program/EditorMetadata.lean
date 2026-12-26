@@ -144,7 +144,8 @@ def subquerySlots (bytes : ByteArray) (span : Span) (path : List Nat) (subquerie
 def definitionNames (subqueries : List Syntax.Subquery) : List (List UInt8) :=
   subqueries.filterMap fun subquery => subquery.commonTable.map (·.name.folded)
 
-/-- DDL names outside the query and write traces. In a stored view,
+/-- DDL names outside the query and write traces. CREATE TABLE AS SELECT
+uses the query trace for sources that resolve. In a stored view,
 skip unqualified names that a WITH definition might shadow. -/
 def ddlTableSlots (bytes : ByteArray) (item : Located Syntax.Statement) (catalogs : Schemas Catalog) :
     List TableSlot :=
@@ -170,7 +171,7 @@ def ddlTableSlots (bytes : ByteArray) (item : Located Syntax.Statement) (catalog
           else some { slot with schema := some Schemas.mainName }
         (fixed, [])
       | .ok (.attached _) | .error _ => ([], [])
-    | .createTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback | .pragma ..
+    | .createTable .. | .createTableAs .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback | .pragma ..
     | .dropTrigger .. | .select .. | .insert .. | .insertSelect .. | .update .. | .delete .. => ([], [])
   found.filter fun slot => slot.schema.isSome || !(definitionNames subqueries).contains slot.name.folded
 

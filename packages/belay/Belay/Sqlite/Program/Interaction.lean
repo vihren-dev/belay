@@ -157,7 +157,7 @@ theorem step_valid {ctx : ResolveContext} (mode : ctx.mode = .execution)
       · cases stoppedStep
       · simp only [returned, Belay.Core.Run.mk.injEq, Belay.Core.Outcome.ret.injEq] at eq
         rw [eq.2.2]
-        exact partialExecutions_valid ctx s.clock s.index q.statement q.values valid found member
+        exact partialExecutions_valid ctx s.clock s.index q.statement q.values mode valid found member
     | continued output next others =>
       rw [step] at h
       obtain ⟨found, member, reply, _, eq⟩ := h

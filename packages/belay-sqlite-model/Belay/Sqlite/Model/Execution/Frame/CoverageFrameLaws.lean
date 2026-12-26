@@ -1,5 +1,7 @@
 module
 
+import all Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
+
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
@@ -27,21 +29,42 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- For every context, clock, step index, connection, statement and bindings,
-each member of {name}`partialExecutions` comes from a resolution to INSERT
-from a query without rules and a successful production attempt.
-Proof sketch: invert the resolution and the filtering of missing attempts. -/
+/-- For any context, optional clock, index, connection, statement and
+bindings, each member of {name}`partialExecutions` has one of two origins.
+
+* {name}`resolveStatement` gives a rule-free {name}`Resolved.Statement.insertSelect`
+  and a subsequent resolution state. The target has a table in the current
+  database. For some clock reading and production attempt,
+  {name}`insertOrderAttempt` on this table and database, with
+  {name}`StatementExecution.traceAlternative` at that state and reading,
+  returns a successful trace whose execution is the member.
+* {name}`resolveStatement` gives a {name}`Resolved.Statement.createTableAs`
+  and a subsequent resolution state. For some clock reading and some
+  effect of {name}`runStatement` on the current database with the counters
+  read by this statement, {name}`StatementExecution.traceAlternative` at
+  that state and reading with this effect and default alternative fields
+  returns a successful trace whose execution is the member.
+
+An empty list requires no witnesses. Proof sketch: recover the resolved
+statement and trace from the filtered attempts. Invert the map over
+source productions or the map over modeled effects. -/
 theorem partialExecutions_origin {ctx : ResolveContext} {clock : Option Clock} {index : Nat}
     {c : Connection} {statement : Syntax.Statement} {args : List Value} {found : StatementExecution}
     (member : found ∈ partialExecutions ctx clock index c statement args) :
-    ∃ target cells query clauses returning algorithm subqueries after value table production traced,
+    (∃ target cells query clauses returning algorithm subqueries after value table production traced,
       resolveStatement ctx c.resolveState statement =
         .ok (.insertSelect target cells query clauses returning algorithm subqueries none, after) ∧
       c.state.database.table target = some table ∧
       insertOrderAttempt c.state.database
         (fun s => StatementExecution.traceAlternative index args c s after value)
         args c value target cells query clauses returning algorithm subqueries
-        table production = .ok traced ∧ found = traced.execution := by
+        table production = .ok traced ∧ found = traced.execution) ∨
+    (∃ target name shape flexible query subs after value effect traced,
+      let stmt := Resolved.Statement.createTableAs target name shape flexible query subs
+      resolveStatement ctx c.resolveState statement = .ok (stmt, after) ∧
+      effect ∈ (runStatement value (c.state.counters.view stmt.counterReads) args stmt c.state.database).effects ∧
+      StatementExecution.traceAlternative index args c stmt after value { effect } = .ok traced ∧
+      found = traced.execution) := by
   unfold partialExecutions runScriptStepWith at member
   repeat' first | contradiction | split at member | dsimp only at member
   obtain ⟨attempt, included, same⟩ := List.mem_filterMap.mp member
@@ -53,9 +76,12 @@ theorem partialExecutions_origin {ctx : ResolveContext} {clock : Option Clock} {
     · dsimp only at included
       split at included
       · obtain ⟨source, _, ok⟩ := List.mem_map.mp included
-        exact ⟨_, _, _, _, _, _, _, _, _, _, _, traced, by assumption, by assumption, ok,
+        exact .inl ⟨_, _, _, _, _, _, _, _, _, _, _, traced, by assumption, by assumption, ok,
           (Option.some.inj same).symm⟩
       · contradiction
+    · obtain ⟨effect, listed, ok⟩ := List.mem_map.mp included
+      exact .inr ⟨_, _, _, _, _, _, _, _, effect, traced, by assumption,
+        (List.mem_filter.mp listed).1, ok, (Option.some.inj same).symm⟩
     all_goals contradiction
 
 /-- For every ordinary resolved statement, connection, resolution state,
@@ -103,8 +129,26 @@ theorem partialExecutions_frame {ctx : ResolveContext} {clock : Option Clock} {i
     found.next.resolveState = after ∧
     ∀ old p table, stmt.keeps c.resolveState.catalog old = some p →
       c.state.database.table old = some table → found.next.state.database.table p = some table := by
-  obtain ⟨target, cells, query, clauses, returning, algorithm, subs, after', value, table, production,
-    traced, same, lookup, trace, rfl⟩ := partialExecutions_origin member
+  rcases partialExecutions_origin member with
+    ⟨target, cells, query, clauses, returning, algorithm, subs, after', value, table, production,
+      traced, same, lookup, trace, rfl⟩ |
+    ⟨target, name, shape, flexible, query, subs, after', value, effect, traced, same, listed, trace, rfl⟩
+  case inr =>
+    cases resolution.symm.trans same
+    have state := (resolveStatement_certificate ctx _ _ _ _ resolution).after
+    obtain ⟨db, counters, result, next⟩ :=
+      StatementExecution.traceAlternative_frame (by rw [Resolved.Statement.isControl_eq]) state trace good
+    change effect = .ok db at result
+    rw [result] at listed
+    have frame := runStatement_createTableAs_success listed
+    rw [next]
+    constructor
+    · rw [state, ResolveState.after_of_isControl _ (by rw [Resolved.Statement.isControl_eq])]
+      simp [Connection.resolveState, frame.1, Resolved.Statement.applyCatalog_eq]
+    · intro old p original kept present
+      simp only [Resolved.Statement.keeps, Option.some.injEq] at kept
+      subst p
+      exact frame.2 old original present
   cases resolution.symm.trans same
   have state := (resolveStatement_certificate ctx _ _ _ _ resolution).after
   cases production with

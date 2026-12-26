@@ -4,6 +4,8 @@ public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedCatalogLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
@@ -78,47 +80,61 @@ theorem runStatement_checksHold (clock : Int) (counters : Counters) (parameters 
 Each atom keeps its ADD COLUMN condition. Surface callers can derive those conditions
 from admission through the generic helper in {lit}`ScriptRunConstraints`. -/
 
+/-- Each materialization preserves every row-local atom that held on all input tables.
+Proof sketch: create an empty table with the atom and apply the checked write law. -/
+private theorem Materialized.rowLocal {database db : Database} {target : Nat} {name : Identifier}
+    {shape : CatalogTable} {atom : Table → Prop} (copy : Materialized database target name shape db)
+    (localAtom : RowLocalAtom atom) (every : database.EachTable atom) : db.EachTable atom :=
+  copy.preserve localAtom.facts.laws (copy.created (runStatement_create_tableAtom localAtom.toTableAtom
+    0 {} [] _ every (.inl ⟨target, name, shape, rfl⟩)))
+
 /-- The statement theorem of "not null" in the form of {name}`StatementKeeps`, for the condition of
 {name}`Resolved.Statement.NotNullCondition`. For every clock value, counters, parameter list, resolved statement
 and database: if the database satisfies {name}`Database.NotNull` and the statement meets its condition
 on the database, every admitted execution of the statement ({name}`StatementRun.effects` of
-{name}`runStatement`: its own run and, for an INSERT from a query, its alternative executions) has an effect that
+{name}`runStatement`: its own run and all its alternative executions) has an effect that
 satisfies {name}`Database.NotNull` ({name}`Effect.Satisfies`): the database of a success, and the database that an
 error with {name}`ExecutionError.constraintFail` carries, satisfy it. An error with any other reason requires
 nothing. Proof sketch: {name}`runStatement_notNull` for the own run, and {name}`StatementKeeps.ofOwnRun` for the
-alternative executions of an INSERT from a query. -/
+alternative executions of INSERT SELECT and CREATE TABLE AS SELECT. The latter uses the row-local write law. -/
 theorem notNull_statementKeeps : StatementKeeps Database.NotNull fun _ _ _ statement database => statement.NotNullCondition database :=
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds condition => runStatement_notNull clock counters parameters statement holds condition)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
       ((Resolved.Statement.atomsCondition_iff _ _).mp Resolved.Statement.atomsCondition_upsert).2.1)
+    (fun _ _ _ _ _ _ _ _ _ _ held _ _ member =>
+      materialized_satisfies member fun _ copy => copy.rowLocal Table.notNullAtom held)
 
 /-- The statement theorem of "types fit" in the form of {name}`StatementKeeps`, for the condition of
 {name}`Resolved.Statement.TypesFitCondition`. For every clock value, counters, parameter list, resolved statement
 and database: if the database satisfies {name}`Database.TypesFit` and the statement meets its condition
 on the database, every admitted execution of the statement ({name}`StatementRun.effects` of
-{name}`runStatement`: its own run and, for an INSERT from a query, its alternative executions) has an effect that
+{name}`runStatement`: its own run and all its alternative executions) has an effect that
 satisfies {name}`Database.TypesFit` ({name}`Effect.Satisfies`): the database of a success, and the database that an
 error with {name}`ExecutionError.constraintFail` carries, satisfy it. An error with any other reason requires
 nothing. Proof sketch: {name}`runStatement_typesFit` for the own run, and {name}`StatementKeeps.ofOwnRun` for the
-alternative executions of an INSERT from a query. -/
+alternative executions of INSERT SELECT and CREATE TABLE AS SELECT. The latter uses the row-local write law. -/
 theorem typesFit_statementKeeps : StatementKeeps Database.TypesFit fun _ _ _ statement database => statement.TypesFitCondition database :=
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds condition => runStatement_typesFit clock counters parameters statement holds condition)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
       ((Resolved.Statement.atomsCondition_iff _ _).mp Resolved.Statement.atomsCondition_upsert).2.2.1)
+    (fun _ _ _ _ _ _ _ _ _ _ held _ _ member =>
+      materialized_satisfies member fun _ copy => copy.rowLocal Table.typesFitAtom held)
 
 /-- The statement theorem of "checks hold" in the form of {name}`StatementKeeps`, for the condition of
 {name}`Resolved.Statement.ChecksHoldCondition`. For every clock value, counters, parameter list, resolved statement
 and database: if the database satisfies {name}`Database.ChecksHold` and the statement meets its condition
 on the database, every admitted execution of the statement ({name}`StatementRun.effects` of
-{name}`runStatement`: its own run and, for an INSERT from a query, its alternative executions) has an effect that
+{name}`runStatement`: its own run and all its alternative executions) has an effect that
 satisfies {name}`Database.ChecksHold` ({name}`Effect.Satisfies`): the database of a success, and the database that an
 error with {name}`ExecutionError.constraintFail` carries, satisfy it. An error with any other reason requires
 nothing. Proof sketch: {name}`runStatement_checksHold` for the own run, and {name}`StatementKeeps.ofOwnRun` for the
-alternative executions of an INSERT from a query. -/
+alternative executions of INSERT SELECT and CREATE TABLE AS SELECT. The latter uses the row-local write law. -/
 theorem checksHold_statementKeeps : StatementKeeps Database.ChecksHold fun _ _ _ statement database => statement.ChecksHoldCondition database :=
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds condition => runStatement_checksHold clock counters parameters statement holds condition)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
       ((Resolved.Statement.atomsCondition_iff _ _).mp Resolved.Statement.atomsCondition_upsert).2.2.2)
+    (fun _ _ _ _ _ _ _ _ _ _ held _ _ member =>
+      materialized_satisfies member fun _ copy => copy.rowLocal Table.checksHoldAtom held)
 
 /-! The conjunction of NOT NULL, type, CHECK and unique-key invariants, with their
 combined statement condition and preservation evidence. Generic run laws lift that evidence;
@@ -127,12 +143,13 @@ combined statement condition and preservation evidence. Generic run laws lift th
 /-- The statement theorem of the four atoms together for every read function, in the form of {name}`StatementKeeps`, for the
 condition {name}`Resolved.Statement.AtomsCondition`. For every clock value, counters, parameter list,
 resolved statement and database: if the database satisfies {name}`Database.ConstraintAtoms` and the
-statement meets its condition on the database, the effect of {name}`runStatement` satisfies
+statement meets its condition on the database, every effect of {name}`runStatement` satisfies
 {name}`Database.ConstraintAtoms` ({name}`Effect.Satisfies`): the database of a success, and the
 database that an error with {name}`ExecutionError.constraintFail` carries, satisfy it. An error with
 any other reason requires nothing. Proof sketch: {name}`Effect.satisfies_and` of
 {name}`runStatement_notNull`, {name}`runStatement_typesFit`, {name}`runStatement_checksHold` and
-{name}`runStatement_keysUnique`. -/
+{name}`runStatement_keysUnique`. For each materialized copy, combine the three row-local
+laws with the key preservation law. -/
 theorem constraintAtoms_statementKeeps (read : Database → Database := id) :
     StatementKeeps Database.ConstraintAtoms (fun _ _ _ statement database => statement.AtomsCondition database) read :=
   StatementKeeps.ofOwnRun (fun clock counters parameters statement database atoms condition =>
@@ -148,5 +165,10 @@ theorem constraintAtoms_statementKeeps (read : Database → Database := id) :
       (runStatement_keysUnique clock counters parameters statement atoms.2.2.2
         (Resolved.Statement.keysCondition_of_runCondition condition.1)))
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => Resolved.Statement.atomsCondition_upsert)
+    (fun _ _ _ _ _ _ _ _ _ database held _ _ member => materialized_satisfies member fun db copy =>
+      let atoms := database.constraintAtoms_iff.mp held
+      db.constraintAtoms_iff.mpr ⟨copy.rowLocal Table.notNullAtom atoms.1,
+        copy.rowLocal Table.typesFitAtom atoms.2.1, copy.rowLocal Table.checksHoldAtom atoms.2.2.1,
+        copy.keysUnique atoms.2.2.2⟩)
 
 end Belay.Sqlite.Model

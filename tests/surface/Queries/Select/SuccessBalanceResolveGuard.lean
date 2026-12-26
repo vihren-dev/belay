@@ -92,7 +92,7 @@ theorem guard_select (catalog : Catalog) (position index : Nat) (table : Catalog
   have ordinary := guard_no_copies catalog position table found
   unfold subqueryScopes at scopes
   unfold resolveSubqueryBodies at bodies
-  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced
+  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced resolveSelectProjectTraced
   simp only [prepareQuerySourcesTraced, ordinary, Bool.false_eq_true, ↓reduceIte, traced_drop, Bind.bind, Except.bind, Pure.pure, Except.pure]
   simp only [mainSyntax, resolveSourcesTraced_drop, noMain]
   simp [traced_drop, resolveQueryBodyTraced_drop, CommonTableCopies.recursionIssue, dqs, scopes, bodies, main, around, mainSyntax, starIssue, resultAliases,

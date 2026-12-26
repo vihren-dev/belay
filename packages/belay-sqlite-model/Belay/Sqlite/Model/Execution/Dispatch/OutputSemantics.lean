@@ -28,7 +28,7 @@ def possibleOutput (clock : Int) (parameters : List Value) (statement : Resolved
   | .query query subqueries, .next _ =>
     query.possibleOn clock (before.counters.view statement.counterReads) parameters before.database subqueries initial
   | .query .., .halt _ => none
-  | .createTable .., _ | .createView .., _ | .createIndex .., _ | .createTrigger .., _ | .addColumn .., _ | .rewrite _, _ | .dropColumn .., _ | .drop .., _ | .begin, _
+  | .createTableAs .., _ | .createTable .., _ | .createView .., _ | .createIndex .., _ | .createTrigger .., _ | .addColumn .., _ | .rewrite _, _ | .dropColumn .., _ | .drop .., _ | .begin, _
   | .commit, _ | .rollback, _ | .insert .., _ | .upsert .., _ | .insertSelect .., _ | .update .., _ | .delete .., _ | .prepareError _, _
   | .setting .., _ => none
 
@@ -152,7 +152,7 @@ def statementOutput (clock : Int) (parameters : List Value) (statement : Resolve
   | .prepareError (.dependentObject .table _ (.afterAddColumn stored quickCheck) _) =>
     some ⟨generatedCheckNames stored quickCheck, [], none⟩
   | .addColumn _ column refuses => some ⟨addColumnOutputNames column refuses, [], none⟩
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .prepareError _
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .prepareError _
   | .setting .. => some ⟨[], [], none⟩
 
 /-! What one statement of a run gives (ADR 0017, D3): its rows, its number of changes, its
@@ -195,7 +195,7 @@ def Output.ofStep (clock : Int) (parameters : List Value) (statement : Resolved.
       | none => match possibleOutput clock parameters statement before transition initial with
         | some results => .ofResults results
         | none => .unmodeled "the model gives no result for this query"
-    | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
+    | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
     | .rollback | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>
       match statementOutput clock parameters statement before run transition with
       | some output =>

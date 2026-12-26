@@ -65,7 +65,7 @@ def SchemaConnection.prepareTraced (connection : SchemaConnection) (context : Re
           | .initial _ => none
         let inputs := match statement with
           | .pragma .. => []
-          | .createIndex .. | .createView .. | .createTrigger .. | .createTable ..
+          | .createIndex .. | .createView .. | .createTrigger .. | .createTableAs .. | .createTable ..
           | .dropIndex .. | .dropView .. | .dropTrigger .. | .dropTable ..
           | .addColumn .. | .renameColumn .. | .dropColumn .. | .renameTable ..
           | .insert .. | .insertSelect .. | .update .. | .delete .. | .select ..
@@ -90,7 +90,7 @@ def SchemaConnection.prepare (connection : SchemaConnection) (context : ResolveC
 /-- COMMIT alone publishes the working images when a transaction ends. -/
 def Resolved.Statement.commits : Resolved.Statement → Bool
     | .commit => true
-    | .createView .. | .createTable .. | .createIndex .. | .createTrigger ..
+    | .createView .. | .createTableAs .. | .createTable .. | .createIndex .. | .createTrigger ..
     | .addColumn .. | .drop .. | .rewrite .. | .dropColumn .. | .begin | .rollback
     | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
     | .prepareError .. | .query .. | .setting .. => false

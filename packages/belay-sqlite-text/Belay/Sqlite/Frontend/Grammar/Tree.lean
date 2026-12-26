@@ -45,6 +45,12 @@ def SqlTree.slice (tree : SqlTree) (start stop : Nat) : String :=
 /-- The text of a node. -/
 def SqlTree.text (tree : SqlTree) (node : ParseNode) : String := tree.slice node.start node.stop
 
+/-- The characters that {lit}`sqlite3Isspace` accepts, which SQLite trims from a CHECK label. -/
+def sqliteSpace (character : Char) : Bool := " \t\n\x0c\r\x0b".contains character
+
+/-- The text without the {name}`sqliteSpace` characters at its end. -/
+def trimSpaceEnd (text : String) : String := String.ofList (text.toList.reverse.dropWhile sqliteSpace).reverse
+
 /-- A result that is not a translation: the status, the message for the user and the UTF-8
 byte range, as {lit}`belay/sqlite/errors.py` reports it. -/
 structure Refusal where
@@ -89,6 +95,9 @@ structure Scope where
   ({name}`Belay.Sqlite.Model.Syntax.SourceText`): in the body of a stored view, whose column names
   are such texts. -/
   nameTokens : Bool := false
+  /-- CREATE TABLE AS SELECT derives stored names from the full scan range.
+  Its source can also use a VALUES row list. -/
+  materializing : Bool := false
 
 /-- The translation's monad: the scope, and a refusal that ends the translation. -/
 abbrev TranslateM := StateT Scope (Except Refusal)

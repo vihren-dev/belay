@@ -14,7 +14,7 @@ def Database.selectQuery? (db : Database) (statement : Syntax.Statement) :
     Option (Resolved.Query × List Resolved.Query) :=
   match resolveStatement runContext (db.raw.connection {}).resolveState statement with
   | .ok (.query query subqueries, _) => some (query, subqueries)
-  | .ok (.createView .., _) | .ok (.createTable .., _) | .ok (.createIndex .., _) | .ok (.createTrigger .., _)
+  | .ok (.createView .., _) | .ok (.createTableAs .., _) | .ok (.createTable .., _) | .ok (.createIndex .., _) | .ok (.createTrigger .., _)
   | .ok (.addColumn .., _) | .ok (.drop .., _) | .ok (.rewrite _, _) | .ok (.dropColumn .., _) | .ok (.begin, _)
   | .ok (.commit, _) | .ok (.rollback, _) | .ok (.insert .., _) | .ok (.update .., _) | .ok (.upsert .., _)
   | .ok (.insertSelect .., _) | .ok (.delete .., _) | .ok (.prepareError _, _) | .ok (.setting .., _)

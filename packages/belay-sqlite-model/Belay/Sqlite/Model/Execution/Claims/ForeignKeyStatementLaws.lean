@@ -11,6 +11,7 @@ import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyDdlConditions
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyDdlLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatements
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeForeignKeyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyAddColumnLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
@@ -46,6 +47,7 @@ theorem runStatement_rowReferences {profile : Profile} (clock : Int) (counters :
     (runStatement clock counters parameters statement database).effect.Satisfies
       (fun result => result.RowReferencesHold result.catalog.foreignKeyMapping) := by
   cases statement with
+  | createTableAs => exact materialized_own fun _ copy => copy.rowReferences holds condition
   | createTable _ name shape =>
     exact runStatement_create_rowReferencesSelected clock counters parameters _ {name, entry := .table shape} rfl holds condition
   | createIndex _ name index =>
@@ -170,6 +172,9 @@ theorem runStatement_foreignKeyAtomsSelected (profile : Profile) (clock : Int) (
     ⟨runStatement_parentSchemasCompatibleSelected clock counters parameters statement holds.1 schema after kept,
       runStatement_rowReferences clock counters parameters statement holds.2 rows after kept⟩
   cases statement with
+  | createTableAs =>
+    exact materialized_own fun _ copy =>
+      ⟨copy.parentSchemas holds.1, copy.rowReferences holds.2 (holds.1.createKeepsSelection _)⟩
   | createTable _ name shape =>
     exact runStatement_create_foreignKeyAtoms clock counters parameters _ {name, entry := .table shape} rfl holds
       ((Catalog.CreateLocatesNewKeys_iff database.catalog {name, entry := .table shape}).mp condition)

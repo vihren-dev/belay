@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
@@ -53,6 +54,10 @@ def incompleteAttemptsWith {α : Type} (frame : Database)
       orders.map (insertOrderAttempt frame finish parameters connection clock target cells query
         clauses returning algorithm subqueries table)
     | _, _ => []
+  | .createTableAs .. =>
+    let counters := connection.state.counters.view stmt.counterReads
+    let run := runStatement clock counters parameters stmt connection.state.database none frame
+    (run.effects.filter Effect.isModeled).map fun effect => finish stmt { effect }
   | .insertSelect _ _ _ _ _ _ _ (some _)
   | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn ..
   | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback

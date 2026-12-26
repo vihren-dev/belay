@@ -34,8 +34,9 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- For every successful resolution of CREATE TABLE, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of CREATE TABLE, the resolved statement
+is neither a {lit}`CREATE TABLE AS SELECT` nor an {lit}`INSERT SELECT` without rules
+({name}`Resolved.Statement.fromQuery` is false). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of CREATE TABLE. -/
 theorem resolveCreateTable_single (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
@@ -50,8 +51,9 @@ theorem resolveCreateTable_single (context : ResolveContext) (catalog after : Ca
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of CREATE INDEX, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of CREATE INDEX, the resolved statement
+is neither a {lit}`CREATE TABLE AS SELECT` nor an {lit}`INSERT SELECT` without rules
+({name}`Resolved.Statement.fromQuery` is false). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of CREATE INDEX. -/
 theorem resolveCreateIndex_single (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (unique : Bool) (tableName : Identifier) (terms : List Syntax.OrderTerm)
@@ -65,8 +67,9 @@ theorem resolveCreateIndex_single (context : ResolveContext) (catalog after : Ca
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of CREATE TRIGGER, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of CREATE TRIGGER, the resolved statement
+is neither a {lit}`CREATE TABLE AS SELECT` nor an {lit}`INSERT SELECT` without rules
+({name}`Resolved.Statement.fromQuery` is false). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of CREATE TRIGGER. -/
 theorem resolveCreateTrigger_single (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (trigger : CatalogTrigger) (statement : Resolved.Statement)
@@ -79,8 +82,9 @@ theorem resolveCreateTrigger_single (catalog after : Catalog) (name : Identifier
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of INSERT, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of INSERT, the resolved statement
+is neither a {lit}`CREATE TABLE AS SELECT` nor an {lit}`INSERT SELECT` without rules
+({name}`Resolved.Statement.fromQuery` is false). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of INSERT. -/
 theorem resolveInsert_single (context : ResolveContext) (catalog after : Catalog)
     (tableName : Identifier) (names : Option (List Identifier)) (rows : List (List Syntax.Expr))
@@ -97,8 +101,9 @@ theorem resolveInsert_single (context : ResolveContext) (catalog after : Catalog
     | (cases ok)
 
 /-- For every successful resolution of UPDATE with or without a target alias,
-the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+the resolved statement
+is neither a {lit}`CREATE TABLE AS SELECT` nor an {lit}`INSERT SELECT` without rules
+({name}`Resolved.Statement.fromQuery` is false). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of UPDATE. -/
 theorem resolveUpdate_single (context : ResolveContext) (catalog after : Catalog)
     (tableName : Identifier) (alias : Option Identifier) (assignments : List (Identifier × Syntax.Expr))
@@ -115,8 +120,9 @@ theorem resolveUpdate_single (context : ResolveContext) (catalog after : Catalog
     | (cases ok)
 
 /-- For every successful resolution of DELETE with or without a target alias,
-the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+the resolved statement
+is neither a {lit}`CREATE TABLE AS SELECT` nor an {lit}`INSERT SELECT` without rules
+({name}`Resolved.Statement.fromQuery` is false). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of DELETE. -/
 theorem resolveDelete_single (context : ResolveContext) (catalog after : Catalog)
     (tableName : Identifier) (alias : Option Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
@@ -130,11 +136,13 @@ theorem resolveDelete_single (context : ResolveContext) (catalog after : Catalog
     | (cases ok; rfl)
     | (cases ok)
 
-/-! A common table clause preserves the restriction on query inserts. -/
+/-! A common table clause preserves the restriction on query consumers. -/
 
-/-- For every write resolution whose statements are no INSERT from a query without rules for every copied query
-mapping, successful WITH expansion and write resolution also give no INSERT from a query without rules. Proof
-sketch: the wrapper's other successful branches are prepare errors; the write branch has the assumed form
+/-- Suppose that, for every copied query mapping, list of resolved queries and set of subquery shapes,
+{name}`Resolved.Statement.fromQuery`
+is false for every statement returned by the write resolver. It remains false for every
+statement returned after WITH expansion and write resolution.
+Proof sketch: the wrapper's other successful branches are prepare errors. The write branch has the assumed form
 regardless of its copied queries and explicit column names. -/
 theorem resolveCommonTableWrite_single (context : ResolveContext) (catalog after : Catalog)
     (field : Nat) (tableName : Identifier) (scopeOf : CatalogTable → Scope) (subqueries : List Syntax.Subquery)
@@ -164,21 +172,20 @@ theorem resolveCommonTableWrite_single (context : ResolveContext) (catalog after
       | (obtain h | ⟨rfl, error, rfl⟩ := resolveViewTarget_cases found; exact each _ _ _ _ _ h; rfl)
       | exact each _ _ _ _ _ found
 
-/-! Which statements can have more than one possible execution (ADR 0019, D4, amended 2026-10-25). Only
-the resolver of INSERT from a query gives a statement without rules that is an INSERT from a query
-({name}`Belay.Sqlite.Model.Resolved.Statement.fromQuery`); every other resolver gives a statement of
-another form. So a script whose statements are no INSERT from a query has one execution for each of them. -/
+/-! Only INSERT SELECT and CREATE TABLE AS SELECT can resolve to
+statements that consume a query with alternative executions. -/
 
-/-- For every statement that is no INSERT from a query without rules and every rules: the write with the rules
-({name}`Resolved.Statement.withRules`) is no INSERT from a query without rules. Proof sketch: the rules
-change only the rules of a write, and a write with rules is not an INSERT without rules. -/
+/-- For every statement for which {name}`Resolved.Statement.fromQuery` is false
+and every set of rules, the test remains false after {name}`Resolved.Statement.withRules`.
+Proof sketch: adding rules cannot introduce CTAS or an INSERT without rules. -/
 theorem Resolved.Statement.fromQuery_withRules {statement : Resolved.Statement} (rules : Resolved.WriteRules)
     (single : statement.fromQuery = false) : (statement.withRules rules).fromQuery = false := by
   cases statement <;> first | exact single | rfl
 
-/-- For every context, state, resolution and result of {name}`ResolveState.withWrite`: if every statement of
-the resolution is no INSERT from a query without rules, neither is the resolved statement of the result. Proof
-sketch: each branch gives a prepare error, the statement, or the statement with rules
+/-- For every context, state, resolution and result of {name}`ResolveState.withWrite`: if
+{name}`Resolved.Statement.fromQuery` is false for every statement of the resolution,
+it is also false for the resolved statement of the result. Proof sketch: each branch
+gives a prepare error, the statement, or the statement with rules
 ({name}`Resolved.Statement.fromQuery_withRules`). -/
 theorem ResolveState.withWrite_single {context : ResolveContext} {state next : ResolveState}
     {result : StatementResolution} {resolved : Resolved.Statement}
@@ -197,14 +204,18 @@ theorem ResolveState.withWrite_single {context : ResolveContext} {state next : R
       | (cases ok; exact Resolved.Statement.fromQuery_withRules _ (each _ _ rfl))
       | cases ok
 
-/-- For every context, state, statement that is no INSERT from a query and resolution: the resolved statement is
-no INSERT from a query without rules ({name}`Resolved.Statement.fromQuery`), so its run has no alternative
-execution. Plain words: only a statement that is written as INSERT from a query can have more than one possible
-execution. Proof sketch: a case for each statement, with the lemma of its resolver ({name}`resolveCreateTable_single`
-and the lemmas of the other resolvers); a write that checks keys keeps the claim
-({name}`ResolveState.withWrite_single`). -/
+/-- For every context, initial state and statement, assume the written
+statement is neither {lit}`INSERT SELECT` nor {lit}`CREATE TABLE AS SELECT`
+({name}`Syntax.Statement.consumesQuery` is false). For every resolved
+statement and next state returned by {name}`resolveStatement`, the
+resolved statement is neither an {lit}`INSERT SELECT` without rules nor
+a {lit}`CREATE TABLE AS SELECT` ({name}`Resolved.Statement.fromQuery` is
+false). A restriction requires nothing.
+Proof sketch: apply the corresponding resolver lemma in each syntax
+case. The key checks preserve the conclusion by
+{name}`ResolveState.withWrite_single`. -/
 theorem resolveStatement_single (context : ResolveContext) (state next : ResolveState)
-    (statement : Syntax.Statement) (resolved : Resolved.Statement) (notQuery : statement.isInsertSelect = false)
+    (statement : Syntax.Statement) (resolved : Resolved.Statement) (notQuery : statement.consumesQuery = false)
     (ok : resolveStatement context state statement = .ok (resolved, next)) : resolved.fromQuery = false := by
   have plain : ∀ result, state.withCatalog result = .ok (resolved, next) →
       (∀ statement after, result = .ok (statement, after) → statement.fromQuery = false) →
@@ -250,7 +261,8 @@ theorem resolveStatement_single (context : ResolveContext) (state next : Resolve
   case insert =>
     exact ResolveState.withWrite_single ok fun _ _ found => resolveCommonTableWrite_single _ _ _ _ _ _ _ _ _
       (fun _ _ _ _ _ h => resolveInsert_single _ _ _ _ _ _ _ _ _ _ _ _ h) found
-  case insertSelect => simp [Syntax.Statement.isInsertSelect] at notQuery
+  case createTableAs => simp [Syntax.Statement.consumesQuery] at notQuery
+  case insertSelect => simp [Syntax.Statement.consumesQuery] at notQuery
   case update =>
     exact ResolveState.withWrite_single ok fun _ _ found => resolveCommonTableWrite_single _ _ _ _ _ _ _ _ _
       (fun _ _ _ _ _ h => resolveUpdate_single _ _ _ _ _ _ _ _ _ _ _ h) found

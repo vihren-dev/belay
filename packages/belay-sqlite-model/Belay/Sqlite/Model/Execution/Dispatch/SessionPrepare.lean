@@ -25,7 +25,7 @@ their compiled program has no read transaction, as with SELECT 1. -/
 def Syntax.Statement.loadsCatalog : Syntax.Statement → Bool
   | .begin .. | .commit | .rollback | .pragma (.setting ..) _ => false
   | .pragma .. | .insert .. | .update .. | .delete .. | .insertSelect .. | .select ..
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .dropIndex ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .dropIndex ..
   | .dropTable .. | .dropView .. | .dropTrigger .. | .addColumn .. | .dropColumn ..
   | .renameTable .. | .renameColumn .. => true
 
@@ -34,7 +34,7 @@ before the load of MAIN can fail. -/
 def Syntax.Statement.opensBeforeLoad : Syntax.Statement → Bool
   | .pragma _ (some name) => name.sameName Schemas.tempName
   | .begin .. | .commit | .rollback | .pragma _ none | .insert .. | .update .. | .delete .. | .insertSelect .. | .select ..
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .dropIndex ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .dropIndex ..
   | .dropTable .. | .dropView .. | .dropTrigger .. | .addColumn .. | .dropColumn ..
   | .renameTable .. | .renameColumn .. => false
 
@@ -42,7 +42,7 @@ def Syntax.Statement.opensBeforeLoad : Syntax.Statement → Bool
 rewrites TEMP opens its pager. A table opens it before column checks. -/
 def SchemaPlan.opensTemp (p : SchemaPlan) (sql : Syntax.Statement) : Bool :=
   match sql with
-  | .createTable .. | .createView .. => p.slot == .temp
+  | .createTableAs .. | .createTable .. | .createView .. => p.slot == .temp
   | .pragma (.check ..) none => true
   | .begin .. | .commit | .rollback | .pragma .. | .insert .. | .update .. | .delete .. | .insertSelect .. | .select ..
   | .createIndex .. | .createTrigger .. | .dropIndex ..

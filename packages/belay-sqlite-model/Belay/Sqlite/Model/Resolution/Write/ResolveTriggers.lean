@@ -66,6 +66,7 @@ def bodyStep (resolution : StatementResolution) (slot : SchemaId := .main) :
   | .ok (.update table assignments filter _ subqueries _, _) => writeStep (.update table assignments filter subqueries slot)
   | .ok (.delete table filter _ subqueries _, _) => writeStep (.delete table filter subqueries slot)
   | .ok (.query query subqueries, _) => queryStep (.query query subqueries)
+  | .ok (.createTableAs .., _)
   | .ok (.createTable .., _) | .ok (.createView .., _) | .ok (.createIndex .., _) | .ok (.createTrigger .., _) | .ok (.addColumn .., _)
   | .ok (.insertSelect .., _) | .ok (.drop .., _) | .ok (.rewrite _, _) | .ok (.dropColumn .., _) | .ok (.begin, _) | .ok (.commit, _) | .ok (.rollback, _) | .ok (.setting .., _) =>
     .error (triggerRestriction .triggerForm)

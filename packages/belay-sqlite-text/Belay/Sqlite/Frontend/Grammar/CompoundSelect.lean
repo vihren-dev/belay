@@ -80,6 +80,63 @@ def compoundClauses (node : ParseNode) (tail : Clauses) (indexes : Array Nat) (o
     having := missing node.start node.stop, distinct := leaf false node.start node.stop,
     compound := leaf (some compound) node.start node.stop }
 
+/-- Unroll the left-recursive VALUES list into rows in written order.
+Both INSERT and table creation use this order for parameter and subquery references. -/
+def valueRowNodes (tree : SqlTree) (one : ParseNode) : TranslateM (Array ParseNode) := do
+  let mut current := (tree.children one)[0]!
+  let mut listed : Array ParseNode := #[]
+  let mut fuel := tree.nodes.size + 1
+  while current.symbol == "mvalues" && fuel > 0 do
+    fuel := fuel - 1
+    let earlier := ((tree.children current)[0]?.map (·.symbol)).getD ""
+    let parts ← require tree current [earlier, "COMMA", "LP", "nexprlist", "RP"]
+    listed := listed.push parts[3]!
+    current := parts[0]!
+  listed := listed.push (← require tree current ["VALUES", "LP", "nexprlist", "RP"])[2]!
+  return listed.reverse
+
+/-- A VALUES row has no table and names its columns column1, column2 and so on.
+Retain each expression's own range for name resolution and diagnostics. -/
+private def valueClauses (mappers : Mappers) (tree : SqlTree) (row : ParseNode)
+    (items : Array (Array ParseNode)) : TranslateM Clauses := do
+  let mut columns : Array (Located Syntax.ResultColumn) := #[]
+  for item in items, i in [:items.size] do
+    let node := last item
+    let mapped ← mappers.expression tree node
+    let name := Identifier.ofString s!"column{i + 1}"
+    let column := Syntax.ResultColumn.expression mapped.value (some name) { text := tree.text node }
+    columns := columns.push (composite column node.start node.stop
+      #[mapped.span, spanOf node, spanOf node])
+  return {
+    columns := sequence columns row.start row.stop, source := missing row.start row.stop,
+    joins := sequence #[] row.start row.stop, filter := missing row.start row.stop,
+    groupBy := sequence #[] row.start row.stop, orderBy := sequence #[] row.start row.stop,
+    limit := missing row.start row.stop, offset := missing row.start row.stop,
+    having := missing row.start row.stop, distinct := leaf false row.start row.stop,
+    compound := missing row.start row.stop }
+
+/-- SQLite treats several VALUES rows as UNION ALL terms. Check the widths
+before translating expressions, even for an unused source. -/
+private def valuesQuery (mappers : Mappers) (tree : SqlTree) (one : ParseNode) : TranslateM Clauses := do
+  let rows ← valueRowNodes tree one
+  let items ← rows.mapM fun row =>
+    leftList tree row [(1, ["expr"]), (3, ["nexprlist", "COMMA", "expr"])]
+  let some first := items[0]? | unsupportedForm one
+  if items.any (·.size != first.size) then
+    throw {
+      status := "INPUT_ERROR", start := one.start, stop := one.stop,
+      message := "SQLite refuses the query because all VALUES must have the same number of terms. Check the row widths." }
+  if rows.size == 1 then return ← valueClauses mappers tree rows[0]! first
+  let mut indexes : Array Nat := #[]
+  let mut tail : Clauses := default
+  for row in rows, expressions in items do
+    let (index, clauses) ← liftWith row do
+      let clauses ← valueClauses mappers tree row expressions
+      return (clauses, clauses)
+    indexes := indexes.push index
+    tail := clauses
+  return compoundClauses one tail indexes (Array.replicate (rows.size - 1) .unionAll)
+
 /-- The clauses of a {lit}`select` production: those of one SELECT ({name}`oneSelectClauses`), or
 of a compound ({name}`compoundClauses`), whose terms go into the statement's list in text order
 ({name}`liftWith`), the last without its {lit}`ORDER BY` and {lit}`LIMIT`. A compound with an
@@ -98,7 +155,10 @@ def queryClausesWith (mappers : Mappers) (tree : SqlTree) (selectNode : ParseNod
     | _ => unsupportedForm selectNode
   let (terms, operators) ← compoundParts tree current
   let some last := terms.back? | unsupportedForm current
-  if terms.size == 1 then return ← oneSelectClauses mappers tree last
+  if terms.size == 1 then
+    if (← get).materializing && [["values"], ["mvalues"]].contains (tree.symbols last) then
+      return ← valuesQuery mappers tree last
+    return ← oneSelectClauses mappers tree last
   if let some refusal := compoundParseError tree current terms operators Limits.documentedDefaults.compoundSelect then
     throw refusal
   let mut tail : Clauses := default

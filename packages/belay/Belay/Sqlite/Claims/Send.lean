@@ -2,8 +2,8 @@ import Belay.Sqlite.Claims.FreshSuccess
 
 set_option doc.verso true
 
-/-! An invariant along the branches of a sent script (ADR 0017, S6). A script with an INSERT from a query can
-reach different connections in different branches, so the connection of the model's run says nothing about
+/-! An invariant along the branches of a sent script (ADR 0017, S6). A script with an INSERT from a query
+or a CREATE TABLE AS SELECT can reach different connections in different branches, so the connection of the model's run says nothing about
 the other branches ({lit}`sendStatements_branch_shape`). A property that every execution of every step keeps
 holds at the end of every branch that returns without an error. This is the way to state a fact about the
 connection that a migration with such a statement reaches. -/
@@ -64,15 +64,15 @@ theorem sendStatements_branch_invariant (statements : List (Syntax.Statement × 
         rcases witnessed with ⟨_, _, _, continued, mem⟩ | mem
         · exact runScriptStep_valid runContext clock index statement values rfl rfl valid found
             (by rw [continued]; exact mem)
-        · exact partialExecutions_valid _ _ _ _ _ valid _ mem
+        · exact partialExecutions_valid _ _ _ _ _ rfl valid _ mem
       exact later (fun n => Inv (n + 1)) clock (index + 1) found.next first firstBranch
         (by simpa using returned) ok.2 foundValid reached
         (fun n inList index' connection' valid' holds found' member' noError' =>
           advance (n + 1) (Nat.succ_lt_succ inList) index' connection' valid' holds found'
             member' noError')
 
-/-! Success of a sent script along a property of its steps (ADR 0017, S6). A script with an INSERT from a query
-has several executions at that step, so its success is a claim about all of them ({lit}`Sql.SucceedsFrom`).
+/-! Success of a sent script along a property of its steps (ADR 0017, S6). An INSERT from a query or
+a CREATE TABLE AS SELECT can have several executions. Success covers all of them ({lit}`Sql.SucceedsFrom`).
 This module shows that a script succeeds when, at every position, the property holds for the connection and the
 step continues, and every execution of the step has no error output and satisfies the property at the next
 position. It is the success counterpart of {lit}`sendStatements_branch_invariant`. -/

@@ -57,7 +57,7 @@ def request (sql : Syntax.Statement) (resolved : Resolved.Statement) : FileAcces
     if sql matches .pragma (.setting ..) then .unlocked
     else if (sql matches .pragma ..) || q.readsCurrent || nested.any Resolved.Query.readsCurrent then .reader
     else .unlocked
-  | .createTable .. | .createView .. | .createTrigger .. | .createIndex .. | .addColumn ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createTrigger .. | .createIndex .. | .addColumn ..
   | .drop (_ :: _) _ | .rewrite .. | .dropColumn .. | .insert .. | .upsert .. | .insertSelect ..
   | .update .. | .delete .. => .reserved
 

@@ -62,7 +62,7 @@ theorem lookup_preserved_at_every_site (name : Value) :
   have general := DerivedColumnMigration.queryPreserves (name! "items") (textDefinition (name! "name_lower"))
     (lowerCall (name! "name")) [] [] []
     (columnLookup (tableReference (name! "items") none) (name! "id") (name! "name") "id" 1) [name]
-    (by simp [columnLookup, Syntax.Statement.readsOnly]) (by simp [columnLookup, Syntax.Statement.isInsertSelect])
+    (by simp [columnLookup, Syntax.Statement.readsOnly]) (by simp [columnLookup, Syntax.Statement.consumesQuery])
     ItemsSite (fun _ inside => (Classical.choice inside).toSite)
     (fun _ inside => columnPreserved (Classical.choice inside) none "id" 1 _)
   have transport : ∀ (query other : Script) (same : query = other) (queryReads : query.isQuery = true)

@@ -297,7 +297,7 @@ row of `DO UPDATE` are always ABORT. In the schema, a `PRIMARY KEY`, `UNIQUE` or
 REPLACE of a NOT NULL column with a default is `replace-default`. `UPDATE OR`, a target with a direction, collation,
 `NULLS` order, qualified name or `WHERE`, `FROM` in writes, sort modifiers in keys,
 partial and expression indexes, table
-options, `AS SELECT` in `CREATE TABLE`, `INSTEAD OF` triggers, virtual tables, `EXPLAIN`, the pragmas that the next paragraphs do not name,
+options, `INSTEAD OF` triggers, virtual tables, `EXPLAIN`, the pragmas that the next paragraphs do not name,
 `DISTINCT` inside an aggregate call, unsupported table-valued functions in
 `FROM`, schema qualifiers outside the APIs below, `NULLS FIRST` and `NULLS LAST`, and
 other functions are refused. Names keep
@@ -598,6 +598,13 @@ DROP INDEX of another name that begins with `sqlite_autoindex_` is a model restr
 (`drop-constraint-index`). With foreign keys on, `DROP TABLE` first deletes the rows of a table
 that foreign keys reference, with their actions, and fails when a violation remains.
 
+`CREATE [TEMP] TABLE [IF NOT EXISTS] name AS select` prepares the source
+against the original schema. The new table has inferred column names and
+types, no constraints and consecutive rowids starting at one. Rows that
+tie can receive different rowids in different executions. A source
+failure leaves no new table. An existing target can skip the source
+under `IF NOT EXISTS`. See [the materialization contract](records/adr37-ctas.md).
+
 `CREATE VIEW [IF NOT EXISTS] name [(columns)] AS select` and `DROP VIEW [IF EXISTS] name`
 (ADR 0019, D5) keep the view in the catalog as the `SELECT` syntax, not as resolved rows. SQLite
 reads the view when a statement uses it, so the view can name a table that does not exist yet,
@@ -761,6 +768,7 @@ should shrink.
 
 | Id | Restriction | Introduced by |
 | --- | --- | --- |
+| `materialization` | A new table needs a translatable source and a supported column list after name and type inference. For example, a bitwise expression in the source prevents creation. | ADR 0037 |
 | `schema-statement` | A schema contains only CREATE TABLE, CREATE VIEW, CREATE INDEX and CREATE TRIGGER statements | ADR 0008, ADR 0018 |
 | `engine-table` | Engine-managed tables other than sqlite_stat1 and sqlite_stat4 are not modeled | ADR 0008 |
 | `rowid-column-name` | Column names `rowid`, `_rowid_` and `oid` are not modeled | ADR 0008 |

@@ -68,14 +68,14 @@ theorem ReadCertificate.preservesAt {μ : Type} (migration : Sql μ) {certificat
 whenever the migration succeeds at the context, the obligations of the certificate hold between the
 context's connection and the connection of the model's run of the script, then the read is preserved by
 the migration at the context. In plain words, the reached connection is the connection of the model's run,
-so the caller needs no premise about branches, only that no statement of the script is written as INSERT
-from a query ({name}`ScriptConditionsWith.of_not_insertSelect`). Proof sketch: every branch of a sent script reaches the
+so the caller needs no premise about branches. Assume no statement in the script consumes a query
+({name}`Syntax.Statement.consumesQuery`). Proof sketch: every branch of this sent script reaches the
 connection and the output count of the model's run ({name}`sendStatements_branch_shape`), so
 {name}`ReadCertificate.preservesAt` applies. -/
 theorem ReadCertificate.preservesAt_send (script : Script) {certificate : ReadCertificate}
     (valid : certificate.Valid) (statement : Syntax.Statement) (values : List Value)
     (admitted : ExecutionContext → Prop) (state : ExecutionContext)
-    (single : ∀ entry ∈ script.statements, entry.1.isInsertSelect = false)
+    (single : ∀ entry ∈ script.statements, entry.1.consumesQuery = false)
     (obligations : Migration.Domain (send script) admitted state →
       certificate.Obligations runContext statement state.connection
         (runScriptFrom runContext state.clock state.index state.connection script.statements).connection) :
@@ -239,8 +239,9 @@ theorem Sql.Frame.sendStatements_sheltered (position : Nat) :
     refine Sql.Frame.exec fun found witnessed => ?_
     rcases witnessed with ⟨actual, next, others, step, member⟩ | member
     case inr =>
-      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, resolution, _⟩ := partialExecutions_origin member
-      rcases sheltered (statement, values) List.mem_cons_self _ _ resolution with
+      rcases partialExecutions_origin member with ⟨_, _, _, _, _, _, _, _, _, _, _, _, resolution, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, resolution, _⟩ <;>
+        rcases sheltered (statement, values) List.mem_cons_self _ _ resolution with
         ⟨_, impossible, _⟩ | ⟨_, _, impossible⟩ | ⟨_, impossible⟩ <;> contradiction
     have shape : ∀ resolved after,
         resolveStatement runContext state.connection.resolveState statement = .ok (resolved, after) →

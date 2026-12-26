@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
 public import Belay.Sqlite.Model.Catalog.DropShapeLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
@@ -121,6 +122,15 @@ theorem runStatement_rowsShaped (clock : Int) (counters : Counters) (parameters 
     (statement : Resolved.Statement) {database : Database} (shaped : database.RowsShaped) :
     (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.RowsShaped := by
   cases statement with
+  | createTableAs target name table _ _ _ =>
+    apply materialized_own
+    intro after copy
+    apply copy.preserve rowsShapedLaws
+    simp only [Database.createTableWithSequence_eq, Database.createTable_eq, Catalog.createTable_eq]
+    have first := shaped.append ⟨name, .table table⟩
+    split
+    · exact first.append ⟨Catalog.sequenceName, .table Catalog.sequenceTable⟩
+    · exact first
   | createTable target name table =>
     simp only [runStatement, step]
     split

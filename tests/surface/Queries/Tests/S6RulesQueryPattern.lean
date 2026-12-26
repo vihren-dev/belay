@@ -120,7 +120,7 @@ theorem obligations : certificate.Obligations runContext lookupStatement initial
 
 /-- No statement of the migration is written as INSERT from a query, so each has one execution. Proof sketch:
 kernel evaluation of the syntax of the four statements. -/
-theorem expansion_single : ∀ entry ∈ expansion.statements, entry.1.isInsertSelect = false := by
+theorem expansion_single : ∀ entry ∈ expansion.statements, entry.1.consumesQuery = false := by
   decide +kernel
 
 /-- For every bound value, the lookup before the migration and after it give the same values and outputs, on

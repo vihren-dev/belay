@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
@@ -53,6 +54,11 @@ theorem runStatement_catalogSupported (limits : Limits) (clock : Int) (counters 
       fun after => after.catalog.Valid limits := by
   rw [Resolved.Statement.applyCatalog_eq] at next
   cases statement with
+  | createTableAs =>
+    apply materialized_own
+    intro after copy
+    rw [copy.frame.1]
+    exact next
   | createTable target name table =>
     simp only [runStatement, step]
     split

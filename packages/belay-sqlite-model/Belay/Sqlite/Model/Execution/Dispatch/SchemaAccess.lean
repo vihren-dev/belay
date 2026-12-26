@@ -115,6 +115,7 @@ def SchemaPlan.requests (plan : SchemaPlan) (h : SqliteHandle) (sql : Syntax.Sta
     else Requests.empty.reads catalogs slot (q :: qs)
   | .insert _ _ _ qs rules | .upsert _ _ _ _ _ qs rules | .update _ _ _ _ qs rules
   | .delete _ _ _ qs rules => (target.reads catalogs slot qs).triggers catalogs rules
+  | .createTableAs _ _ _ _ q qs => target.reads catalogs slot (q :: qs)
   | .insertSelect _ _ q _ _ _ qs rules => (target.reads catalogs slot (q :: qs)).triggers catalogs rules
   | .drop (position :: _) rules =>
     let base := target.triggers catalogs rules

@@ -77,6 +77,7 @@ def test_sqlite_program_runs_on_selected_handles(runtime_root: Path, tmp_path: P
     """Check lifted SQL programs, handle lifetimes, tagged outputs and alternative file images."""
     check_module_chain(runtime_root, tmp_path, (("SqliteProgramRuns", 0),))
     check_module_chain(runtime_root, tmp_path, (("SchemaSessionRuns", 0),))
+    check_module_chain(runtime_root, tmp_path, (("MaterializationRuns", 0),))
 
 
 def test_writes_use_raw_subquery_certainty(runtime_root: Path, tmp_path: Path) -> None:

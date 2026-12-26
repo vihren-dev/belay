@@ -246,7 +246,7 @@ def Statement.clockExpressions : Statement → List Expr
   | .delete _ filter returning subqueries rules =>
     filter.toList ++ returning.map (·.1) ++ subqueries.flatMap Query.expressions ++ WriteRules.expressions rules
   | .drop _ rules => WriteRules.expressions rules
-  | .query inner subqueries => inner.expressions ++ subqueries.flatMap Query.expressions
+  | .createTableAs _ _ _ _ inner subqueries | .query inner subqueries => inner.expressions ++ subqueries.flatMap Query.expressions
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit
   | .rollback | .prepareError _ | .setting .. => []
 
@@ -268,19 +268,18 @@ end Resolved
 
 /-! Identify an INSERT whose source can have alternative query results. -/
 
-/-- Whether the statement is an INSERT from a query without rules, the one statement whose run can
+/-- Whether a CREATE TABLE AS SELECT or an INSERT from a query without rules can
 have alternative executions ({name}`Resolved.Statement.insertSelect`). With rules (a trigger or an
 enforced foreign key) the model describes the statement only for one production of the query. -/
 def Resolved.Statement.fromQuery : Resolved.Statement → Bool
-  | .insertSelect _ _ _ _ _ _ _ none => true
+  | .createTableAs .. | .insertSelect _ _ _ _ _ _ _ none => true
   | .insertSelect _ _ _ _ _ _ _ (some _) => false
   | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin
   | .commit | .rollback | .insert .. | .update .. | .upsert .. | .delete .. | .prepareError _ | .query .. | .setting .. => false
 
-/-- Whether the statement is INSERT from a query ({lit}`INSERT INTO t SELECT ...`), the one syntax whose
-resolved statement can be an INSERT from a query without rules. -/
-def Syntax.Statement.isInsertSelect : Syntax.Statement → Bool
-  | .insertSelect .. => true
+/-- Whether the statement writes a query result into a new or existing table. -/
+def Syntax.Statement.consumesQuery : Syntax.Statement → Bool
+  | .createTableAs .. | .insertSelect .. => true
   | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .dropTrigger .. | .begin _ | .commit | .rollback | .insert .. | .update .. | .delete .. | .select ..
   | .pragma .. => false

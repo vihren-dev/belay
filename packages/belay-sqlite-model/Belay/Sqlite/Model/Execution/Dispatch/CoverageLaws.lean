@@ -1,5 +1,9 @@
 module
 
+import all Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.SchemaWriteLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+
 public import Belay.Sqlite.Model.Execution.Dispatch.Coverage
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 import all Belay.Sqlite.Model.Execution.Frame.ScriptRunPositionsLaws
@@ -102,14 +106,62 @@ theorem insertOrderAttempt_valid {profile : Profile} (index : Nat) (parameters :
           _ connection.state.database table lookup source holds.1 plain (Bool.and_eq_true_iff.mpr json) main) ok
     · contradiction
 
+/-- For any profile, clock reading, counters, bindings, database, read
+frame and resolved CREATE TABLE AS SELECT, suppose the database satisfies
+{name}`Database.Valid` for the profile and applying the statement to its
+catalog gives a valid catalog under the profile limits
+({name}`Resolved.Statement.AppliedValid`). For every effect of
+{name}`runStatement` with that frame and no initial database,
+{name}`Effect.Satisfies` requires the following.
+
+* A successful database is valid for the profile.
+* A database retained on a constraint FAIL would also have to be valid.
+  This case cannot occur for a materialization.
+* Other errors impose no condition.
+
+Proof sketch: ordinary creation at the resolved name preserves validity.
+Apply the checked write law to the new store. A failed source installs
+nothing. -/
+theorem materialization_valid {profile : Profile} {clock : Int} {counters : Counters}
+    {parameters : List Value} {target : Nat} {name : Identifier} {shape : CatalogTable}
+    {flexible : List Bool} {query : Resolved.Query} {subqueries : List Resolved.Query}
+    {database frame : Database} {effect : Effect}
+    (valid : database.Valid profile)
+    (applied : (Resolved.Statement.createTableAs target name shape flexible query subqueries).AppliedValid
+      profile.limits database)
+    (member : effect ∈ (runStatement clock counters parameters
+      (.createTableAs target name shape flexible query subqueries) database none frame).effects) :
+    effect.Satisfies (Database.Valid profile) := by
+  refine materialized_satisfies (property := Database.Valid profile) member ?_
+  intro after copy
+  apply copy.preserve (validWriteLaws profile)
+  apply copy.created (clock := clock) (counters := counters) (parameters := parameters)
+    (initial := none) (image := frame) (images := none)
+  apply runStatement_valid_withSource clock counters parameters (.createTable target name shape) (sourceImage := frame) valid
+  · simpa only [Resolved.Statement.AppliedValid, Resolved.Statement.applyCatalog_eq] using applied
+  · exact copy.position
+  · rfl
+  · exact StatementRun.effect_mem_effects _
+
 /-- For every profile, index, bindings, connection, resolved statement,
-resolution state and clock, if the connection is valid then every successful
-entry in {name}`incompleteAttempts` leaves a valid state. Proof sketch:
-only INSERT from a query without rules can supply a witness. Extract its
-source order and use {name}`insertOrderAttempt_valid`. -/
+subsequent resolution state and clock reading, assume both conditions.
+
+* The visible database and any saved database satisfy {name}`Database.Valid`
+  for the profile.
+* The statement satisfies {name}`Resolved.Statement.AppliedValid` on the
+  visible database under the profile limits.
+
+For each successful trace in {name}`incompleteAttempts`, the next visible
+database and any saved database are valid for that profile. Error entries
+and an empty list impose no condition.
+
+Proof sketch: for CREATE TABLE AS SELECT use {name}`materialization_valid`.
+For a rule-free INSERT, extract its source order and use
+{name}`insertOrderAttempt_valid`. -/
 theorem incompleteAttempts_valid {profile : Profile} (index : Nat) (parameters : List Value)
     (connection : Connection) (stmt : Resolved.Statement) (after : ResolveState) (clock : Int)
     (holds : connection.state.Holds (Database.Valid profile)) {found : StatementExecution.Traced}
+    (applied : stmt.AppliedValid profile.limits connection.state.database)
     (member : .ok found ∈ incompleteAttempts index parameters connection stmt after clock) :
     found.execution.next.state.Holds (Database.Valid profile) := by
   unfold incompleteAttempts incompleteAttemptsWith at member
@@ -120,17 +172,27 @@ theorem incompleteAttempts_valid {profile : Profile} (index : Nat) (parameters :
       obtain ⟨source, _, ok⟩ := List.mem_map.mp member
       exact insertOrderAttempt_valid _ _ _ _ _ _ _ _ _ _ _ _ table source holds lookup ok
     · contradiction
+  · obtain ⟨effect, listed, ok⟩ := List.mem_map.mp member
+    exact StatementExecution.traceAlternative_valid _ _ _ _ _ _ _ holds
+      (materialization_valid holds.1 applied (List.mem_filter.mp listed).1) ok
   all_goals contradiction
 
-/-- For every profile, context, clock, step index, connection, statement and
-bindings, if the connection is valid, every member of {name}`partialExecutions`
-leaves a valid state. Proof sketch: only an incomplete run emits entries.
-Invert the filtering of gaps and apply {name}`incompleteAttempts_valid`. -/
-theorem partialExecutions_valid {profile : Profile} (context : ResolveContext) (clock : Option Clock)
+/-- For any context in execution mode, optional clock, step index,
+connection, statement and bindings, assume the visible database and any
+saved database satisfy {name}`Database.Valid` for the context profile.
+For each member of {name}`partialExecutions`, the next visible database
+and any saved database are valid for the same profile. An empty list
+imposes no condition.
+
+Proof sketch: only an incomplete run emits entries. Recover the catalog
+validity premise from resolution in execution mode and apply
+{name}`incompleteAttempts_valid` to the surviving traces. -/
+theorem partialExecutions_valid (context : ResolveContext) (clock : Option Clock)
     (index : Nat) {connection : Connection} (statement : Syntax.Statement) (parameters : List Value)
-    (holds : connection.state.Holds (Database.Valid profile)) :
+    (execution : context.mode = .execution)
+    (holds : connection.state.Holds (Database.Valid context.profile)) :
     ∀ found ∈ partialExecutions context clock index connection statement parameters,
-      found.next.state.Holds (Database.Valid profile) := by
+      found.next.state.Holds (Database.Valid context.profile) := by
   intro found member
   unfold partialExecutions runScriptStepWith at member
   repeat' first | contradiction | split at member | dsimp only at member
@@ -140,15 +202,20 @@ theorem partialExecutions_valid {profile : Profile} (context : ResolveContext) (
   | ok traced =>
     have eq : traced.execution = found := Option.some.inj same
     subst found
-    exact incompleteAttempts_valid _ _ _ _ _ _ holds included
+    apply incompleteAttempts_valid _ _ _ _ _ _ holds _ included
+    exact resolveStatement_appliedValid context execution rfl
+      (holds.mono fun _ h => h.1.catalogSupported) (by assumption)
 
-/-- For every context, clock, index, connection and bindings, statements
-outside INSERT from a query have no {name}`partialExecutions`.
-Proof sketch: resolution preserves exclusion of this statement form.
-Only this form contributes incomplete attempts. -/
+/-- For every context, optional clock, index, connection, statement and
+bindings, if {name}`Syntax.Statement.consumesQuery` is false, then
+{name}`partialExecutions` is empty. The premise excludes both INSERT from
+a query and CREATE TABLE AS SELECT.
+
+Proof sketch: resolution excludes both forms that can contribute
+incomplete attempts. All other forms give the empty list. -/
 theorem partialExecutions_single (ctx : ResolveContext) (clock : Option Clock) (index : Nat)
     (conn : Connection) (stmt : Syntax.Statement) (args : List Value)
-    (single : stmt.isInsertSelect = false) :
+    (single : stmt.consumesQuery = false) :
     partialExecutions ctx clock index conn stmt args = [] := by
   unfold partialExecutions runScriptStepWith
   split
@@ -158,6 +225,7 @@ theorem partialExecutions_single (ctx : ResolveContext) (clock : Option Clock) (
     have empty (value : Int) : incompleteAttempts index args conn resolved after value = [] := by
       unfold incompleteAttempts incompleteAttemptsWith
       split
+      · contradiction
       · contradiction
       all_goals rfl
     simp only [empty, List.filterMap_nil]
@@ -204,6 +272,10 @@ theorem partialExecutions_index (ctx : ResolveContext) (clock : Option Clock) (f
         · exact StatementExecution.traceAlternative_index first second _ _ _ _ _ _
         · rfl
     · rfl
+  · rw [List.filterMap_map, List.filterMap_map]
+    congr 1
+    funext effect
+    exact StatementExecution.traceAlternative_index first second _ _ _ _ _ _
   all_goals rfl
 
 end Belay.Sqlite.Model

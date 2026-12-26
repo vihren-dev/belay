@@ -14,6 +14,7 @@ import all Belay.Sqlite.Model.Execution.Dispatch.ControlRuleLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.CreateObjectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.CreateSchemaSuccessLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ExecutionEffectsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptOutcomeLaws
@@ -34,11 +35,41 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- For every step that resolves to CREATE TABLE AS SELECT and every execution
+that succeeds, the new database has the prepared catalog and keeps each old table.
+The connection changes only its database and possibly its counters. Proof sketch:
+recover the successful effect and use the materialization frame for that effect. -/
+theorem runScriptStep_createTableAs_frame {context : ResolveContext} {clock : Option Clock} {index : Nat}
+    {connection : Connection} {statement : Syntax.Statement} {parameters : List Value} {output : Output}
+    {next : Connection} {others : List StatementExecution} {target : Nat} {name : Identifier}
+    {shape : CatalogTable} {flexible : List Bool} {query : Resolved.Query} {subqueries : List Resolved.Query}
+    {after : ResolveState}
+    (step : runScriptStep context clock index connection statement parameters = .continued output next others)
+    (found : resolveStatement context connection.resolveState statement =
+      .ok (.createTableAs target name shape flexible query subqueries, after)) :
+    ∀ execution ∈ (RunStep.continued output next others).executions, execution.output.isError = false →
+      ∃ (database : Database) (counters : Counters),
+        execution.next = { connection with state := { connection.state with database, counters } } ∧
+        database.catalog = connection.state.database.catalog.createTableWithSequence name shape ∧
+        ∀ old data, connection.state.database.table old = some data → database.table old = some data := by
+  obtain ⟨value, effects⟩ := runScriptStep_execution_effects step found (by rw [Resolved.Statement.isControl_eq])
+  intro execution member noError
+  obtain ⟨run, db, listed, effect, nextEq⟩ := effects execution member noError
+  rw [effect] at listed
+  let reads := (Resolved.Statement.createTableAs target name shape flexible query subqueries).counterReads
+  exact ⟨db, _, nextEq, runStatement_createTableAs_success (clock := value)
+    (counters := connection.state.counters.view reads) (parameters := parameters)
+    (target := target) (name := name) (shape := shape) (flexible := flexible) (query := query)
+    (subqueries := subqueries) (database := connection.state.database) (initial := none)
+    (image := connection.state.database) (images := none) listed⟩
+
 /-- For every continuing statement and each of its executions with a non-error output,
 the next connection has the resolution state returned by {name}`resolveStatement`.
-This includes every production of an INSERT from a query. An error imposes no condition.
+This includes every production of INSERT SELECT and CREATE TABLE AS SELECT.
+An error imposes no condition.
 Proof sketch: a successful ordinary step has the catalog of its resolved effect. The
-alternative productions of an INSERT change only its target rows. Transaction control
+alternative productions of an INSERT change only its target rows. Materialization
+publishes the same catalog for each successful order. Transaction control
 and setting statements have one execution, whose snapshot and settings follow the
 transition of the resolver. -/
 theorem runScriptStep_resolveState {context : ResolveContext} {clock : Option Clock} {index : Nat}
@@ -76,11 +107,15 @@ theorem runScriptStep_resolveState {context : ResolveContext} {clock : Option Cl
           ResolveState.after_setting, ResolveState.set_eq, Connection.resolveState,
           Connection.afterStep, advanceRun, advanceWith, SqlTransition.counted, snapshot, SqlState.statementRun,
           runStatement, Model.step, SqlState.publish, Output.ofStep, haltError, SqlState.finish, Output.isError] at *
-  · obtain ⟨target, cells, source, clauses, returning, algorithm, subqueries, rfl⟩ :=
-      Resolved.Statement.fromQuery_form (by simpa using single)
-    obtain ⟨rows, counters, written⟩ := runScriptStep_insertSelect_frame step found execution member ok
-    rw [written, stateEq, ResolveState.after_of_isControl _ (by rw [Resolved.Statement.isControl_eq])]
-    simp [Connection.resolveState, Database.setRows_catalog, Resolved.Statement.applyCatalog_eq]
+  · rcases Resolved.Statement.fromQuery_form (by simpa using single) with
+      ⟨target, cells, source, clauses, returning, algorithm, subqueries, rfl⟩ |
+      ⟨target, name, table, flexible, query, subqueries, rfl⟩
+    · obtain ⟨rows, counters, written⟩ := runScriptStep_insertSelect_frame step found execution member ok
+      rw [written, stateEq, ResolveState.after_of_isControl _ (by rw [Resolved.Statement.isControl_eq])]
+      simp [Connection.resolveState, Database.setRows_catalog, Resolved.Statement.applyCatalog_eq]
+    · obtain ⟨_, _, written, catalog, _⟩ := runScriptStep_createTableAs_frame step found execution member ok
+      rw [written, stateEq, ResolveState.after_of_isControl _ (by rw [Resolved.Statement.isControl_eq])]
+      simp [Connection.resolveState, catalog, Resolved.Statement.applyCatalog_eq]
 
 /-- The resolution state after the first {lit}`count` statements of a resolved script,
 starting at {lit}`initial`. Use zero for the state before the script. A count greater
@@ -179,7 +214,7 @@ rename can change the stored sequence rows, so this check excludes that table. A
 {lean}`(none : Option Nat)` means the check gives no guarantee. -/
 def Resolved.Statement.keeps (statement : Resolved.Statement) (catalog : Catalog) (position : Nat) : Option Nat :=
   match statement with
-  | .begin | .commit | .setting .. | .query .. | .createTable .. => some position
+  | .begin | .commit | .setting .. | .query .. | .createTable .. | .createTableAs .. => some position
   | .insertSelect target _ _ _ _ _ _ none => if position = target then none else some position
   | .drop positions none =>
     if ((catalog.drop positions).findTable Catalog.sequenceName).map Prod.fst = some (keptBelow positions position) then none
@@ -243,6 +278,10 @@ theorem runScriptStep_keepsTable {context : ResolveContext} {clock : Option Cloc
       · exact Database.table_createTable _ _ (Database.table_createTable _ _ present)
       · exact Database.table_createTable _ _ present
     · cases step
+  · cases kept
+    obtain ⟨_, _, written, _, framed⟩ := runScriptStep_createTableAs_frame step resolution found member ok
+    rw [written]
+    exact framed _ _ present
   · split at kept <;> try contradiction
     rename_i distinct
     cases kept

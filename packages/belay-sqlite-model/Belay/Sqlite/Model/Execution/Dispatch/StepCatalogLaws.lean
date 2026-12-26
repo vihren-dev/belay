@@ -1,5 +1,6 @@
 module
 
+import all Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Frame.ConnectionStateLaws
@@ -49,6 +50,11 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
   rw [Resolved.Statement.isControl_eq, Resolved.Statement.applyCatalog_eq]
   cases statement with
   | setting setting on => exact absurd rfl (notSetting setting on)
+  | createTableAs target name table flexible query subqueries =>
+    refine ⟨(runStatement_createTableAs_success (clock := clock) (counters := counters) (parameters := parameters)
+      (target := target) (flexible := flexible) (query := query) (subqueries := subqueries)
+      (initial := none) (image := database) (images := none) ?_).1, rfl⟩
+    exact List.mem_cons.mpr (.inl success.symm)
   | createTable target name table =>
     simp only [literalStep, runStatement, step] at success
     split at success
@@ -211,7 +217,7 @@ theorem advance_agrees {position : Nat} {statement : Resolved.Statement} {parame
     simp only [SqlState.Agrees, (ResolveState.after_setting_catalogs _ setting on).1,
       (ResolveState.after_setting_catalogs _ setting on).2]
     exact ⟨catalog, saved⟩
-  | createTable | createView | createIndex | createTrigger | addColumn | rewrite | dropColumn | drop | insert | update | upsert | insertSelect | delete | prepareError
+  | createTableAs | createTable | createView | createIndex | createTrigger | addColumn | rewrite | dropColumn | drop | insert | update | upsert | insertSelect | delete | prepareError
   | query =>
     simp only [advanceWith] at reached
     obtain ⟨result, stepped, rfl⟩ := Conformance.SqlState.publish_next reached
@@ -243,7 +249,7 @@ theorem advance_halt_error {position : Nat} {statement : Resolved.Statement} {pa
     split at halted
     · cases halted; simp [Outcome.error?]
     · cases halted
-  | createTable | createView | createIndex | createTrigger | addColumn | rewrite | dropColumn | drop | insert | update | upsert | insertSelect | delete | prepareError
+  | createTableAs | createTable | createView | createIndex | createTrigger | addColumn | rewrite | dropColumn | drop | insert | update | upsert | insertSelect | delete | prepareError
   | query | setting =>
     simp only [advance, advanceRun, SqlTransition.counted_eq_halt, advanceWith] at halted
     obtain ⟨_, _, _, rfl⟩ := Conformance.SqlState.publish_halt halted

@@ -92,20 +92,22 @@ theorem Catalog.parentKey_rowid_unchanged {catalog : Catalog} {position : Nat} {
           exact ignored same
         | cons second rest => simp [aliasAt, names] at named
 
-/-! A query insert without rules has the corresponding resolved fields. -/
+/-! Query producers for writes. -/
 
-/-- For every statement that is an INSERT from a query without rules
-({name}`Resolved.Statement.fromQuery`), the statement has the form of INSERT from a query with no rules.
-Proof sketch: a case split on the statement; only that form is true. -/
+/-- Every statement with {name}`Resolved.Statement.fromQuery` true is an INSERT from a query
+without rules or a CREATE TABLE AS SELECT with its inferred table and storage flags.
+Proof sketch: inspect each constructor and, for INSERT, its optional write rules. -/
 theorem Resolved.Statement.fromQuery_form {statement : Resolved.Statement} (query : statement.fromQuery = true) :
-    ∃ (target : Nat) (cells : List Resolved.SourceCell) (source : Resolved.Query) (clauses : List Resolved.ConflictClause)
-      (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
-      (subqueries : List Resolved.Query),
-      statement = .insertSelect target cells source clauses returning algorithm subqueries none := by
+    (∃ target cells source clauses returning algorithm subqueries,
+      statement = .insertSelect target cells source clauses returning algorithm subqueries none) ∨
+    (∃ position name table flexible source subqueries,
+      statement = .createTableAs position name table flexible source subqueries) := by
   cases statement with
+  | createTableAs position name table flexible source subqueries =>
+    exact .inr ⟨position, name, table, flexible, source, subqueries, rfl⟩
   | insertSelect target cells source clauses returning algorithm subqueries rules =>
     cases rules with
-    | none => exact ⟨target, cells, source, clauses, returning, algorithm, subqueries, rfl⟩
+    | none => exact .inl ⟨target, cells, source, clauses, returning, algorithm, subqueries, rfl⟩
     | some _ => simp [Resolved.Statement.fromQuery] at query
   | _ => simp [Resolved.Statement.fromQuery] at query
 
@@ -118,11 +120,12 @@ theorem Resolved.Statement.fromQuery_insertSelect (target : Nat) (cells : List R
     (Resolved.Statement.insertSelect target cells source clauses returning algorithm subqueries none).fromQuery =
       true := by rfl
 
-/-- Only INSERT SELECT without write rules uses plain query dispatch.
+/-- For every statement, plain query dispatch applies exactly to INSERT SELECT without write rules
+and to CREATE TABLE AS SELECT.
 Proof sketch: inspect the statement and any supplied rules. -/
 theorem Resolved.Statement.fromQuery_eq (statement : Resolved.Statement) :
     statement.fromQuery = match statement with
-    | .insertSelect _ _ _ _ _ _ _ none => true
+    | .createTableAs .. | .insertSelect _ _ _ _ _ _ _ none => true
     | _ => false := by
   cases statement <;> try rfl
   case insertSelect rules => cases rules <;> rfl

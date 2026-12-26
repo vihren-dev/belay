@@ -107,7 +107,7 @@ theorem resolveSelect_no_subqueries (context : ResolveContext) (catalog : Catalo
   have noSources : sourceExpansion catalog 8 [] none =
       (fun _ => .error (.value (.restriction [] .subqueryHere))) := by funext index; rfl
   have noCopies := querySourceCopiesNeeded_nil catalog query pending scope (by simpa [noJoins] using sourcesOk)
-  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced
+  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced resolveSelectProjectTraced
   simp only [prepareQuerySourcesTraced, noCopies, Bool.false_eq_true, ↓reduceIte, Bind.bind, Pure.pure, traced_drop]
   simp [noSources, resolveSourcesTraced_drop, resolveQueryBodyTraced_drop, traced_drop, CommonTableCopies.recursionIssue, noJoins, sourcesOk, subqueryScopesTraced, scopeOrder, resolveSubqueryBodiesTraced, subqueryBodyOrder, QueryScope.refreshTraced, Scope.refreshSources, noStar, noCompound, body, Bind.bind,
     Except.mapError, Pure.pure, Except.pure]
@@ -220,7 +220,7 @@ theorem resolveSelect_no_subqueries_prepareError (context : ResolveContext) (cat
   have noSources : sourceExpansion catalog 8 [] none =
       (fun _ => .error (.value (.restriction [] .subqueryHere))) := by funext index; rfl
   have noCopies := querySourceCopiesNeeded_nil catalog query pending scope (by simpa [noJoins] using sourcesOk)
-  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced
+  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced resolveSelectProjectTraced
   simp only [prepareQuerySourcesTraced, noCopies, Bool.false_eq_true, ↓reduceIte, Bind.bind, Pure.pure, traced_drop]
   simp [noSources, resolveSourcesTraced_drop, resolveQueryBodyTraced_drop, traced_drop, noJoins, sourcesOk, subqueryScopesTraced, scopeOrder, resolveSubqueryBodiesTraced, subqueryBodyOrder, QueryScope.refreshTraced, Scope.refreshSources, noStar, noCompound, body,
     issueResolution, prepareError, CommonTableCopies.originalIssue, Bind.bind, Except.mapError, Pure.pure, Except.pure]
@@ -334,7 +334,7 @@ theorem resolveStatement_select_missing_table (context : ResolveContext) (state 
       state.withCatalog (resolveSelect context state.catalog { query with parent := none, commonTable := none } []) := rfl
   rw [unfolded]
   unfold resolveSelect resolveSelectTraced
-  simp [resolveSelectDetailsTraced, prepareQuerySourcesTraced, querySourceCopiesNeeded,
+  simp [resolveSelectDetailsTraced, resolveSelectProjectTraced, prepareQuerySourcesTraced, querySourceCopiesNeeded,
     Syntax.TableReference.namesStoredView, CommonTableCopies.originalIssue, source, noJoins,
     resolveSourcesTraced_drop, resolveSources_some, resolveReference, resolveReferenceTraced,
     namedSource, current, arguments, resolveTableReferenceTraced, traced_drop, missing, notView,

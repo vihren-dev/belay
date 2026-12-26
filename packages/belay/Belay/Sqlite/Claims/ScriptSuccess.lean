@@ -30,9 +30,10 @@ theorem Sql.allOk_of_succeedsFrom_send (statements : List (Syntax.Statement × L
   simpa only [Sql.runFrom_send, SqlRun.ofScript] using
     Sql.SucceedsFrom.allOk _ _ _ _ success
 
-/-- For every list of statements with one execution each ({name}`ScriptConditionsWith` for statements that
-are no INSERT from a query without rules), clock, index and connection, sending the statements
-succeeds on every branch exactly when their model run has no error or ending output.
+/-- For every list of statements, clock, index and connection, assume that {name}`ScriptConditionsWith`
+excludes both CREATE TABLE AS SELECT and INSERT from a query without rules at each resolved step.
+Sending the statements succeeds on every branch exactly when their model run has no error
+or ending output.
 Scripts do not choose later statements from earlier results. Proof sketch: induction on
 the statements; mapping the accumulated outputs leaves success unchanged, so all alternative
 continuations require the same remaining script. The direction from success to the model run holds without
@@ -61,15 +62,15 @@ theorem Sql.succeedsFrom_sendStatements (statements : List (Syntax.Statement × 
       intro reply _
       exact (Sql.succeedsFrom_map _ _ _ _ _).mpr (later _ _ restSingle tailOk)
 
-/-- For every script and database predicate, when no statement of the script is written as INSERT from a query,
-the script succeeds exactly when its public
-run has no error or ending output for every database satisfying the predicate and every
-complete environment. Both sides hold vacuously when no database satisfies the predicate.
+/-- For every script and database predicate, assume no statement in the script consumes a query
+({name}`Syntax.Statement.consumesQuery`). The script succeeds exactly when its public run has no error
+or ending output for every database satisfying the predicate and every complete environment.
+Both sides hold vacuously when no database satisfies the predicate.
 Proof sketch: {name}`Sql.succeedsFrom_sendStatements` removes the unused result branches, with the condition of
 one execution from {name}`ScriptConditionsWith.of_not_insertSelect`;
 {name}`Sql.runFrom_send` and {name}`Sql.run_outputs` identify the public outputs. -/
 theorem Succeeds.script_iff (script : Script) (predicate : Database → Prop)
-    (single : ∀ entry ∈ script.statements, entry.1.isInsertSelect = false) :
+    (single : ∀ entry ∈ script.statements, entry.1.consumesQuery = false) :
     Succeeds script predicate ↔
       ∀ db, predicate db → ∀ env : Env, env.Complete → (db.run script env).outputs.allOk = true := by
   simp only [Succeeds, Database.run, Sql.run_outputs]
@@ -102,13 +103,13 @@ theorem Script.allOk_env {script : Script} {db : Database}
   rw [Script.run_env script db env noClock known]
   exact success
 
-/-- For every script and predicate, when no statement of the script is written as INSERT from a query, if every
-database satisfying the predicate has a
+/-- For every script and predicate, assume no statement in the script consumes a query
+({name}`Syntax.Statement.consumesQuery`). If every database satisfying the predicate has a
 successful default run, the script succeeds. This sufficient condition need not hold for a
 script that reads the clock. Proof sketch: {name}`Script.allOk_env` gives every complete
 environment, and {name}`Succeeds.script_iff` gives success. -/
 theorem Succeeds.of_default {script : Script} {predicate : Database → Prop}
-    (single : ∀ entry ∈ script.statements, entry.1.isInsertSelect = false)
+    (single : ∀ entry ∈ script.statements, entry.1.consumesQuery = false)
     (success : ∀ db, predicate db → (db.run script).outputs.allOk = true) : Succeeds script predicate :=
   (Succeeds.script_iff script predicate single).mpr fun db holds env _ => Script.allOk_env (success db holds) env
 
@@ -174,7 +175,7 @@ theorem Succeeds.iff_createIndex {script : Script} {name tableName : Identifier}
     Succeeds script predicate ↔ ∀ db, predicate db →
       (ifNotExists = true ∧ createIndexKept db.raw.catalog name tableName = true) ∨
         CreateIndexConditions runContext db.raw name unique tableName terms filter := by
-  rw [Succeeds.script_iff script predicate (by simp [head, Syntax.Statement.isInsertSelect])]
+  rw [Succeeds.script_iff script predicate (by simp [head, Syntax.Statement.consumesQuery])]
   simp only [Script.createIndex_allOk_iff head]
   constructor
   · intro success db holds

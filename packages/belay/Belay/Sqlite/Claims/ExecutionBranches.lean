@@ -124,8 +124,8 @@ theorem Sql.branch_stopped_iff {α : Type} {statement values} {rest : Reply → 
     · exact .stopped step
     · exact .covered step member choice branch
 
-/-- For a continuing step with no further execution ({lit}`others = []`, as for every statement that is no
-INSERT from a query), the chosen execution of a branch is the step's own. Proof sketch: the only
+/-- For a continuing step with no further execution ({lit}`others = []`, as for every statement that
+does not consume a query), the chosen execution of a branch is the step's own. Proof sketch: the only
 execution of the step is its own ({name}`RunStep.executions`). -/
 theorem Sql.Branch.found_eq {clock index connection statement values actual next found}
     (_step : runScriptStep runContext clock index connection statement values = .continued actual next [])
@@ -161,7 +161,8 @@ theorem Sql.branch_continued_executions_iff {α : Type} {statement values} {rest
 /-- For a continuing step, a proposed branch is exactly an allowed selected output followed
 by a branch of its continuation from the actual next connection and index. The selected
 output prefixes that branch's trace. A step with no further execution ({lit}`others = []`, as for every
-statement that is no INSERT from a query; the proof {lit}`single` is found by {lit}`rfl` when the step's type shows it) has the step's own execution as its only one. Proof sketch:
+statement that does not consume a query) has the step's own execution as its only one. When the
+step's type shows this, {lit}`rfl` supplies the proof {lit}`single`. Proof sketch:
 {name}`Sql.branch_continued_executions_iff` with the one execution of the step. -/
 theorem Sql.branch_continued_iff {α : Type} {statement values} {rest : Reply → Sql α}
     {clock index connection actual next others} (step :
@@ -188,7 +189,7 @@ theorem Sql.Branch.valid {α : Type} {program : Sql α} {clock index connection 
   | pure => exact valid
   | stopped => exact valid
   | covered _ member _ _ ih =>
-    exact ih (partialExecutions_valid runContext _ _ _ _ valid _ member)
+    exact ih (partialExecutions_valid runContext _ _ _ _ rfl valid _ member)
   | continued step member _ _ ih =>
     exact ih (runScriptStep_valid runContext _ _ _ _ rfl rfl valid _ (by rw [step]; exact member))
 

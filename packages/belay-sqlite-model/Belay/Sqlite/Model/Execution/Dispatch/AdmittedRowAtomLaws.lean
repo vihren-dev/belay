@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
@@ -75,6 +76,9 @@ theorem runStatement_tableAtom {atom : Table → Prop} (tableAtom : TableAtom at
       (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies fun after => after.EachTable atom) :
     (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies fun after => after.EachTable atom := by
   cases statement with
+  | createTableAs target name shape _ _ _ =>
+    exact materialized_own fun _ copy => copy.preserve laws (copy.created
+      (runStatement_create_tableAtom tableAtom clock counters parameters _ every (.inl ⟨target, name, shape, rfl⟩)))
   | createTable target name shape =>
     exact runStatement_create_tableAtom tableAtom clock counters parameters _ every (.inl ⟨target, name, shape, rfl⟩)
   | createIndex target name index =>

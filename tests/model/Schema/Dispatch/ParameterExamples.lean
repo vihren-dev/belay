@@ -21,7 +21,7 @@ def catalog : Catalog := catalogOf (migration [] [.createTable (name! "t") [colu
 def queryOf (expression : Expr) (groupBy : List Expr := []) (orderBy : List OrderTerm := []) : Option Resolved.Query :=
   match (statements (migration catalog [.select [.expression expression none "e"] fromT [] none groupBy orderBy none none])).head? with
   | some (.query query _) => some query
-  | some (.createTable ..) | some (.createView ..) | some (.createIndex ..) | some (.createTrigger ..) | some (.addColumn ..) | some (.rewrite _) | some (.dropColumn ..) | some (.drop ..)
+  | some (.createTableAs ..) | some (.createTable ..) | some (.createView ..) | some (.createIndex ..) | some (.createTrigger ..) | some (.addColumn ..) | some (.rewrite _) | some (.dropColumn ..) | some (.drop ..)
   | some .begin | some .commit | some .rollback | some (.insert ..) | some (.update ..) | some (.upsert ..) | some (.insertSelect ..)
   | some (.delete ..) | some (.prepareError _) | some (.setting ..) | none => none
 

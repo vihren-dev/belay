@@ -152,10 +152,15 @@ private def conflictHints (conflicts : List Syntax.ConflictClause) : Hints :=
           { columns := assignments.map fun (name, _) => (none, name) }
     (hints.append target).append action) {}
 
-/-- Infer candidate names and constants from query clauses and write targets. Table/trigger DDL,
+/-- Infer candidate names and constants from query clauses and write targets.
+CREATE TABLE AS SELECT suggests the source tables. Creating the target in the
+candidate could suppress evaluation of the query. Other table and trigger DDL,
 DROP INDEX, transaction control and PRAGMAs add no guesses; explicit schema inputs cover cases whose
 constraints, views or ambient state cannot be inferred from SQL alone. -/
 def statementHints : Syntax.Statement → SchemaHints
+  | .createTableAs _ (some query) subqueries .. =>
+    subqueries.foldl (fun hints nested => hints.append (subqueryHints nested)) (subqueryHints query)
+  | .createTableAs _ none .. => {}
   | .select columns source joins filter groupBy orderBy limit offset subqueries having _ _ =>
     subqueries.foldl (fun hints query => hints.append (subqueryHints query))
       (queryHints columns source joins filter groupBy orderBy limit offset having)
@@ -200,12 +205,14 @@ choice of candidates only: certification decides every result. -/
 
 /-- The tables and views that a statement reads or writes, by name: the named sources of its
 queries and subqueries and its write target, or the table of CREATE INDEX, which reads its rows
-({name}`statementHints`). Transaction control names
+({name}`statementHints`). For CREATE TABLE AS SELECT, include the source tables
+when the query is available. Transaction control names
 none. None for every other statement, for example ALTER TABLE, CREATE TRIGGER or a PRAGMA,
 whose tables the hints do not name: then every table counts as touched. -/
 def statementTables (statement : Syntax.Statement) : Option (List Identifier) :=
   match statement with
-  | .select .. | .insert .. | .insertSelect .. | .update .. | .delete .. | .createIndex .. =>
+  | .createTableAs _ none .. => none
+  | .createTableAs _ (some _) .. | .select .. | .insert .. | .insertSelect .. | .update .. | .delete .. | .createIndex .. =>
     some ((statementHints statement).sources.map (·.table))
   | .begin _ | .commit | .rollback => some []
   | .createTable .. | .createView .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..

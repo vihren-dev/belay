@@ -1,5 +1,7 @@
 module
 
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
+import all Belay.Sqlite.Model.Catalog.DatabaseData
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
@@ -15,6 +17,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.DropLaws
 import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
 import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.MaterializedResolutionLaws
 import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
 import Belay.Sqlite.Model.Resolution.StatementAttr
@@ -49,6 +52,18 @@ theorem resolveStatementRun_certificate (context : ResolveContext) (state next :
   case begin => cases ok; exact ResolverCertificate.begin context state
   case commit => cases ok; exact ResolverCertificate.commit context state
   case rollback => cases ok; exact ResolverCertificate.rollback context state
+  case createTableAs =>
+    apply certificate_withCatalog ok
+    intro statement after found
+    rcases resolveCreateTableAs_cases found with ⟨_, rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨table, _, _, _, rfl, rfl, fresh, ordinary, supported, plain⟩
+    · exact ⟨by rw [Resolved.Statement.applyCatalog_eq], by rw [Resolved.Statement.isControl_eq],
+        fun _ _ => trivial, fun _ valid => valid⟩
+    · exact ⟨by rw [Resolved.Statement.applyCatalog_eq], by rw [Resolved.Statement.isControl_eq],
+        fun _ _ => Catalog.DropClosed.nil _, fun _ valid => valid.drop (Catalog.DropClosed.nil _)⟩
+    · exact ⟨by rw [Resolved.Statement.applyCatalog_eq], by rw [Resolved.Statement.isControl_eq],
+        fun _ _ => rfl, fun _ valid => valid.appendTableWithSequence fresh ordinary supported
+          (by simp [CatalogTable.autoKeySupported, plain]) (by simp [plain])⟩
   case createTable name columns constraints options ifNotExists =>
     apply certificate_withCatalog ok
     intro statement after found
@@ -234,14 +249,14 @@ theorem resolveStatement_applyCatalog_valid (context : ResolveContext) (state ne
   (resolveStatement_certificate context state next statement resolved ok).applyCatalog_valid execution valid
 
 /-- The catalog and row-store guards used by execution for a resolved statement.
-* CREATE TABLE, VIEW and TRIGGER append at the end of aligned catalog and row lists.
+* CREATE TABLE (with or without a query), VIEW and TRIGGER append at the end of aligned catalog and row lists.
 * CREATE INDEX also reads an existing table. ADD COLUMN reads an existing table.
 * A rewrite keeps the outline. DROP COLUMN passes {name}`Database.runsDropColumn`.
 * Other statement kinds impose no guard here.
 
 A separate data constraint can still fail, for example on duplicate keys of a UNIQUE index. -/
 def Resolved.Statement.StepGuards (db : Database) : Resolved.Statement → Prop
-  | .createTable pos .. | .createView pos .. | .createTrigger pos .. =>
+  | .createTableAs pos .. | .createTable pos .. | .createView pos .. | .createTrigger pos .. =>
     pos = db.catalog.length ∧ db.rows.length = db.catalog.length
   | .createIndex pos _ index =>
     pos = db.catalog.length ∧ db.rows.length = db.catalog.length ∧ (db.table index.table).isSome = true
@@ -275,7 +290,7 @@ theorem step_guards_hold {context : ResolveContext} {state after : ResolveState}
 Proof sketch: inspect each statement constructor. -/
 theorem Resolved.Statement.stepGuards_iff (statement : Resolved.Statement) (db : Database) :
     statement.StepGuards db ↔ match statement with
-  | .createTable pos .. | .createView pos .. | .createTrigger pos .. =>
+  | .createTableAs pos .. | .createTable pos .. | .createView pos .. | .createTrigger pos .. =>
     pos = db.catalog.length ∧ db.rows.length = db.catalog.length
   | .createIndex pos _ index =>
     pos = db.catalog.length ∧ db.rows.length = db.catalog.length ∧ (db.table index.table).isSome = true

@@ -216,10 +216,11 @@ theorem resolveCreateView_step (catalog after : Catalog) (name : Identifier) (if
     | (cases ok; exact .createView _ (by assumption))
     | cases ok
 
-/-! Resolving SELECT or CREATE VIEW cannot produce an INSERT from a query. -/
+/-! Resolving SELECT or CREATE VIEW cannot produce a write from a query. -/
 
-/-- For every successful resolution of SELECT, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of SELECT, the resolved statement is neither CREATE TABLE AS SELECT
+nor INSERT SELECT without rules ({name}`Resolved.Statement.fromQuery`).
+Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of SELECT. -/
 theorem resolveSelect_single (context : ResolveContext) (catalog after : Catalog)
     (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) (statement : Resolved.Statement)
@@ -233,8 +234,9 @@ theorem resolveSelect_single (context : ResolveContext) (catalog after : Catalog
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of CREATE VIEW, the resolved statement is no INSERT from a query without
-rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+/-- For every successful resolution of CREATE VIEW, the resolved statement is neither CREATE TABLE AS SELECT
+nor INSERT SELECT without rules ({name}`Resolved.Statement.fromQuery`).
+Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of CREATE VIEW. -/
 theorem resolveCreateView_single (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (view : CatalogView) (statement : Resolved.Statement)

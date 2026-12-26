@@ -1,5 +1,6 @@
 module
 
+import all Belay.Sqlite.Model.Execution.Dispatch.MaterializeLaws
 import Belay.Sqlite.Model.Mutation.Writes.InsertConsumerLaws
 public import Belay.Sqlite.Model.Execution.Claims.FailingConstraints
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
@@ -53,6 +54,13 @@ theorem failingConstraints_ne_nil {clock : Int} {counters : Counters} {parameter
   rw [failed]
   simp only [constraint, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   cases statement with
+  | createTableAs target name shape flexible query subqueries =>
+    rcases runStatement_createTableAs_cases (clock := clock) (counters := counters) (parameters := parameters)
+        (database := database) (name := name) (shape := shape) (target := target) (flexible := flexible)
+        (query := query) (subqueries := subqueries) (initial := none) (image := database) (images := none)
+        (List.mem_cons.mpr (.inl failed.symm)) with ⟨_, eq, _⟩ | ⟨_, eq, _, reasons⟩
+    · cases eq
+    · cases eq; rcases reasons with rfl | rfl | rfl | rfl <;> simp [ExecutionError.isConstraint] at constraint
   | insert target rows returning subqueries rules =>
     cases plain
     simp only [runStatement] at failed ⊢

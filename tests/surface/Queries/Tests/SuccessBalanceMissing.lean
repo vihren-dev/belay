@@ -68,7 +68,7 @@ theorem guard_select_shadow (catalog : Catalog) (position : Nat) (table : Catalo
   unfold subqueryScopes at scopes
   have noMain : ∀ queries prefix_, resolveSources catalog none [] 0 queries prefix_ = .ok ([], []) := by intros; rfl
   have ordinary := guard_no_copies catalog position table found
-  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced
+  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced resolveSelectProjectTraced
   simp only [prepareQuerySourcesTraced, ordinary, Bool.false_eq_true, ↓reduceIte, traced_drop, Bind.bind, Except.bind, Pure.pure, Except.pure]
   by_cases view : (catalog.findView pragmaRef.table).isSome = true <;>
     simp [traced_drop, resolveSourcesTraced_drop, CommonTableCopies.originalIssue, CommonTableCopies.originalPath, mainSyntax, noMain, starIssue, resultAliases,
@@ -134,7 +134,7 @@ theorem guard_select_missing_cents (catalog : Catalog) (position : Nat) (table :
   have dqs : runContext.profile.dqsDml = true := rfl
   have noMain : ∀ queries prefix_, resolveSources catalog none [] 0 queries prefix_ = .ok ([], []) := by intros; rfl
   have ordinary := guard_no_copies catalog position table found
-  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced
+  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced resolveSelectProjectTraced
   simp only [prepareQuerySourcesTraced, ordinary, Bool.false_eq_true, ↓reduceIte, traced_drop, Bind.bind, Except.bind, Pure.pure, Except.pure]
   simp [traced_drop, resolveSourcesTraced_drop, QueryScope.refreshTraced, CommonTableCopies.originalIssue, mainSyntax, noMain, starIssue, resultAliases, scopes, bodies, dqs, issueResolution, prepareError,
     Bind.bind, Except.bind, Except.mapError, Functor.map, Except.map, Pure.pure, Except.pure]

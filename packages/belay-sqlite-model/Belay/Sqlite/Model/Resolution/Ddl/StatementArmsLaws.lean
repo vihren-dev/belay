@@ -55,6 +55,19 @@ theorem resolveStatement_trigger_local {context : ResolveContext} {state : Resol
   cases temp : trigger.temporary <;> cases target : trigger.targetSchema <;>
     simp [temp, target, resolveStatement, resolveStatementTraced, Syntax.Statement.needsDestination] at ok ⊢
 
+/-- For every context, state, read environment and set of arguments to
+{lit}`CREATE TABLE AS SELECT`, the result of {name}`resolveStatementRun`
+without its trace equals {name}`ResolveState.withCatalog` on the state
+and the result of {name}`resolveCreateTableAs` without its trace. The
+latter uses the current catalog, name, query, nested queries, conditional
+flag and read environment, for any schema and temporary qualifiers.
+Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveLocal_createTableAs (context : ResolveContext) (state : ResolveState)
+    (env : ReadEnvironment) (name : Identifier) (query : Option Syntax.Subquery)
+    (subqueries : List Syntax.Subquery) (ifNotExists : Bool) (schema temporary : Option Identifier) :
+    (resolveStatementRun context state (.createTableAs name query subqueries ifNotExists schema temporary) env).drop =
+      state.withCatalog (resolveCreateTableAs context state.catalog name query subqueries ifNotExists env).drop := by rfl
+
 /-- CREATE TABLE uses resolveCreateTableIf on the current catalog with the owner named by the read environment at its focus, defaulting to MAIN.
 Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveLocal_createTable (context : ResolveContext) (state : ResolveState) (env : ReadEnvironment)

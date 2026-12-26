@@ -79,7 +79,8 @@ structure OriginSources where
 def originSource (sources : OriginSources) (name : Identifier) : Option Identifier :=
   (sources.original.lookup name.folded).getD (some name)
 
-/-- Follow a change to MAIN observed in the prepared or executed script.
+/-- Follow a change to MAIN in the prepared or executed script. A table
+created from a query has its origin at the written target name.
 A shadowing TEMP table, a failed statement and a conditional no-op leave
 the identities of MAIN tables intact. A conditional creation never
 supplies a new declaration site. -/
@@ -88,7 +89,7 @@ def stepOriginSources (bytes : ByteArray) (sources : OriginSources) (item : Loca
   if !context.changesMain then sources else
   let slots := sources.created
   match item.value with
-  | .createTable name _ _ _ conditional .. =>
+  | .createTable name _ _ _ conditional .. | .createTableAs name _ _ conditional .. =>
     let created := if conditional then slots else
       slots.filter (·.name.folded != name.folded) ++ (slotAt? bytes item.span [0] name (some Schemas.mainName)).toList
     { created, original := (name.folded, none) :: sources.original }

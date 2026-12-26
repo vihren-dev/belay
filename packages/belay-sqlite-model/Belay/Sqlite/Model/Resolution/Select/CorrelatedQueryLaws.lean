@@ -175,7 +175,7 @@ theorem resolveSelect_noFrom_one_subquery (context : ResolveContext) (catalog : 
   have noCopies : querySourceCopiesNeeded catalog main [sub] = false := by
     simpa [querySourceCopiesNeeded, Syntax.TableReference.namesStoredView, ordinary, mainNoFrom] using subNoView
   subst shapeIs
-  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced
+  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced resolveSelectProjectTraced
   simp [prepareQuerySourcesTraced, resolveSourcesTraced_drop, resolveQueryBodyTraced_drop, traced_drop, noCopies, CommonTableCopies.recursionIssue, compoundColumnsIssue, noMain, mainNoFrom, mainNoJoins, mainNoCompound, mainNoStar, subqueryScopesTraced, order, subqueryScopeTraced,
     parentless, Scope.columns, Scope.enclose, subSources, subNoStar, resolveSubqueryBodiesTraced, subqueryBodyOrder, QueryScope.sourceIndexes, QueryScope.refreshTraced, Scope.refreshSources,
     unique, noSource, subNoCompound, subBody,
@@ -232,7 +232,7 @@ theorem resolveSelect_from_one_subquery (context : ResolveContext) (catalog : Ca
     exact ⟨mainNoView, subNoView⟩
   subst shapeIs
   simp only [mainNoJoins] at mainSources
-  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced
+  unfold resolveSelect resolveSelectTraced resolveSelectDetailsTraced resolveSelectProjectTraced
   simp [prepareQuerySourcesTraced, resolveSourcesTraced_drop, resolveQueryBodyTraced_drop, traced_drop, noCopies,
     CommonTableCopies.recursionIssue, compoundColumnsIssue, mainSources, mainNoJoins, mainNoCompound, mainNoStar,
     subqueryScopesTraced, order, subqueryScopeTraced, parentless, subSources, subNoStar, resolveSubqueryBodiesTraced,

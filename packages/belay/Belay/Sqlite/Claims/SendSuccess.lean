@@ -2,9 +2,10 @@ import Belay.Sqlite.Claims.DerivedColumnMigration
 
 set_option doc.verso true
 
-/-! Fresh-run claims about sent scripts that succeed (ADR 0017, S6). When a script succeeds from the start
-of a fresh run, every permitted branch of the sent program reaches the connection of the model run, so
-a claim about the final database needs only the database of that run. A migration that adds a derived column has an
+/-! Fresh-run claims about sent scripts that succeed (ADR 0017, S6). Assume no statement in
+the script consumes a query. When the script succeeds from the start of a fresh run, every permitted
+branch reaches the connection of the model run. A claim about the final database therefore needs
+only the database of that run. A migration that adds a derived column has an
 exact reached database. -/
 
 namespace Belay.Sqlite
@@ -12,13 +13,13 @@ open Belay.Sqlite Model
 
 /-- For every database, environment, list of statements and post: if sending the statements succeeds from
 the start of a fresh run, and the post holds in every final context that sees the connection of the model
-run and a valid database, then the fresh run keeps the post whenever the trace has no error. The statements
-are none of them written as INSERT from a query, so each has one execution. Proof sketch:
+run and a valid database, then the fresh run keeps the post whenever the trace has no error. Assume that no
+statement consumes a query ({name}`Syntax.Statement.consumesQuery`), so each has one execution. Proof sketch:
 success gives a value and an error-free trace to every branch ({name}`Sql.succeedsFrom_iff_branches`);
 {name}`sendStatements_branch_shape` gives the connection of the branch; the database of the run is valid
 ({name}`Script.run_database_valid`). -/
 theorem Sql.ifOk_send_of_success (db : Database) (env : Env) (statements : List (Syntax.Statement × List Value))
-    (single : ∀ entry ∈ statements, entry.1.isInsertSelect = false)
+    (single : ∀ entry ∈ statements, entry.1.consumesQuery = false)
     (success : (sendStatements statements).SucceedsFrom env.clock 0 (db.raw.connection env.counters))
     {post : List Reply → ExecutionContext → Prop}
     (reached : ∀ (outputs : List Reply) (final : ExecutionContext),

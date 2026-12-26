@@ -50,6 +50,7 @@ theorem Output.ofStep_ne_unmodeled (clock : Int) (parameters : List Value) (stat
     case query query subqueries => exact absurd rfl (notQuery query subqueries)
     case createView => (simp [hasOutput] <;> split <;> simp [Output.bag])
     case createTable => (simp [hasOutput] <;> split <;> simp [Output.bag])
+    case createTableAs => (simp [hasOutput] <;> split <;> simp [Output.bag])
     case createIndex => (simp [hasOutput] <;> split <;> simp [Output.bag])
     case createTrigger => (simp [hasOutput] <;> split <;> simp [Output.bag])
     case addColumn => (simp [hasOutput] <;> split <;> simp [Output.bag])

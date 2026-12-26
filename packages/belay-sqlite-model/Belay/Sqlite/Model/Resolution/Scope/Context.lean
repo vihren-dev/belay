@@ -80,6 +80,10 @@ inductive Statement where
   | createView (position : Nat) (name : Identifier) (view : CatalogView)
   /-- Create the named table at the catalog position, which is the end of the catalog. -/
   | createTable (position : Nat) (name : Identifier) (table : CatalogTable)
+  /-- Create a plain table from a single query production. Flexible numeric flags
+  govern the initial copy only. The query reads the catalog before creation. -/
+  | createTableAs (position : Nat) (name : Identifier) (table : CatalogTable) (flexible : List Bool)
+      (query : Query) (subqueries : List Query)
   /-- Create the named index at the catalog position, which is the end of the catalog. -/
   | createIndex (position : Nat) (name : Identifier) (index : CatalogIndex)
   /-- Create the named trigger at the catalog position, which is the end of the catalog
@@ -177,7 +181,7 @@ catalog change here; {lit}`ResolveState.after` handles it. For example,
 {lean}`(Statement.begin.applyCatalog [] : Catalog)` is the empty catalog. -/
 def Statement.applyCatalog : Statement → Catalog → Catalog
   | .createView _ name view, catalog => catalog.createView name view
-  | .createTable _ name table, catalog => catalog.createTableWithSequence name table
+  | .createTableAs _ name table .., catalog | .createTable _ name table, catalog => catalog.createTableWithSequence name table
   | .createIndex _ name index, catalog => catalog.createIndex name index
   | .createTrigger _ name trigger, catalog => catalog.createTrigger name trigger
   | .addColumn position column _, catalog => catalog.addColumn position column
@@ -206,7 +210,7 @@ inductive Statement.Kind where
   | rewrite
   /-- BEGIN, COMMIT or ROLLBACK: transaction control. -/
   | control
-  /-- INSERT, INSERT with {lit}`ON CONFLICT` or a conflict algorithm, UPDATE or DELETE. -/
+  /-- CREATE TABLE AS SELECT, INSERT, INSERT with {lit}`ON CONFLICT` or a conflict algorithm, UPDATE or DELETE. -/
   | write
   /-- A query. -/
   | query
@@ -226,7 +230,7 @@ a statement has reads it, so a new statement form gets a form here first. -/
   | .drop .. => .drop
   | .rewrite _ | .dropColumn .. => .rewrite
   | .begin | .commit | .rollback => .control
-  | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. => .write
+  | .createTableAs .. | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. => .write
   | .query .. => .query
   | .prepareError _ => .prepareError
   | .setting .. => .setting
@@ -346,7 +350,7 @@ def issueResolution (catalog : Catalog) (path : List Nat) : ValueIssue → State
 def Syntax.Statement.readsOnly : Syntax.Statement → Bool
   | .select .. => true
   | .pragma form _ => form.readsOnly
-  | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete ..
   | .createTrigger .. | .dropTrigger .. => false
 
@@ -358,7 +362,7 @@ def Resolved.Statement.resultNames : Resolved.Statement → List String
   | .query resolved _ => resolved.names
   | .insert _ _ returning .. | .update _ _ _ returning .. | .upsert _ _ _ returning .. | .insertSelect _ _ _ _ returning .. | .delete _ _ returning .. =>
     returning.map (·.2)
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback
   | .prepareError _ | .setting .. => []
 
 /-! Identify transaction control in SQL syntax before resolution. -/
@@ -366,7 +370,7 @@ def Resolved.Statement.resultNames : Resolved.Statement → List String
 /-- Whether a statement is BEGIN, COMMIT or ROLLBACK. -/
 def Syntax.Statement.transactionControl : Syntax.Statement → Bool
   | .begin _ | .commit | .rollback => true
-  | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .createTrigger ..
+  | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .createTrigger ..
   | .dropTrigger .. | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma .. => false
 
 /-! The resolver tracks schema changes and settings across the statements in a transaction. -/

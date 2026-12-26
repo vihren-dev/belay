@@ -26,7 +26,7 @@ def over (results : List ResultColumn) (source : TableReference) (joins : List J
 def queryOver (results : List ResultColumn) (source : TableReference) (joins : List Join) : Option Resolved.Query :=
   match over results source joins with
   | some (.query query _) => some query
-  | some (.createTable ..) | some (.createView ..) | some (.createIndex ..) | some (.createTrigger ..) | some (.addColumn ..) | some (.rewrite _) | some (.dropColumn ..) | some (.drop ..) | some (.setting ..) | some .begin | some .commit
+  | some (.createTableAs ..) | some (.createTable ..) | some (.createView ..) | some (.createIndex ..) | some (.createTrigger ..) | some (.addColumn ..) | some (.rewrite _) | some (.dropColumn ..) | some (.drop ..) | some (.setting ..) | some .begin | some .commit
   | some .rollback | some (.insert ..) | some (.upsert ..) | some (.insertSelect ..) | some (.update ..) | some (.delete ..) | some (.prepareError _) | none => none
 
 -- USING and NATURAL resolve to the join with the written ON condition `t.a = u.A`.

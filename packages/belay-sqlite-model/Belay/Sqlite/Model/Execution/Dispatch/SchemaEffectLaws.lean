@@ -1,5 +1,6 @@
 module
 
+import all Belay.Sqlite.Model.Execution.Dispatch.Materialize
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaWriteLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
@@ -71,6 +72,13 @@ theorem runStatement_covered {p : Profile} {db : Database} (valid : db.Valid p)
     StatementRun.Covered p (runStatement clock counters params s db none frame)
       (runStatement clock counters params s db none frame images) := by
   cases s <;> try exact StatementRun.covered_plain rfl rfl
+  case createTableAs =>
+    simp only [runStatement, materializeRun]
+    split
+    · exact StatementRun.covered_plain rfl rfl
+    · exact StatementRun.covered_plain rfl rfl
+    · refine .inl ⟨rfl, rfl, ?_⟩
+      simp
   case insertSelect => exact insertSelectRun_covered valid family _ _ _ _ _ _ _ _ _ _ _ _
   case drop positions rules =>
     cases rules with

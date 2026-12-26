@@ -43,6 +43,7 @@ theorem runStatement_alternatives (clock : Int) (counters : Counters) (parameter
     (single : statement.fromQuery = false) :
     (runStatement clock counters parameters statement database initial sourceImage).alternatives = [] := by
   cases statement with
+  | createTableAs => simp [Resolved.Statement.fromQuery_eq] at single
   | insertSelect target cells query clauses returning algorithm subqueries rules =>
     cases rules with
     | none => simp [Resolved.Statement.fromQuery_insertSelect] at single

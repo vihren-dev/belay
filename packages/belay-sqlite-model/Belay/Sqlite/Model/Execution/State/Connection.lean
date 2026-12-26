@@ -150,7 +150,7 @@ def schemaTriggerRestriction (index : Nat) (earlier : List CatalogTrigger) : Lis
       let trigger : CatalogTrigger := { table, time, event, condition, body }
       if earlier.any trigger.overlaps then some { statement := index, path := [], kind := .schemaTriggerOrder }
       else schemaTriggerRestriction (index + 1) (earlier ++ [trigger]) rest
-    | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin _
+    | .createTableAs .. | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin _
     | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma .. =>
       schemaTriggerRestriction (index + 1) earlier rest
 
@@ -182,14 +182,14 @@ def resolveSchemaAndScript (profile : Profile) (schema script : List Syntax.Stat
 
 /-! Script predicates distinguish schema changes, writes and modeled definitions. -/
 
-/-- Every statement in the script is CREATE TABLE or ADD COLUMN. This is a syntax
+/-- Every statement in the script is a column-list CREATE TABLE or ADD COLUMN. This is a syntax
 guard, not a validity or success claim. The empty script satisfies it; CREATE
 INDEX, transaction control, literal writes and prepare errors do not. Use it for
 schema preservation laws. -/
 def SchemaOnly (script : List Resolved.Statement) : Prop :=
   ∀ statement ∈ script, statement.kind = .definition
 
-/-- No statement in the script is INSERT (with or without {lit}`ON CONFLICT`, or with
+/-- No statement in the script is CREATE TABLE AS SELECT, INSERT (with or without {lit}`ON CONFLICT`, or with
 cells that read the clock), UPDATE or DELETE, no DROP TABLE deletes rows for foreign keys, and
 no query has a fallible call (a JSON call or
 a function that can fail) in its expressions ({name}`Resolved.Query.expressions`,
@@ -217,7 +217,7 @@ and no statement is CREATE INDEX. Every CREATE TABLE and every other statement i
 unrestricted; the empty script satisfies it. -/
 def ModeledDefinitions (script : List Resolved.Statement) : Prop :=
   ∀ statement ∈ script, match statement with
-    | .createTable .. => True
+    | .createTableAs .. | .createTable .. => True
     | .addColumn _ column _ => (column.nonConstantDefault || (readDefaultValue column).toOption.isSome) = true
     | .createIndex .. => False
     | .createView .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. => True
