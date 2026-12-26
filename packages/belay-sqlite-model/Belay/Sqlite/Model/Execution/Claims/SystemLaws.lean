@@ -209,7 +209,7 @@ theorem runRecorded_clock_independent (s : SqliteSystem) (id : Int) (context : R
       simp [live, found, Except.toOption] at safe
       obtain ⟨same, observe⟩ := empty_independent h.current.state params 0 (clock index) stmt safe.2
       simp only [run, live, runScriptStepWith, found, statementClock, safe.1, ite_true,
-        Option.map_some, same, dispatch, ranScriptStep, StatementExecution.ofAlternatives,
+        Option.map_some, same, dispatch, ranScriptStep, StatementExecution.ofAlternatives, StatementExecution.traceAlternative,
         StatementExecution.ofRun, observe]
 
 end Belay.Sqlite.Model.SqliteSystem

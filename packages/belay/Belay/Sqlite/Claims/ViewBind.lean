@@ -15,7 +15,8 @@ theorem Sql.View.project_bind_stopped {α β : Type} {program : Sql α} {clock i
   induction branch with
   | pure => cases stopped
   | stopped => cases view; rfl
-  | @continued _ _ _ _ _ _ _ _ _ found selected _ step member _ _ hypothesis =>
+  | @continued _ _ _ _ _ _ _ _ _ found selected _ step member allowed _ hypothesis
+  | @covered _ _ _ _ _ _ _ found selected _ step member allowed _ hypothesis =>
     cases view with
     | exec hidden views =>
       simp only [bind, projectReplies]
@@ -35,7 +36,8 @@ theorem Sql.View.project_bind_return {α β : Type} {program : Sql α} {clock in
   induction branch with
   | pure => cases returned; cases view; rfl
   | stopped => cases returned
-  | @continued _ _ _ _ _ _ _ _ _ found selected _ step member _ _ hypothesis =>
+  | @continued _ _ _ _ _ _ _ _ _ found selected _ step member allowed _ hypothesis
+  | @covered _ _ _ _ _ _ _ found selected _ step member allowed _ hypothesis =>
     cases view with
     | exec hidden views =>
       simp only [bind, List.cons_append, projectReplies]
@@ -54,10 +56,14 @@ theorem Sql.View.projectOutputs_bind_return {α β : Type} {program : Sql α} {c
   induction branch with
   | pure => cases returned; cases view; rfl
   | stopped => cases returned
-  | @continued _ _ _ _ _ _ _ _ _ found selected _ step member _ _ hypothesis =>
+  | @continued _ _ _ _ _ _ _ _ _ found selected _ step member allowed _ hypothesis
+  | @covered _ _ _ _ _ _ _ found selected _ step member allowed _ hypothesis =>
     cases view with
     | exec hidden views =>
-      have continued := runScriptStep_executions_continue step found member
+      have continued : found.output.endsRun = false := by
+        cases h : found.output <;> try rfl
+        rw [h] at allowed
+        cases selected <;> contradiction
       simp only [bind, List.cons_append, project, continued, Bool.false_eq_true, ↓reduceIte]
       rw [hypothesis (views selected) returned]
       split <;> rfl

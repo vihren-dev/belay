@@ -2,6 +2,7 @@ module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Execution.Claims.FailingConstraints
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+public import Belay.Sqlite.Model.Execution.Dispatch.Coverage
 public import Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun

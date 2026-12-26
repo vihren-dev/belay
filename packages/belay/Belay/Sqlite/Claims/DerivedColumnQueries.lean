@@ -266,8 +266,7 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
     intro branch reached
     rw [hrun]
     exact sendStatements_branch_shape _ _ _ _ branch
-      (ScriptConditionsWith.of_not_insertSelect runContext _ _ _ _
-        (migration_noInsertSelect _ _ _ _ _ _)) reached
+      (migration_noInsertSelect _ _ _ _ _ _) reached
   have database : run.connection.state.database = site.reached (triggers.map (·.1)) := by
     rw [hconn]
   obtain ⟨_, branches⟩ := sendStatements_single_observations original replacement originalParameters
@@ -279,6 +278,8 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
     (fun _ _ _ step => by
       obtain ⟨resolved, after, _, found, _⟩ := runScriptStep_execution_runs step
       exact runScriptStep_others step found (resolveStatement_single _ _ after replacement resolved replacementSingle found))
+    (fun _ _ => partialExecutions_single _ _ _ _ _ _ originalSingle)
+    (fun _ _ => partialExecutions_single _ _ _ _ _ _ replacementSingle)
     (outputs wide aliased aligned run.connection (0 + run.outputs.length) database)
     (permits wide aliased aligned run.connection (0 + run.outputs.length) database)
   have actualBranch := Sql.Branch.actual (send (migration tableName definition value addValues updateValues triggers))

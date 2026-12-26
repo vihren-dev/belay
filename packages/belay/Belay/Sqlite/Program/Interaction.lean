@@ -50,14 +50,18 @@ def stopped (q : Request) : Belay.Core.Run State Event Unit Reply :=
 def returned (q : Request) (reply : Reply) (s : State) : Belay.Core.Run State Event Unit Reply :=
   ⟨[.request q, .response reply], .ret reply s⟩
 
-/-- For any context, state and request, an ended step admits exactly the
-stopped trace. A continuing step admits exactly the records obtained by
+/-- For any context, state and request, an incomplete step admits the
+stopped trace and any replies supported by {name}`partialExecutions`.
+A continuing step admits exactly the records obtained by
 choosing an execution and a reply it allows at the starting state, then
 returning that reply with the chosen execution's successor. -/
 def Admits (ctx : ResolveContext) (s : State) (q : Request) :
     Belay.ND (Belay.Core.Run State Event Unit Reply) := fun record =>
   match runScriptStep ctx s.clock s.index s.connection q.statement q.values with
-  | .ended _ => record = stopped q
+  | .ended _ => record = stopped q ∨
+    ∃ execution ∈ partialExecutions ctx s.clock s.index s.connection q.statement q.values, ∃ reply,
+      Reply.Allowed (runScriptPermits ctx s.clock s.index s.connection q.statement q.values)
+        execution.output reply ∧ record = returned q reply (s.advance execution.next)
   | .continued output next others =>
     ∃ execution ∈ (RunStep.continued output next others).executions, ∃ reply,
       Reply.Allowed (runScriptPermits ctx s.clock s.index s.connection q.statement q.values)
@@ -82,7 +86,7 @@ theorem admits_sample (ctx : ResolveContext) (s : State) (q : Request) :
     Admits ctx s q (sample ctx s q) := by
   unfold Admits sample
   cases h : runScriptStep ctx s.clock s.index s.connection q.statement q.values with
-  | ended => rfl
+  | ended => exact .inl rfl
   | continued output next others =>
     have member : ({output, next} : StatementExecution) ∈
         (RunStep.continued output next others).executions := List.mem_cons_self
@@ -147,7 +151,13 @@ theorem step_valid {ctx : ResolveContext} (mode : ctx.mode = .execution)
     change Admits ctx s q _ at h
     unfold Admits at h
     cases step : runScriptStep ctx s.clock s.index s.connection q.statement q.values with
-    | ended => simp [step, stopped] at h
+    | ended =>
+      rw [step] at h
+      rcases h with stoppedStep | ⟨found, member, reply, _, eq⟩
+      · cases stoppedStep
+      · simp only [returned, Belay.Core.Run.mk.injEq, Belay.Core.Outcome.ret.injEq] at eq
+        rw [eq.2.2]
+        exact partialExecutions_valid ctx s.clock s.index q.statement q.values valid found member
     | continued output next others =>
       rw [step] at h
       obtain ⟨found, member, reply, _, eq⟩ := h

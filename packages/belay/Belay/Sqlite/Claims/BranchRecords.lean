@@ -49,8 +49,14 @@ theorem Sql.Branch.executes {p : Sql α} {s : State} {r : SqlRun α}
   | @stopped stmt args k clock index conn reason step =>
     apply Executes.unsupported
     change Admits _ _ _ _
-    simp [Admits, step, Interaction.stopped]
-    rfl
+    simp only [Admits, step]
+    exact .inl rfl
+  | @covered stmt args k clock index conn reason found x r step member choice later ih =>
+    rw [record_cons]
+    refine Executes.returned ?_ ih
+    change Admits _ _ _ _
+    simp only [Admits, step]
+    exact .inr ⟨found, member, x, choice, rfl⟩
   | @continued stmt args k clock index conn actual next others found x r step member choice later ih =>
     rw [record_cons]
     refine Executes.returned ?_ ih
@@ -61,7 +67,7 @@ theorem Sql.Branch.executes {p : Sql α} {s : State} {r : SqlRun α}
 
 /-- Every core execution has host evidence. Proof sketch: invert the core step.
 A continued step supplies one execution and its reply, and induction supplies the
-remaining evidence at its own successor. An ended step can only stop. -/
+remaining evidence at its own successor. An incomplete step also admits a stopped trace. -/
 theorem Sql.exists_branch {p : Sql α} {s : State} {u : Belay.Core.Run State Event Unit α}
     (h : Executes (specification runContext) p.program s u) :
     ∃ r, p.Branch s.clock s.index s.connection r ∧ p.record s r = u := by
@@ -74,9 +80,18 @@ theorem Sql.exists_branch {p : Sql α} {s : State} {u : Belay.Core.Run State Eve
     simp only [specification, Admits] at h
     cases step : runScriptStep runContext s.clock s.index s.connection stmt args with
     | ended reason =>
-      simp [step, Interaction.stopped] at h
-      obtain ⟨⟨⟩, h⟩ := h
-      exact ⟨_, .stopped step, h.symm⟩
+      simp only [step] at h
+      rcases h with ⟨es, x, t, v, stop | ⟨found, mem, y, allowed, eq⟩, tail, rfl⟩ |
+        ⟨_, _, stop | ⟨_, _, _, _, eq⟩, rfl⟩ | ⟨_, stop | ⟨_, _, _, _, eq⟩, _⟩
+      · cases stop
+      · cases eq
+        obtain ⟨r, branch, rfl⟩ := ih _ tail
+        exact ⟨_, .covered step mem allowed branch, record_cons _ _ _ _ _ _ _⟩
+      · cases stop
+        exact ⟨_, .stopped step, rfl⟩
+      · cases eq
+      · cases stop
+      · cases eq
     | continued actual next others =>
       simp only [step] at h
       rcases h with ⟨es, x, t, v, ⟨found, mem, y, allowed, eq⟩, tail, rfl⟩ |
@@ -99,10 +114,10 @@ theorem Sql.Branch.replay {p q : Sql α} {clock i db r clock' j db' t}
   | pure =>
     cases other with
     | pure => cases value; exact .pure _ _ _ _
-    | stopped | continued => simp [events] at trace
+    | stopped | covered | continued => simp [events] at trace
   | stopped step =>
     cases other with
-    | pure | continued => simp [events] at trace
+    | pure | covered | continued => simp [events] at trace
     | stopped =>
       simp [events] at trace
       obtain ⟨rfl, rfl⟩ := trace
@@ -110,10 +125,17 @@ theorem Sql.Branch.replay {p q : Sql α} {clock i db r clock' j db' t}
   | continued step member allowed _ ih =>
     cases other with
     | pure | stopped => simp [events] at trace
-    | continued _ _ _ later =>
+    | continued _ _ _ later | covered _ _ _ later =>
       simp [events] at trace
       obtain ⟨⟨rfl, rfl⟩, rfl, tail⟩ := trace
       exact .continued step member allowed (ih later tail value)
+  | covered step member allowed _ ih =>
+    cases other with
+    | pure | stopped => simp [events] at trace
+    | continued _ _ _ later | covered _ _ _ later =>
+      simp [events] at trace
+      obtain ⟨⟨rfl, rfl⟩, rfl, tail⟩ := trace
+      exact .covered step member allowed (ih later tail value)
 
 /-- For either termination policy, the host witnesses suffice to check every
 semantic execution, including the final attempted request at a gap.
@@ -141,7 +163,7 @@ theorem Sql.Branch.responses {p : Sql α} {clock i db r} (h : p.Branch clock i d
     (p.events r.replies).filterMap Event.reply? = r.replies := by
   induction h with
   | pure | stopped => rfl
-  | continued _ _ _ _ ih => simp [events, List.filterMap_cons, Event.reply?, ih]
+  | covered _ _ _ _ ih | continued _ _ _ _ ih => simp [events, List.filterMap_cons, Event.reply?, ih]
 
 /-- Every host check on replies and final state is the corresponding core
 precondition. Both policies reject gaps. For this finite adapter no branch
