@@ -365,6 +365,14 @@ across slots. Its validity proof now covers every companion image.
 The [status](../../plans/20261224-connection-schemas.status.md) records
 the supported trigger and rename cases.
 
+### Session journal and statement lifetimes, 2026-12-24
+
+Against private trigger execution, scc 3.7.0 counts 455 additional Lean
+code lines in packages and 63 in tests. One journal decision serves
+both the single-image projection and session calls. The session runner
+uses the existing schema plan for direct and cached execution.
+See the [status](../../plans/20261224-connection-schemas.status.md).
+
 
 ### ADR 0025 and ADR 0026 acceptance evidence
 

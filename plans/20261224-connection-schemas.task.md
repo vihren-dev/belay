@@ -1,6 +1,6 @@
 # SQLite connection schemas • 2026-12-24
 
-Status: OPEN. Extend the [schema read pilot](20261224-schema-family.task.md)
+Status: DONE. Extend the [schema read pilot](20261224-schema-family.task.md)
 through ordinary SQL, stored definitions, transactions and system execution.
 The model covers the existing subset with MAIN and TEMP on one or several
 sequentially stepped connections. ATTACH, DETACH, CTAS, WAL, shared cache

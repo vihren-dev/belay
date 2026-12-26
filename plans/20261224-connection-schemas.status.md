@@ -1,6 +1,6 @@
 # SQLite connection schemas • 2026-12-24
 
-Status: OPEN. [Task](20261224-connection-schemas.task.md) and
+Status: DONE. [Task](20261224-connection-schemas.task.md) and
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 The [read pilot](20261224-schema-family.status.md) ends at a579d4df.
 
@@ -42,6 +42,25 @@ outside the row engine's profile. The expansion examples ask the kernel to
 refute the exact equality that commutation would imply. Both counter
 examples passed in surfaceClaims with the original timeouts.
 
+Nix test-full, test-nix and test-scheduled-checks passed.
+The verdict report records 5,884 agreements, 2,042 unsupported cases
+and zero disagreements.
+
+## Several connections and preparation
+
+Each handle now has its own schema family and saved statements. The
+journal decides contention before executing a program. Only MAIN can
+enter the file store. An unlocked peer refreshes both visible and saved
+MAIN while retaining its private transaction. The new session examples
+exercise cold preparation, cached bindings, legacy expiration, schema
+changes and blocked commits.
+
+A native 3.51.0 probe found that a failed implicit commit credits
+completed trigger subprograms to total_changes even when neither table
+keeps the write. The retry example checks a final count of three.
+The direct session projection theorem reads every successful alternative
+back from its handle, including settings and counters. A separate theorem
+checks the exact failure state after a failed prepare.
 Nix test-full, test-nix and test-scheduled-checks passed.
 The verdict report records 5,884 agreements, 2,042 unsupported cases
 and zero disagreements.
