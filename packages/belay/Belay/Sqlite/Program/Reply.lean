@@ -17,7 +17,14 @@ inductive Reply where
   | done (changes : Nat)
   /-- A failure carrying the primary SQLite result code. -/
   | error (code : Nat)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
+
+/-- Render only the reply delivered to the host, in delivery order. -/
+instance : Repr Reply where
+  reprPrec reply _ := match reply with
+    | .rows xs => "rows " ++ Std.Format.bracket "[" (.joinSep (xs.map displayRow) ("," ++ .line)) "]"
+    | .done changes => "done " ++ repr changes
+    | .error code => "error " ++ repr code
 
 namespace Reply
 

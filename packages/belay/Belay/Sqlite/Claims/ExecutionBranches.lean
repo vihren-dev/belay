@@ -1,3 +1,4 @@
+import Belay.Sqlite.Claims.ReplySingleton
 import Belay.Sqlite.Program.RunLaws
 
 set_option doc.verso true
@@ -5,23 +6,11 @@ set_option doc.verso true
 namespace Belay.Sqlite
 open Model
 
-/-- A permitted observation of one continued step is its actual raw output, a concrete ranked
-result listed by an actual {name}`Output.oneOf`, or, for an actual {name}`Output.permitted`, the
-output {name}`Output.rows` of each result that the predicate {lit}`permits` holds for (ADR 0035
-D9, rule (p2)). Repetition does not add observations; an empty list still permits the raw
-wrapper. Other outputs permit only themselves. The predicate is an argument, so this definition
-reads no meaning of a query; {lit}`Sql.Branch` gives it {name}`runScriptPermits`. -/
-def OutputChoice (permits : Bags.Ranked (List Value) → Prop) (actual selected : Output) : Prop :=
-  selected = actual ∨ match actual with
-    | .oneOf alternatives => ∃ result ∈ alternatives, selected = .rows result
-    | .permitted _ => ∃ result, permits result ∧ selected = .rows result
-    | .done _ | .rows _ | .error _ | .unmodeled _ => False
-
 /-- A complete execution branch from the supplied clock, index and full connection.
 Pure returns immediately. A stopping model step retains its reason and connection and
 returns no value. A continued step chooses one of the executions of its statement
 ({name}`RunStep.executions`) and an allowed observation of that execution's output
-({name}`OutputChoice` with {name}`runScriptPermits` of the step), passes the
+({name}`Reply.Allowed` with {name}`runScriptPermits` of the step), passes the
 observation to the continuation, which runs from the connection of that execution, and records the
 observation in the trace. SQL errors continue in the same way as other modeled outputs. Every step
 uses {name}`runScriptStep`; this relation adds no evaluator. -/
@@ -40,11 +29,11 @@ inductive Sql.Branch {α : Type} : Sql α → Option Clock → Nat → Connectio
   | continued {statement values rest clock index connection actual next others found selected result}
       (step : runScriptStep runContext clock index connection statement values = .continued actual next others)
       (member : found ∈ (RunStep.continued actual next others).executions)
-      (choice : OutputChoice (runScriptPermits runContext clock index connection statement values)
+      (choice : Reply.Allowed (runScriptPermits runContext clock index connection statement values)
         found.output selected)
       (later : Branch (rest selected) clock (index + 1) found.next result) :
       Branch (.exec statement values rest) clock index connection
-        { result with outputs := selected :: result.outputs }
+        { result with outputs := found.output :: result.outputs, replies := selected :: result.replies }
 
 /-- A continued step with the model's own execution: the branch that passes the selected output
 of the step's own output and its next connection. It is {name}`Sql.Branch.continued` with the first
@@ -52,52 +41,16 @@ execution of the step. Proof sketch: the own execution is the head of the execut
 theorem Sql.Branch.continued_own {α : Type} {statement values rest clock index connection actual next others selected}
     {result : SqlRun α}
     (step : runScriptStep runContext clock index connection statement values = .continued actual next others)
-    (choice : OutputChoice (runScriptPermits runContext clock index connection statement values)
+    (choice : Reply.Allowed (runScriptPermits runContext clock index connection statement values)
       actual selected)
     (later : Branch (rest selected) clock (index + 1) next result) :
     Branch (.exec statement values rest) clock index connection
-      { result with outputs := selected :: result.outputs } :=
+      { result with outputs := actual :: result.outputs, replies := selected :: result.replies } :=
   .continued (found := { output := actual, next }) step (by simp [RunStep.executions]) choice later
-
-/-- For any predicate and actual output, choosing that raw output is permitted, including an
-empty alternative wrapper. Proof sketch: the first disjunct of {name}`OutputChoice`. -/
-theorem OutputChoice.actual {permits : Bags.Ranked (List Value) → Prop} (output : Output) :
-    OutputChoice permits output output := Or.inl rfl
-
-/-- For every listed ranked result, choosing its concrete output is permitted. There is no
-obligation on results outside the list. Proof sketch: the second disjunct supplies membership. -/
-theorem OutputChoice.rows {permits : Bags.Ranked (List Value) → Prop}
-    {alternatives : List (Bags.Ranked (List Value))} {result : Bags.Ranked (List Value)}
-    (member : result ∈ alternatives) : OutputChoice permits (.oneOf alternatives) (.rows result) :=
-  Or.inr ⟨result, member, rfl⟩
-
-/-- For every predicate, sample and result that the predicate holds for, choosing the rows of
-that result after an output {name}`Output.permitted` is permitted. Proof sketch: the second
-disjunct with the result. -/
-theorem OutputChoice.permitted {permits : Bags.Ranked (List Value) → Prop}
-    {sample result : Bags.Ranked (List Value)} (holds : permits result) :
-    OutputChoice permits (.permitted sample) (.rows result) :=
-  Or.inr ⟨result, holds, rfl⟩
-
-/-- For every predicate and outputs, a selected output that is not the actual output is the
-output {name}`Output.rows` of some result: each observation that a choice adds is a result with
-rows. Proof sketch: the second disjunct gives the result in each case. -/
-theorem OutputChoice.rows_of_ne {permits : Bags.Ranked (List Value) → Prop}
-    {actual selected : Output}
-    (choice : OutputChoice permits actual selected) (other : selected ≠ actual) :
-    ∃ result, selected = .rows result := by
-  rcases choice with same | added
-  · exact absurd same other
-  · cases actual with
-    | oneOf _ => obtain ⟨result, _, rfl⟩ := added; exact ⟨result, rfl⟩
-    | permitted _ => obtain ⟨result, _, rfl⟩ := added; exact ⟨result, rfl⟩
-    | done _ | rows _ | error _ | unmodeled _ => exact added.elim
-
-open Model
 
 /-- Every actual run is a permitted branch, for every program, clock, starting index and
 connection. Thus the branch set is never empty, even when the run stops unmodeled.
-Proof sketch: induction on the program always chooses the actual raw output. -/
+Proof sketch: induction on the program uses the sample of the first execution. -/
 theorem Sql.Branch.actual {α : Type} (program : Sql α) :
     ∀ clock index connection, program.Branch clock index connection (program.runFrom clock index connection) := by
   induction program with
@@ -108,7 +61,10 @@ theorem Sql.Branch.actual {α : Type} (program : Sql α) :
     cases step : runScriptStep runContext clock index connection statement values with
     | ended reason => exact .stopped step
     | continued output next others =>
-      exact Sql.Branch.continued_own step (.actual output) (later output clock (index + 1) next)
+      obtain ⟨reply, hs⟩ := Reply.continued_sample step {output, next} List.mem_cons_self
+      change Reply.sample? output = some reply at hs
+      simp only [hs]
+      exact Sql.Branch.continued_own step (Reply.sample_allowed _ _ hs) (later reply clock (index + 1) next)
 
 /-- For every pure program and proposed result, the branch relation holds exactly when
 that result returns the pure value, leaves the full connection unchanged, and has no outputs.
@@ -124,7 +80,7 @@ theorem Sql.branch_pure_iff {α : Type} (value : α) (clock : Option Clock) (ind
 /-- For a step that stops with the stated reason, a proposed branch is exactly its stopped
 result. It keeps the input connection, records one unmodeled output and has no value.
 Proof sketch: invert the branch constructors and rule out a continuing step. -/
-theorem Sql.branch_stopped_iff {α : Type} {statement values} {rest : Output → Sql α}
+theorem Sql.branch_stopped_iff {α : Type} {statement values} {rest : Reply → Sql α}
     {clock index connection reason} (step :
       runScriptStep runContext clock index connection statement values = .ended reason)
     (result : SqlRun α) : (.exec statement values rest : Sql α).Branch clock index connection result ↔
@@ -149,16 +105,16 @@ theorem Sql.Branch.found_eq {clock index connection statement values actual next
 ({name}`RunStep.executions`), an allowed selected output of that execution, and a branch of the
 continuation from the next connection of that execution and the next index. The selected output
 prefixes that branch's trace. Proof sketch: invert the branch constructors. -/
-theorem Sql.branch_continued_executions_iff {α : Type} {statement values} {rest : Output → Sql α}
+theorem Sql.branch_continued_executions_iff {α : Type} {statement values} {rest : Reply → Sql α}
     {clock index connection actual next others} (step :
       runScriptStep runContext clock index connection statement values = .continued actual next others)
     (result : SqlRun α) : (.exec statement values rest : Sql α).Branch clock index connection result ↔
       ∃ found ∈ (RunStep.continued actual next others).executions, ∃ selected later,
-        OutputChoice
+        Reply.Allowed
             (runScriptPermits runContext clock index connection statement values) found.output
                 selected ∧
         (rest selected).Branch clock (index + 1) found.next later ∧
-        result = { later with outputs := selected :: later.outputs } := by
+        result = { later with outputs := found.output :: later.outputs, replies := selected :: later.replies } := by
   constructor
   · intro branch
     cases branch with
@@ -174,15 +130,15 @@ by a branch of its continuation from the actual next connection and index. The s
 output prefixes that branch's trace. A step with no further execution ({lit}`others = []`, as for every
 statement that is no INSERT from a query; the proof {lit}`single` is found by {lit}`rfl` when the step's type shows it) has the step's own execution as its only one. Proof sketch:
 {name}`Sql.branch_continued_executions_iff` with the one execution of the step. -/
-theorem Sql.branch_continued_iff {α : Type} {statement values} {rest : Output → Sql α}
+theorem Sql.branch_continued_iff {α : Type} {statement values} {rest : Reply → Sql α}
     {clock index connection actual next others} (step :
       runScriptStep runContext clock index connection statement values = .continued actual next others)
     (result : SqlRun α) (single : others = [] := by rfl) :
     (.exec statement values rest : Sql α).Branch clock index connection result ↔
-      ∃ selected later, OutputChoice
+      ∃ selected later, Reply.Allowed
           (runScriptPermits runContext clock index connection statement values) actual selected ∧
         (rest selected).Branch clock (index + 1) next later ∧
-        result = { later with outputs := selected :: later.outputs } := by
+        result = { later with outputs := actual :: later.outputs, replies := selected :: later.replies } := by
   subst single
   rw [Sql.branch_continued_executions_iff step]
   simp [RunStep.executions]

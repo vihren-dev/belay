@@ -81,15 +81,11 @@ def logStatement : Syntax.Statement := ((logId .null).statements.head (by decide
 theorem logId_statements (id : Value) : (logId id).statements = [(logStatement, [id])] := rfl
 
 /-- The program: scan, then write the id that the read chose to the audit table. The next statement depends on
-the output of the read, which has two permitted results. The program reads the rows of one result in the order
-of its sample ({name}`sampleRows`). -/
-def scanThenLog : Sql (List Output) :=
+the output of the read, which has two permitted results. The program reads the chosen row. -/
+def scanThenLog : Sql (List Reply) :=
   (send scan).bind fun outputs =>
     match outputs with
-    | [_, .rows result] =>
-      match sampleRows result with
-      | [[id]] => send (logId id)
-      | _ => send (logId .null)
+    | [_, .rows [[id]]] => send (logId id)
     | _ => send (logId .null)
 
 /-- The read of {name}`scan` has two permitted results, each one row ({name}`orderedResult`): the id 1 or the
@@ -132,19 +128,14 @@ theorem scanThenLog_keeps_shelter : scanThenLog.Frame (Connection.shelter 0) inT
   have same : (inTransaction.finish ran).connection.resolveState = inTransaction.connection.resolveState :=
     Connection.shelter_resolveState (first ran branch)
   show (match value with
-    | [_, .rows result] =>
-      match sampleRows result with
-      | [[id]] => send (logId id)
-      | _ => send (logId .null)
+    | [_, .rows [[id]]] => send (logId id)
     | _ => send (logId .null)).Frame _ _
-  split
-  · split <;> exact logId_sheltered _ _ same
-  · exact logId_sheltered _ _ same
+  split <;> exact logId_sheltered _ _ same
 
 /-- On every branch of the program, the snapshot of the open transaction is the snapshot at the start, and the
 transaction is still open. Proof sketch: the snapshot is a part of the shelter of
 {name}`scanThenLog_keeps_shelter`; kernel evaluation shows that the transaction is open at the start. -/
-theorem scanThenLog_keeps_transaction (result : SqlRun (List Output))
+theorem scanThenLog_keeps_transaction (result : SqlRun (List Reply))
     (branch : scanThenLog.Branch inTransaction.clock inTransaction.index inTransaction.connection result) :
     result.connection.state.snapshot = inTransaction.connection.state.snapshot ∧
       result.connection.state.snapshot.isSome = true := by

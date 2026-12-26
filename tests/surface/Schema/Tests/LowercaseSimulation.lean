@@ -35,7 +35,7 @@ theorem Plan.lookup_steps (plan : Plan) (clock : Option Clock) (before after : N
 statement. -/
 abbrev lookupSignature : Signature Unit where
   Argument _ := Value
-  Result _ := List Output
+  Result _ := List Reply
 
 /-- The pairing of the lookup before the expansion with the lookup after it. -/
 def Plan.pairing (plan : Plan) : Pairing lookupSignature where
@@ -64,7 +64,8 @@ theorem Plan.scoped (plan : Plan) : ScopedSimulation plan.Related plan.pairing :
   obtain ⟨rows, oldStep, newStep⟩ := plan.lookup_steps old.clock old.index new.index old.connection
     new.connection source reached value
   rw [clock] at newStep
-  exact Sql.ScopedAt.of_row_steps (left := id) (right := id) oldStep newStep rfl ⟨clock, source, reached⟩
+  exact Sql.ScopedAt.of_row_steps (left := id) (right := id) oldStep newStep
+    (fun _ _ => rfl) (fun _ _ => ⟨clock, source, reached⟩)
 
 /-- The contexts where the expansion of a plan applies: the connection has the expansion facts. -/
 def Plan.Admitted (plan : Plan) (state : ExecutionContext) : Prop := Nonempty (plan.Source state.connection)
@@ -81,15 +82,15 @@ theorem Plan.entry (plan : Plan) : MigrationEntry plan.migration plan.Admitted p
 expansion succeeds, and every returning branch of the expansion: the application with the original
 lookups, run from the original context, agrees under {name}`Plan.Related` with the application with the
 stored lookups, run from the context that the quiet view gives after the expansion branch. Plain words:
-both applications give the same value and the same outputs, every raw or concrete choice of one has a
+both applications give the same value and the same outputs, every permitted row order of one has a
 matching choice of the other, and the contexts they reach are related. Later lookups and their values can
 depend on earlier results. The statement holds for every database that has a site; the quantifier over
 databases is the admitted context. It does not say that the reached contexts are equal. Proof sketch:
 {name}`ScopedSimulation.migrated` with {name}`Plan.scoped` and {name}`Plan.entry`. -/
 theorem Plan.lookups_agree_after_expansion (plan : Plan) {α : Type} (application : Application lookupSignature α)
     (state : ExecutionContext) (domain : Migration.Domain plan.migration plan.Admitted state)
-    (run : SqlRun (List Output))
-    (branch : plan.migration.Branch state.clock state.index state.connection run) (value : List Output)
+    (run : SqlRun (List Reply))
+    (branch : plan.migration.Branch state.clock state.index state.connection run) (value : List Reply)
     (returned : run.value = some value) :
     Sql.ScopedAt plan.Related (application.interp plan.pairing.old) (application.interp plan.pairing.new) state
       ((Sql.View.quiet plan.migration).finish state run) :=

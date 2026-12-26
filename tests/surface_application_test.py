@@ -35,8 +35,8 @@ def test_restricted_domain_needs_the_domain_condition(runtime_root: Path, tmp_pa
 
 
 def test_application_branches_keep_choices_errors_stops_and_snapshots(runtime_root: Path, tmp_path: Path) -> None:
-    """The branches of an application are the branches of its program. A raw choice between results
-    leads to the default call, and each concrete alternative leads to another call. A modeled error is
+    """The branches of an application are the branches of its program. An unordered query can
+    return either row, and each reply leads to a different call. A modeled error is
     an output followed by the next call. A stop ends the application before the next call. A relation
     that names the transaction snapshot tells apart two programs with equal outputs, and a relation
     that ignores it does not. Every theorem uses only logical axioms."""

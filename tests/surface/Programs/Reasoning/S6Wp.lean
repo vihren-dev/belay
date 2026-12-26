@@ -20,20 +20,17 @@ structure Context where
   index : Nat
   /-- The full connection, including counters, settings and transaction snapshot. -/
   connection : Connection
-  /-- Outputs already produced, including the actual raw alternative wrapper. -/
-  outputs : List Output := []
+  /-- Concrete replies already delivered to the continuation. -/
+  outputs : List Reply := []
 
 /-- Advance after one existing model step; use the chosen output in this branch's trace. -/
-def Context.next (state : Context) (output : Output) (connection : Connection) : Context :=
+def Context.next (state : Context) (output : Reply) (connection : Connection) : Context :=
   { state with index := state.index + 1, connection, outputs := state.outputs ++ [output] }
 
 /-- Every modeled branch reaches the postcondition. When {lit}`rejectErrors = true`,
 each output must also be free of SQL errors. Pure programs check their value and current
 context. An unmodeled step requires false. A continuing step checks each of its executions
-({name}`RunStep.executions`): the actual continuation from the connection of that execution and,
-for {name}`Output.oneOf`, every listed concrete result (an empty list adds no requirement), and,
-for {name}`Output.permitted`, the rows of every result that {name}`Model.runScriptPermits` holds
-for.
+({name}`RunStep.executions`) at every permitted concrete reply.
 The model's existing step supplies every transition; this definition only adds proof obligations. -/
 def check (rejectErrors : Bool) {α : Type} : Sql α → (α → Context → Prop) → Context → Prop
   | .pure value, post, state => post value state
@@ -43,14 +40,8 @@ def check (rejectErrors : Bool) {α : Type} : Sql α → (α → Context → Pro
     | .continued output connection others =>
       ∀ found ∈ (RunStep.continued output connection others).executions,
         (rejectErrors = true → found.output.isError = false) ∧
-        check rejectErrors (rest found.output) post (state.next found.output found.next) ∧
-          match found.output with
-          | .oneOf results => ∀ rows ∈ results,
-            check rejectErrors (rest (.rows rows)) post (state.next (.rows rows) found.next)
-          | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
-              state.connection statement values rows →
-            check rejectErrors (rest (.rows rows)) post (state.next (.rows rows) found.next)
-          | .done _ | .rows _ | .error _ | .unmodeled _ => True
+        Reply.Checked (runScriptPermits runContext state.clock state.index state.connection statement values)
+          (fun reply => check rejectErrors (rest reply) post (state.next reply found.next)) found.output
 
 /-- A finite program and decidable postcondition give a decidable check. This instance
 allows kernel reduction of the concrete fixtures without an unchecked evaluation axiom. -/
@@ -67,18 +58,9 @@ noncomputable instance checkDecidable {α : Type} (reject : Bool) (program : Sql
       haveI : ∀ output next, Decidable (check reject (rest output) post (state.next output next)) :=
         fun output next => later output (state.next output next)
       haveI : ∀ found : StatementExecution, Decidable ((reject = true → found.output.isError = false) ∧
-          check reject (rest found.output) post (state.next found.output found.next) ∧
-            match found.output with
-            | .oneOf results => ∀ rows ∈ results,
-              check reject (rest (.rows rows)) post (state.next (.rows rows) found.next)
-            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
-                state.connection statement values rows →
-              check reject (rest (.rows rows)) post (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) := by
-        rintro ⟨output, next⟩
-        cases output <;> dsimp
-        case permitted => exact Classical.propDecidable _
-        all_goals infer_instance
+          Reply.Checked (runScriptPermits runContext state.clock state.index state.connection statement values)
+            (fun reply => check reject (rest reply) post (state.next reply found.next)) found.output) :=
+        fun found => instDecidableAnd
       infer_instance
 
 /-- For either error policy and all programs, checking both postconditions together is
@@ -96,42 +78,30 @@ theorem check_and {α : Type} (reject : Bool) (program : Sql α) :
     split
     · simp
     · rename_i output connection others step
-      have each (found : StatementExecution) :
-          ((reject = true → found.output.isError = false) ∧
-            check reject (rest found.output) (fun value state => first value state ∧ second value state)
-              (state.next found.output found.next) ∧
-            match found.output with
-            | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows))
-                (fun value state => first value state ∧ second value state) (state.next (.rows rows) found.next)
-            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
-                state.connection statement values rows → check reject (rest (.rows rows))
-                (fun value state => first value state ∧ second value state)
-                (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ↔
-          ((reject = true → found.output.isError = false) ∧
-            check reject (rest found.output) first (state.next found.output found.next) ∧
-            match found.output with
-            | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows)) first
-                (state.next (.rows rows) found.next)
-            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
-                state.connection statement values rows → check reject (rest (.rows rows)) first
-                (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ∧
-          ((reject = true → found.output.isError = false) ∧
-            check reject (rest found.output) second (state.next found.output found.next) ∧
-            match found.output with
-            | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows)) second
-                (state.next (.rows rows) found.next)
-            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
-                state.connection statement values rows → check reject (rest (.rows rows)) second
-                (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) := by
-        obtain ⟨output, next⟩ := found
-        cases output <;> simp only [later, forall_and, imp_and]
-        all_goals simp [and_assoc, and_left_comm, and_comm]
-      simp only [each]
-      exact ⟨fun all => ⟨fun found member => (all found member).1, fun found member => (all found member).2⟩,
-        fun ⟨left, right⟩ found member => ⟨left found member, right found member⟩⟩
+      have each (found : StatementExecution)
+          (member : found ∈ (RunStep.continued output connection others).executions) :=
+        Reply.continued_sample step found member
+      simp only [forall_and]
+      constructor
+      · intro all
+        refine ⟨⟨all.1, ?_⟩, all.1, ?_⟩
+        · intro found member
+          rw [Reply.checked_iff _ _ _ (each found member)]
+          intro reply allowed
+          exact (later reply first second _ |>.mp
+            ((Reply.checked_iff _ _ _ (each found member)).mp (all.2 found member) reply allowed)).1
+        · intro found member
+          rw [Reply.checked_iff _ _ _ (each found member)]
+          intro reply allowed
+          exact (later reply first second _ |>.mp
+            ((Reply.checked_iff _ _ _ (each found member)).mp (all.2 found member) reply allowed)).2
+      · rintro ⟨left, right⟩
+        refine ⟨left.1, fun found member => ?_⟩
+        rw [Reply.checked_iff _ _ _ (each found member)]
+        intro reply allowed
+        exact (later reply first second _).mpr
+          ⟨(Reply.checked_iff _ _ _ (each found member)).mp (left.2 found member) reply allowed,
+           (Reply.checked_iff _ _ _ (each found member)).mp (right.2 found member) reply allowed⟩
 
 /-- For either error policy and all programs, checking bind is checking the first program
 with the continuation's check as its postcondition. The continuation receives the exact

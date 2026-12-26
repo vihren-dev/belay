@@ -30,7 +30,7 @@ def emptyStart : ExecutionContext :=
   ExecutionContext.initial Belay.Sqlite.Database.empty { clock := none, counters := Counters.newConnection }
 
 /-- The copy of the values of {lit}`x` into {lit}`t`. -/
-def copy : Sql (List Output) := send (sql r"INSERT INTO t(name) SELECT x FROM s WHERE x > 0")
+def copy : Sql (List Reply) := send (sql r"INSERT INTO t(name) SELECT x FROM s WHERE x > 0")
 
 /-- The names in the rows of {lit}`t` in scan order. -/
 def names (state : ExecutionContext) : List Value :=
@@ -58,7 +58,7 @@ set_option sql.orderWarnings false in
 /-- A script in which one execution fails and the other succeeds. The source rows are 5 and the smallest
 integer. The scan reaches 5 and stops at the limit. The index reaches the smallest integer first, and
 {lit}`abs` of it is an integer overflow (native SQLite 3.51.0 gives both results). -/
-def limited : Sql (List Output) :=
+def limited : Sql (List Reply) :=
   send (sql r"CREATE TABLE s(id INTEGER PRIMARY KEY, x INTEGER);
     CREATE INDEX sx ON s(x);
     CREATE TABLE t(id INTEGER PRIMARY KEY);

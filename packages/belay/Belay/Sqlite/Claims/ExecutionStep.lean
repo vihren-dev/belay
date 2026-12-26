@@ -1,4 +1,4 @@
-import Belay.Sqlite.Claims.PermittedDecision
+import Belay.Sqlite.Claims.ReplyChecks
 import Belay.Sqlite.Claims.WeakestPrecondition
 
 set_option doc.verso true
@@ -6,47 +6,9 @@ set_option doc.verso true
 namespace Belay.Sqlite
 open Model
 
-/-- The condition on one execution of a continuing step: the predicate holds for the raw output,
-for every concrete rows result that a raw {name}`Output.oneOf` lists (an empty list adds no such
-condition), and, for a raw {name}`Output.permitted`, for the rows of every result that
-{lit}`permits` holds for (ADR 0035 D9, rule (p2)). -/
-def OutputChoice.Checked (permits : Bags.Ranked (List Value) → Prop) (predicate : Output → Prop)
-    (actual : Output) : Prop :=
-  predicate actual ∧ match actual with
-  | .oneOf alternatives => ∀ rows ∈ alternatives, predicate (.rows rows)
-  | .permitted _ => ∀ rows, permits rows → predicate (.rows rows)
-  | .done _ | .rows _ | .error _ | .unmodeled _ => True
-
-/-- For every predicate of permitted results, requiring a predicate for every permitted
-observation is exactly {name}`OutputChoice.Checked`: the actual raw output, every concrete rows
-alternative, and the rows of every permitted result of an {name}`Output.permitted`. Proof sketch:
-unfold the cases of {name}`OutputChoice`. -/
-theorem OutputChoice.forall_iff (permits : Bags.Ranked (List Value) → Prop) (actual : Output)
-    (predicate : Output → Prop) :
-    (∀ selected, OutputChoice permits actual selected → predicate selected) ↔
-      OutputChoice.Checked permits predicate actual := by
-  constructor
-  · intro all
-    refine ⟨all actual (.actual actual), ?_⟩
-    cases actual with
-    | oneOf alternatives => exact fun rows member => all (.rows rows) (.rows member)
-    | permitted _ => exact fun rows holds => all (.rows rows) (.permitted holds)
-    | done _ | rows _ | error _ | unmodeled _ => trivial
-  · rintro ⟨raw, added⟩ selected choice
-    rcases choice with same | concrete
-    · cases same; exact raw
-    · cases actual with
-      | oneOf rows =>
-        obtain ⟨result, member, rfl⟩ := concrete
-        exact added result member
-      | permitted _ =>
-        obtain ⟨result, holds, rfl⟩ := concrete
-        exact added result holds
-      | done _ | rows _ | error _ | unmodeled _ => exact concrete.elim
-
 /-- A stopped step cannot satisfy any postcondition. The existing trace and reason do not
 make the obligation vacuous. Proof sketch: its actual stopped branch has no value. -/
-theorem Sql.check_stopped {α : Type} {statement values} {rest : Output → Sql α}
+theorem Sql.check_stopped {α : Type} {statement values} {rest : Reply → Sql α}
     {state : ExecutionContext} {reason : String} (step : runScriptStep runContext state.clock
       state.index state.connection statement values = .ended reason)
     (post : α → ExecutionContext → Prop) : ¬ (Sql.exec statement values rest).check post state := by
@@ -59,70 +21,52 @@ the continuation at the context reached by that execution: its next connection, 
 output appended to the existing trace. A statement with no execution adds no condition here.
 Proof sketch: invert the branch relation and move the first output into
 {name}`ExecutionContext.next`. -/
-theorem Sql.check_continued {α : Type} {statement values} {rest : Output → Sql α}
+theorem Sql.check_continued {α : Type} {statement values} {rest : Reply → Sql α}
     {state : ExecutionContext} {actual connection others} (step : runScriptStep runContext state.clock
       state.index state.connection statement values = .continued actual connection others)
     (post : α → ExecutionContext → Prop) :
     (Sql.exec statement values rest).check post state ↔
       ∀ found ∈ (RunStep.continued actual connection others).executions, ∀ selected,
-        OutputChoice (runScriptPermits runContext state.clock state.index state.connection statement
+        Reply.Allowed (runScriptPermits runContext state.clock state.index state.connection statement
           values) found.output selected →
-        (rest selected).check post (state.next selected found.next) := by
+        (rest selected).check post (state.next found.output selected found.next) := by
   constructor
   · intro checked found member selected choice result later
     have holds := checked _ (Sql.Branch.continued step member choice later)
-    simpa only [ExecutionContext.finish_prepend state selected found.next result] using holds
+    simpa only [ExecutionContext.finish_prepend state found.output selected found.next result] using holds
   · intro checked result branch
     obtain ⟨found, member, selected, later, choice, nextBranch, rfl⟩ :=
       (Sql.branch_continued_executions_iff step result).mp branch
-    simpa only [ExecutionContext.finish_prepend state selected found.next later] using
+    simpa only [ExecutionContext.finish_prepend state found.output selected found.next later] using
       checked found member selected choice later nextBranch
 
-/-- The condition {name}`OutputChoice.Checked` is decidable when the predicate is: in the kernel
-for each output but {name}`Output.permitted`, whose condition quantifies over results that are
-not listed. That case uses classical logic, so the kernel cannot evaluate it, and the instance
-serves the kernel decision {lit}`Sql.decidableCheck`. For compiled tests use
-{lit}`Check.SufficientTest.check`. -/
-noncomputable instance OutputChoice.decidableChecked (permits : Bags.Ranked (List Value) → Prop)
-    (predicate : Output → Prop) [DecidablePred predicate] (actual : Output) :
-    Decidable (OutputChoice.Checked permits predicate actual) := by
-  unfold OutputChoice.Checked
-  cases actual <;> dsimp
-  case permitted => exact PermittedResults.decideClassically _
-  all_goals infer_instance
-
-/-- The exact proof obligations for an execution step: an unmodeled step fails; a continued
-step checks, for each of its executions, the raw continuation, all listed concrete alternatives and,
-after {name}`Output.permitted`, the rows of each result that {name}`runScriptPermits` holds for,
-each with the next connection of that execution. Modeled SQL errors impose no separate restriction.
-Proof sketch: combine the branch step characterization with the permitted-output cases
-({name}`OutputChoice.forall_iff`). -/
-theorem Sql.check_exec {α : Type} (statement values) (rest : Output → Sql α)
+/-- Checking an issued statement fails if it stops. For a continuing step,
+every execution must satisfy {name}`Reply.Checked` for the continuation at its
+concrete reply and successor. Proof sketch: use {name}`Sql.check_continued`
+and {name}`Reply.checked_iff` for each execution. -/
+theorem Sql.check_exec {α : Type} (statement values) (rest : Reply → Sql α)
     (post : α → ExecutionContext → Prop) (state : ExecutionContext) :
     (Sql.exec statement values rest).check post state ↔
       match runScriptStep runContext state.clock state.index state.connection statement values with
       | .ended _ => False
       | .continued actual connection others =>
         ∀ found ∈ (RunStep.continued actual connection others).executions,
-          (rest found.output).check post (state.next found.output found.next) ∧ match found.output with
-          | .oneOf alternatives => ∀ rows ∈ alternatives,
-            (rest (.rows rows)).check post (state.next (.rows rows) found.next)
-          | .permitted _ => ∀ rows, runScriptPermits runContext state.clock state.index
-              state.connection statement values rows →
-            (rest (.rows rows)).check post (state.next (.rows rows) found.next)
-          | .done _ | .rows _ | .error _ | .unmodeled _ => True := by
+          Reply.Checked (runScriptPermits runContext state.clock state.index
+            state.connection statement values)
+            (fun r => (rest r).check post (state.next found.output r found.next)) found.output := by
   split
   · rename_i reason step
     exact iff_false_intro (Sql.check_stopped step post)
   · rename_i actual connection others step
     exact (Sql.check_continued step post).trans
-      (forall_congr' fun found => forall_congr' fun _ => OutputChoice.forall_iff _ found.output _)
+      (forall_congr' fun found => forall_congr' fun member =>
+        (Reply.checked_iff _ _ _ (Reply.continued_sample step found member)).symm)
 
 /-- A finite SQL program and decidable postcondition admit kernel-checked decisions of
 {name}`Sql.check`. The finite step characterization supplies the algorithm; every execution and
-every actual and concrete continuation remains checked. Use it for concrete proof fixtures. At a
+every concrete continuation remains checked. Use it for concrete proof fixtures. At a
 step whose output is {name}`Output.permitted` the decision is classical
-({name}`OutputChoice.decidableChecked`), so {lit}`decide` does not close such a goal: prove it by
+({name}`Reply.decidableChecked`), so {lit}`decide` does not close such a goal: prove it by
 hand over {name}`runScriptPermits`. -/
 noncomputable instance Sql.decidableCheck {α : Type} (program : Sql α)
     (post : α → ExecutionContext → Prop)
@@ -134,15 +78,16 @@ noncomputable instance Sql.decidableCheck {α : Type} (program : Sql α)
     match step : runScriptStep runContext state.clock state.index state.connection statement values with
     | .ended reason => isFalse (Sql.check_stopped step post)
     | .continued actual connection others => by
-      letI (found : StatementExecution) (output : Output) :=
-        Sql.decidableCheck (rest output) post (state.next output found.next)
+      letI (found : StatementExecution) (output : Reply) :=
+        Sql.decidableCheck (rest output) post (state.next found.output output found.next)
       have finite := (Sql.check_continued (rest := rest) step post).trans
-        (forall_congr' fun found => forall_congr' fun _ => OutputChoice.forall_iff _ found.output _)
+        (forall_congr' fun found => forall_congr' fun member =>
+        (Reply.checked_iff _ _ _ (Reply.continued_sample step found member)).symm)
       apply @decidable_of_iff _ _ finite.symm ?_
       exact List.decidableBAll
-        (fun found : StatementExecution => OutputChoice.Checked
+        (fun found : StatementExecution => Reply.Checked
           (runScriptPermits runContext state.clock state.index state.connection statement values)
-          (fun output => (rest output).check post (state.next output found.next)) found.output) _
+          (fun output => (rest output).check post (state.next found.output output found.next)) found.output) _
 termination_by structural program
 
 end Belay.Sqlite

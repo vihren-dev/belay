@@ -69,6 +69,30 @@ elab "check_disjunction_screen" : command => Command.liftTermElabM do
 
 check_disjunction_screen
 
+/-- The selected row determines a Boolean. Inverting it changes the
+sample but leaves both possible answers when the table holds 1 and 2. -/
+def chooseBit (invert : Bool) : Sql Bool := do
+  let row ← single (sql "SELECT x FROM t LIMIT 1")
+  return (row == some (.integer 1)) != invert
+
+/-- Quiet views hide the row used to choose the answer. -/
+def swappedSamples : Prop := ∀ db : Database,
+  (Sql.View.quiet (chooseBit false)).ObservationEquivAt (Sql.View.quiet (chooseBit true))
+    (ExecutionContext.initial db {})
+
+/-- Different samples alone cannot refute equivalent sets. A single-row
+table makes the two different values a certified counterexample. -/
+elab "check_sample_screen" : command => Command.liftTermElabM do
+  let screens ← Check.compileScreens (mkConst ``swappedSamples) (mkConst ``Env.default) #[]
+  let two := db! "CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1), (2)"
+  let one := db! "CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1)"
+  unless screens two .null == (false, true) do
+    throwError "two permitted samples gave a definite comparison"
+  unless screens one .null == (true, false) do
+    throwError "two unequal singletons escaped the screen"
+
+check_sample_screen
+
 /-- The logical value of the flag. -/
 def plainFlag : Bool := true
 

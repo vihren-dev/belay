@@ -181,7 +181,7 @@ theorem Script.query_allOk_iff {script : Script} (query : script.isQuery = true)
   rw [Script.query_outputs query db, Fails, Script.returnsError_iff_outputOn query]
   cases found : script.outputOn db with
   | none => simp [List.allOk]
-  | some output => cases output <;> simp [List.allOk, Output.returnsError, Output.isError, Output.endsRun]
+  | some output => cases output <;> simp [List.allOk, Output.returnsError, ResponseStatus.ok, Output.isError, Output.endsRun]
 
 /-- For every query and predicate, if every database satisfying the predicate has neither a
 query error nor an ending query output in the default environment, the query succeeds.

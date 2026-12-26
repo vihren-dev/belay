@@ -6,8 +6,7 @@ set_option doc.verso true
 
 /-!
 Preservation of a certified read by a migration (ADR 0017, S6). Preservation is the weak claim: the
-read before the migration and the same read after it give the same value, the same visible outputs and the
-same set of branch observations. It says nothing about the final connection, the statement index or the
+read before the migration and the same read after it give the same set of branch observations. It says nothing about the final connection, the statement index or the
 counters, so it is not commutation. Full commutation is a separate rule
 ({lit}`ReadCertificate.commutesOn` in {lit}`CertifiedQueryCommutation`). The rules here do not look into the migration: the
 caller gives the connection that the migration reaches and the obligations of the certificate for it. For a
@@ -22,11 +21,10 @@ whenever the migration succeeds at the context, the obligations of the certifica
 context's connection and the connection that each branch of the migration reaches, then the read of
 the statement is preserved by the migration at the context ({name}`Migration.PreservesAt`). In plain
 words, at a context where the predicate holds and the migration succeeds on every branch, the
-statement before the migration and after it give equal values and visible outputs on the actual run
-and on every raw and concrete branch. The branches can reach different connections, and the table
+statement before the migration and after it give equal sets of values and visible replies. The branches can reach different connections, and the table
 can sit at a different position at each. At any other context the claim requires nothing. Proof
 sketch: the obligations give equal step outputs for each branch ({name}`ReadCertificate.output_eq`),
-so the actual observations and the sets of branch observations are equal
+so the sets of branch observations are equal
 ({name}`sendStatements_single_observations`, with equal predicates of permitted results from
 {name}`runScriptPermits_iff_of_output_eq`, since the scan is no permitted result,
 {name}`ReadCertificate.listed`), and {name}`Migration.translatesAt_of_observations` turns
@@ -41,8 +39,6 @@ theorem ReadCertificate.preservesAt {μ : Type} (migration : Sql μ) {certificat
   intro domain
   let read := sendStatements [(statement, values)]
   have same (branch : SqlRun μ) (ran : migration.Branch state.clock state.index state.connection branch) :
-      (read.runFrom state.clock state.index state.connection).observation =
-        (read.runFrom state.clock (state.index + branch.outputs.length) branch.connection).observation ∧
       ∀ observation, (∃ result, read.Branch state.clock state.index state.connection result ∧ result.observation = observation) ↔
         ∃ result, read.Branch state.clock (state.index + branch.outputs.length) branch.connection result ∧
           result.observation = observation := by
@@ -50,7 +46,7 @@ theorem ReadCertificate.preservesAt {μ : Type} (migration : Sql μ) {certificat
     obtain ⟨_, _, _, _, _, found, moved, scan, _⟩ := cert.appended
     obtain ⟨_, before⟩ := ReadCertificate.step_keeps cert.originalScan (Database.tableNamed_some found).2 state.clock state.index values
     obtain ⟨_, after⟩ := ReadCertificate.step_keeps scan (Database.tableNamed_some moved).2 state.clock (state.index + branch.outputs.length) values
-    exact sendStatements_single_observations statement statement values values state.clock
+    exact (sendStatements_single_observations statement statement values values state.clock
       state.clock state.index (state.index + branch.outputs.length) state.connection branch.connection
       (fun _ _ _ step => (RunStep.continued.inj (step.symm.trans before)).2.2)
       (fun _ _ _ step => (RunStep.continued.inj (step.symm.trans after)).2.2)
@@ -59,12 +55,12 @@ theorem ReadCertificate.preservesAt {μ : Type} (migration : Sql μ) {certificat
         (ReadCertificate.output_eq valid cert state.clock state.index
             (state.index + branch.outputs.length) values)
         (ReadCertificate.listed cert.originalScan (Database.tableNamed_some found).2 state.clock
-          state.index values))
+          state.index values))).2
   have actualBranch := Sql.Branch.actual migration state.clock state.index state.connection
   refine Migration.translatesAt_of_observations migration _ _ state domain.2
-    (same _ actualBranch).1 fun observation => ⟨fun seen => ⟨_, actualBranch, ((same _ actualBranch).2 observation).mp seen⟩, ?_⟩
+    fun observation => ⟨fun seen => ⟨_, actualBranch, (same _ actualBranch observation).mp seen⟩, ?_⟩
   rintro ⟨first, ran, seen⟩
-  exact ((same first ran).2 observation).mpr seen
+  exact (same first ran observation).mpr seen
 
 /-- For every sent script as migration, valid certificate, statement with values, predicate and context: if,
 whenever the migration succeeds at the context, the obligations of the certificate hold between the
@@ -121,16 +117,16 @@ statement on the observation, once for each of its executions, and the claim for
 Proof sketch: invert the branch. A stop keeps the connection. A continued branch passes through the chosen
 execution, which keeps the observation, to a branch of the continuation, which keeps it by premise. -/
 theorem Sql.Frame.exec {α β : Type} {statement : Syntax.Statement} {values : List Value}
-    {rest : Output → Sql α} {observe : Connection → β} {state : ExecutionContext}
+    {rest : Reply → Sql α} {observe : Connection → β} {state : ExecutionContext}
     (keeps : ∀ actual next others,
       runScriptStep runContext state.clock state.index state.connection statement values =
         .continued actual next others →
       ∀ found ∈ (RunStep.continued actual next others).executions,
         observe found.next = observe state.connection ∧
-        ∀ selected, OutputChoice
+        ∀ selected, Reply.Allowed
             (runScriptPermits runContext state.clock state.index state.connection statement values)
                 found.output selected →
-          (rest selected).Frame observe (state.next selected found.next)) :
+          (rest selected).Frame observe (state.next found.output selected found.next)) :
     (Sql.exec statement values rest).Frame observe state := by
   intro result branch
   cases branch with

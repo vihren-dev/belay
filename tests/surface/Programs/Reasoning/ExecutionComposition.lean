@@ -1,3 +1,4 @@
+import Belay.Sqlite.Claims.Determinism
 import ExecutionProofs
 import Belay.Sqlite.Claims.Equivalence
 
@@ -48,7 +49,7 @@ theorem reaches_is_essential : ¬ (∀ (first second : Sql Unit) (left right : U
   have falseSame := rule (.pure ()) (.pure ()) (fun _ => .pure 1) (fun _ => .pure 2)
     (Sql.Equiv.on (Sql.Equiv.refl (.pure ())) _) (fun _ _ impossible => impossible.elim)
     initial True.intro
-  have returned := congrArg SqlRun.value (observationProfile_actual falseSame)
+  have returned := congrArg SqlRun.value (falseSame.samples (by decide +kernel))
   contradiction
 
 /-- A transported fresh success claim still quantifies every complete environment. -/

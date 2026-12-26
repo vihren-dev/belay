@@ -42,7 +42,7 @@ theorem lookup_commutes_by_sql_commute (name : Value) :
       obtain ⟨⟨connection, clock⟩, -⟩ := domain
       rw [connection, clock]
       exact obligations),
-    (fun state domain selected => domain.1)]
+    (fun state domain _ _ => domain.1)]
 
 /-- warning: sql_commute left the premise constant open: the clock must give one date at every statement index. A clock that changes is a conflict that this rule does not cover.
 ---

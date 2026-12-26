@@ -92,16 +92,16 @@ def NoNullBlockedId {db : Database} (site : NotBlockedSite db) : Prop :=
   ∀ row ∈ db.raw.rows.getD site.blockedPosition [], (row.values.getD 0 .null).isNull = false
 
 /-- For every database with the site, every environment, and no NULL blocked id: the two guide scripts are
-equivalent ({name}`Sql.EquivAt`) at the initial context of the database. The premises are the rowid alias of
+equivalent ({name}`Sql.View.EquivAt`) at the initial context of the database. The premises are the rowid alias of
 {lit}`customers.id` (in the site) and the row premise {name}`NoNullBlockedId`. Proof sketch: the general law
-{name}`Sql.EquivAt.notIn_notExists_of_rowidAlias` with the two resolutions of the site; the alias cells of an admitted
+{name}`Sql.View.EquivAt.notIn_notExists_of_rowidAlias` with the two resolutions of the site; the alias cells of an admitted
 database are the rowids, the comparison affinity is not TEXT because {lit}`id` has INTEGER affinity, and the cells of
 the scan of {lit}`blocked` are the cells of its rows. -/
 theorem notBlocked_equivalent {db : Database} (site : NotBlockedSite db) (noNull : NoNullBlockedId site) (env : Env) :
-    Sql.EquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial db env) := by
+    (Sql.View.identity (send notBlockedIn)).EquivAt (Sql.View.identity (send notBlockedExists)) (ExecutionContext.initial db env) := by
   have presentCustomers := Database.table_of_findTable db.raw _ _ _ site.foundCustomers
   have presentBlocked := Database.table_of_findTable db.raw _ _ _ site.foundBlocked
-  refine Sql.EquivAt.notIn_notExists_of_rowidAlias (parameters := []) (selectFrame site.inSelect) (selectFrame site.existsSelect)
+  refine Sql.View.EquivAt.notIn_notExists_of_rowidAlias (parameters := []) (selectFrame site.inSelect) (selectFrame site.existsSelect)
     site.customersPosition site.blockedPosition site.customers.columns.length 0 0 _ _ [0] ["id"] ["customer_id"]
     ["1"] site.affinity site.inCollation site.equalsCollation ?_ presentCustomers presentBlocked site.idAlias
     (db.valid.admitted.rowsAliased _ _ presentCustomers) ?_ ?_ site.inScript site.existsScript
@@ -120,7 +120,7 @@ row of a valid database has one cell for each column ({name}`Database.Admitted.r
 {lit}`NOT NULL` column is not NULL ({name}`Database.NotNull`); apply {name}`notBlocked_equivalent`. -/
 theorem notBlocked_equivalent_of_notNull {db : Database} (site : NotBlockedSite db)
     (declared : site.customerIdCell.notNull = true) (env : Env) :
-    Sql.EquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial db env) := by
+    (Sql.View.identity (send notBlockedIn)).EquivAt (Sql.View.identity (send notBlockedExists)) (ExecutionContext.initial db env) := by
   have presentBlocked := Database.table_of_findTable db.raw _ _ _ site.foundBlocked
   refine notBlocked_equivalent site ?_ env
   intro row inRows
@@ -180,7 +180,7 @@ theorem premisesHold_noNullBlocked : NoNullBlockedId premisesHoldSite := by
 /-- The general theorem applies to {name}`premisesHold`: the two scripts are equivalent there, for every
 environment. This is the instance of {name}`notBlocked_equivalent` that shows the premises are satisfiable. -/
 theorem premisesHold_equivalent (env : Env) :
-    Sql.EquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial premisesHold env) :=
+    (Sql.View.identity (send notBlockedIn)).EquivAt (Sql.View.identity (send notBlockedExists)) (ExecutionContext.initial premisesHold env) :=
   notBlocked_equivalent premisesHoldSite premisesHold_noNullBlocked env
 
 /-- On the database {name}`premisesHold` both scripts give one bag with the customer 1, which no blocked id names

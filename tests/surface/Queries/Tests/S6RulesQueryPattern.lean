@@ -155,7 +155,7 @@ theorem lookup_commutes (name : Value) :
       obtain ⟨⟨connection, clock⟩, -⟩ := domain
       rw [connection, clock]
       exact obligations)
-    (fun state domain selected => domain.1)
+    (fun state domain _ _ => domain.1)
   unfold send
   rw [lookup_statements]
   exact this

@@ -10,16 +10,21 @@ namespace Belay.Sqlite.Check
 open Lean Meta Elab Term
 
 /-- Text for the outputs and the result of one run. -/
-private def runText (summary : Bool × List Output) : String :=
+private def runText (summary : Bool × List Reply) : String :=
   s!"{if summary.1 then "returns a value" else "returns no value"}; outputs {reprStr summary.2}"
 
 /-- Decode the summary of the run of a program at a context. -/
 private def summaryOf (program state : Expr) (excluded : Array Name) (excludedLocals : Array FVarId) :
-    TermElabM (Bool × List Output) := do
-  let _ := outputExprInstance
+    TermElabM (Bool × List Reply) := do
+  let _ : ToExpr Reply := {
+    toTypeExpr := mkConst ``Reply
+    toExpr := fun
+      | .rows xs => mkApp (mkConst ``Reply.rows) (toExpr xs)
+      | .done n => mkApp (mkConst ``Reply.done) (toExpr n)
+      | .error code => mkApp (mkConst ``Reply.error) (toExpr code) }
   let type ← inferType program
   let α := type.appArg!
-  dataValue (Bool × List Output) (mkApp3 (mkConst ``Sql.runSummary) α program state) excluded excludedLocals
+  dataValue (Bool × List Reply) (mkApp3 (mkConst ``Sql.runSummary) α program state) excluded excludedLocals
 
 /-- A line that names the initial database of the run, when the claim fixes a database other than the one of
 the witness. A claim about one named context, such as an initial context of a named database, ignores the

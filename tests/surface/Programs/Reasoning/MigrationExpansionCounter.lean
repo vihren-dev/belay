@@ -36,12 +36,12 @@ def expansion : Script := sql r"
 def updateEmail : Script := sql r"UPDATE customers SET email='Beta@X' WHERE id=1"
 
 /-- Run the application first, preserving its returned output list after expansion. -/
-def beforeRun : SqlRun (List Output) :=
+def beforeRun : SqlRun (List Reply) :=
   (Migration.before (send updateEmail) (send expansion)).runFrom
     initial.clock initial.index initial.connection
 
 /-- Run expansion first, then return the application's output list. -/
-def afterRun : SqlRun (List Output) :=
+def afterRun : SqlRun (List Reply) :=
   (Migration.after (send expansion) (send updateEmail)).runFrom
     initial.clock initial.index initial.connection
 
@@ -62,8 +62,8 @@ of {name}`Sql.runFrom` and each view's projection on these concrete scripts. -/
 theorem same_application_observations :
     beforeRun.outputs.allOk = true ∧ afterRun.outputs.allOk = true ∧
     beforeRun.value = some [.done 1] ∧ afterRun.value = some [.done 1] ∧
-    (Migration.beforeView (send updateEmail) (send expansion)).project beforeRun.outputs = [.done 1] ∧
-    (Migration.afterView (send expansion) (send updateEmail)).project afterRun.outputs = [.done 1] ∧
+    (Migration.beforeView (send updateEmail) (send expansion)).project beforeRun.outputs beforeRun.replies = [.done 1] ∧
+    (Migration.afterView (send expansion) (send updateEmail)).project afterRun.outputs afterRun.replies = [.done 1] ∧
     beforeRun.outputs.length = 5 ∧ afterRun.outputs.length = 5 := by decide +kernel
 
 /-- The complete final databases agree, including the new column and both triggers.
@@ -92,7 +92,7 @@ theorem not_full_commutation :
     ¬ Migration.CommutesAt (send expansion) (fun _ => True) (send updateEmail) initial := by
   intro claim
   have same := congrArg (fun observed => observed.2.connection.state.counters)
-    (observationProfile_actual (claim original_domain))
+    (Sql.profile_samples (s := initial) (claim original_domain) (by decide +kernel))
   revert same
   decide +kernel
 
@@ -116,7 +116,7 @@ open Lean Elab Meta
 
 /-- Runtime observations for the pinned-native comparison. The kernel theorems
 above check the same executions independently of this diagnostic serialization. -/
-def report (run : SqlRun (List Output)) : Json :=
+def report (run : SqlRun (List Reply)) : Json :=
   Json.mkObj [
     ("rows", toJson ((run.connection.state.database.rowsAt 0).map (·.values))),
     ("total", toJson run.connection.state.counters.totalChanges),

@@ -19,7 +19,7 @@ theorem inserted_count_or_error (ctx : ExecutionContext) (stmt : Syntax.Statemen
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
       ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧
-        final.outputs = ctx.outputs ++ outputs) ctx := by
+        final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 

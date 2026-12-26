@@ -1,7 +1,7 @@
 import Belay
 
-/-! Success follows the actual output and every nondeterministic result. These fixtures
-separately catch loss of concrete alternatives and loss of the actual oneOf continuation. -/
+/-! Success requires each concrete reply. These fixtures exercise failures on both the first
+and the second listed result. -/
 
 open Belay.Sqlite
 
@@ -16,7 +16,7 @@ def full : Env := { clockAt "2026-10-20 12:00:00" with
 theorem full_complete : full.Complete := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The selected first result succeeds; the other possible result selects a failing query. -/
-def alternativeFails : Sql (List Output) := do
+def alternativeFails : Sql (List Reply) := do
   match ← single (sql r"SELECT x FROM t LIMIT 1") with
   | some (.integer 1) => pure []
   | _ => send (sql r"SELECT x FROM missing")
@@ -29,22 +29,22 @@ theorem alternative_not_success : ¬ Succeeds alternativeFails (fun db => db = s
   have fails : ¬ alternativeFails.SucceedsFrom full.clock 0 (sample.raw.connection full.counters) := by decide +kernel
   exact Succeeds.not_of_failure rfl full_complete fails
 
-/-- Raw continuations can distinguish the oneOf wrapper from each concrete rows output. -/
-def rawRest : Output → Sql (List Output)
-  | .oneOf _ => send (sql r"SELECT x FROM missing")
+/-- Inspect a concrete reply to decide whether to send a failing query. -/
+def firstRest : Reply → Sql (List Reply)
+  | .rows [[.integer 1]] => send (sql r"SELECT x FROM missing")
   | _ => .pure []
 
-/-- The actual interpreter gives this continuation the oneOf wrapper. -/
-def actualFails : Sql (List Output) :=
+/-- The sampled row triggers the failure. -/
+def actualFails : Sql (List Reply) :=
   let (statement, values) := (sql r"SELECT x FROM t LIMIT 1").statements[0]
-  .exec statement values rawRest
+  .exec statement values firstRest
 
-example (result : Model.Bags.Ranked (List Value)) :
-    (rawRest (.rows result)).SucceedsFrom full.clock 1 (sample.raw.connection full.counters) := True.intro
+example :
+    (firstRest (.rows [[.integer 2]])).SucceedsFrom full.clock 1 (sample.raw.connection full.counters) := True.intro
 example : (sample.run actualFails full).outputs.allOk = false := by decide +kernel
 example : ¬ actualFails.SucceedsFrom full.clock 0 (sample.raw.connection full.counters) := by decide +kernel
 
-/-- Checking only concrete rows would miss this actual execution failure. -/
+/-- This time the sampled execution fails. -/
 theorem actual_not_success : ¬ Succeeds actualFails (fun db => db = sample) := by
   have fails : ¬ actualFails.SucceedsFrom full.clock 0 (sample.raw.connection full.counters) := by decide +kernel
   exact Succeeds.not_of_failure rfl full_complete fails

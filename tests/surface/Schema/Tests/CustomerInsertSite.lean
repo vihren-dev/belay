@@ -116,7 +116,7 @@ theorem insert_then_holds (id : Int64) (name : String) (query : Script) (isQuery
     revert valid
     erw [inserted_rows site]
     exact fun valid => afterwards db site guard _ rfl valid.1
-  · simp [ExecutionContext.next, List.allOk, Output.isError] at allOk
+  · simp [ExecutionContext.next, List.allOk, ResponseStatus.ok, Output.isError] at allOk
 
 #print axioms inserted_rows
 #print axioms insert_then_holds

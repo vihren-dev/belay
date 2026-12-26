@@ -42,8 +42,7 @@ theorem count_after_concat :
   all_goals sql_select
 
 /-- For each run of the program from the initial context, no output of the trace is an error.
-The post reads the outputs of the context: the output of the permitted read shows a result that
-the meaning permits ({name}`Model.Output.Shows`), and the second read gives rows. -/
+Both recorded descriptors indicate successful reads, for every reply order. -/
 theorem outputs_without_error :
     concatThenCount.check (fun _ ctx => ∀ output ∈ ctx.outputs, output.isError = false)
       (ExecutionContext.initial tie {}) := by
@@ -52,9 +51,7 @@ theorem outputs_without_error :
     intro output member
     simp only [ExecutionContext.initial, List.nil_append, List.mem_append, List.mem_singleton]
       at member
-    rcases member with rfl | rfl
-    · exact shows.isError_endsRun.1
-    · rfl
+    rcases member with mem | mem <;> rw [mem] <;> decide +kernel
 
 /-- One row of {lit}`t` in the order of the key: the two rows tie, so SQLite may give either. -/
 def firstScript : Script := sql r"SELECT v FROM t ORDER BY k LIMIT 1"
@@ -67,8 +64,7 @@ def concatThenFirst : Sql (Except Nat (List (List Value))) := do
 /-- For each run of the program from the initial context, no output of the trace is an error.
 The output of the second read is a choice between two listed results
 ({name}`Model.Output.oneOf`), so evaluation gives no rows of one result: {lit}`sql_run` reads it
-with {name}`Sql.check_query_meaning` too, and the post holds for each output that the rule allows
-({name}`Model.Output.Shows`). -/
+with {name}`Sql.check_query_meaning` too, and the post holds for each permitted arrangement. -/
 theorem first_without_error :
     concatThenFirst.check (fun _ ctx => ∀ output ∈ ctx.outputs, output.isError = false)
       (ExecutionContext.initial tie {}) := by
@@ -77,7 +73,7 @@ theorem first_without_error :
     intro output member
     simp only [ExecutionContext.initial, List.nil_append, List.mem_append, List.mem_singleton]
       at member
-    rcases member with rfl | rfl <;> exact (Model.Output.Shows.isError_endsRun ‹_›).1
+    rcases member with mem | mem <;> rw [mem] <;> decide +kernel
 
 /-- The resolved query {lit}`SELECT count(*), count(value) FROM t`: one group of all the rows of
 the first table, with two counts. -/
@@ -109,6 +105,6 @@ end PermittedProgramCases
 #print axioms Belay.Sqlite.Sql.check_query_ready_catalog
 #print axioms Belay.Sqlite.Connection.readyRead_of_catalog
 #print axioms Belay.Sqlite.Script.outputOn_ready_catalog
-#print axioms Belay.Sqlite.queryResult_of_shows
+#print axioms Belay.Sqlite.Reply.forall_queryResult_of_returnsResult
 #print axioms Belay.Sqlite.Sql.check_query_of_rows
 #print axioms Belay.Sqlite.Run.testResult_exact

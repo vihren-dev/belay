@@ -44,6 +44,9 @@ def checkedExample (proposition : Expr) (outcome : Outcome) (excluded : Array Na
     | throwError "SQL example could not be printed as a Lean command"
   let `(command| example : $parsedType := by $parsedTactic:tactic) := parsed
     | throwError "SQL example changed shape while printing"
+  -- Both certifications use the same exclusions. Audit their shared constants once
+  -- in the starting environment, while checking each target separately in the kernel.
+  withAuditCache excluded do
   withoutErrToSorry do
     let parsedTarget ← elabType parsedType
     synthesizeSyntheticMVarsNoPostponing

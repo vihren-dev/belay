@@ -20,7 +20,7 @@ private def opened : SqliteProgram Unit := do
 
 /-- A cold handle needs a transient reader during preparation.
 The warm handle can write a private table with the peer lock held. -/
-private def cold : SqliteProgram (List Output) := do
+private def cold : SqliteProgram (List Reply) := do
   opened
   discard <| onConnection 1 (sql r"BEGIN EXCLUSIVE")
   discard <| onConnection 2 (sql r"CREATE TEMP TABLE log(x)")
@@ -30,17 +30,17 @@ private def cold : SqliteProgram (List Output) := do
 
 /-- A deferred transaction with only TEMP writes sees a peer commit
 on MAIN. Its own rollback cannot restore a stale MAIN. -/
-private def refresh : SqliteProgram (List Output) := do
+private def refresh : SqliteProgram (List Reply) := do
   opened
   discard <| onConnection 2 (sql r"CREATE TEMP TABLE log(x); BEGIN; INSERT INTO log VALUES(1)")
   discard <| onConnection 1 (sql r"INSERT INTO t VALUES(2)")
   onConnection 2 (sql r"SELECT x FROM t; ROLLBACK; SELECT x FROM t; SELECT x FROM log")
 
-#guard refresh.run.value.toOption == some [.bag [[.integer 2]], .done 0, .bag [[.integer 2]], .bag []]
+#guard refresh.run.value.toOption == some [.rows [[.integer 2]], .done 0, .rows [[.integer 2]], .rows []]
 
 /-- A blocked implicit commit loses the log entry. A blocked explicit
 commit keeps it until the same transaction can retry. -/
-private def retry : SqliteProgram (List Output) := do
+private def retry : SqliteProgram (List Reply) := do
   opened
   discard <| onConnection 1 (sql r"BEGIN; SELECT * FROM t")
   discard <| onConnection 2 (sql r"CREATE TEMP TABLE log(x);
@@ -50,7 +50,7 @@ private def retry : SqliteProgram (List Output) := do
   onConnection 2 (sql r"COMMIT; SELECT * FROM log; SELECT * FROM t; SELECT total_changes()")
 
 #guard (retry.run.outputs.drop 6).take 5 == [(2, .error 5), (2, .bag []), (2, .done 0), (2, .done 1), (2, .error 5)]
-#guard retry.run.value.toOption == some [.done 0, .bag [[.integer 8]], .bag [[.integer 8]], .bag [[.integer 3]]]
+#guard retry.run.value.toOption == some [.done 0, .rows [[.integer 8]], .rows [[.integer 8]], .rows [[.integer 3]]]
 
 /-- Prepare one statement using the public syntax accepted by a script. -/
 private def save (s : SqliteSystem) (id : Int) (api : Model.PrepareApi) (script : Script) :
@@ -90,5 +90,39 @@ private def shadow : Option Output := do
   return out
 
 #guard shadow == some (.bag [[.integer 7]])
+
+/-- Two handles see the same MAIN image. Handle 2 shadows its table with
+a private table and has a different change count. -/
+private def shared : SqliteSystem := (do
+  openConnection 1 (some "orders")
+  openConnection 2 (some "orders")
+  discard <| onConnection 1 (sql r"CREATE TABLE t(x); INSERT INTO t VALUES (1)")
+  discard <| onConnection 2 (sql r"CREATE TEMP TABLE t(x); INSERT INTO t VALUES (7),(8)")
+  : SqliteProgram Unit).run.system
+
+/-- Either private row can be first. Both share the same successor. -/
+private def readOne : SqliteProgram (List Reply) :=
+  onConnection 2 (sql r"SELECT x FROM t LIMIT 1")
+
+#guard (readOne.run shared).replies == [(2, .rows [[.integer 7]])]
+#guard (readOne.runAll shared).length == 1
+example : readOne.Branch shared none 0 (readOne.run shared) :=
+  SqliteProgram.Branch.actual readOne shared none 0
+#guard (readOne.run shared).outputs == [(2, .oneOf [orderedResult [[7]], orderedResult [[8]]])]
+#guard ((onConnection 1 (sql r"SELECT x, changes() FROM t")).run shared).replies ==
+    [(1, .rows [[.integer 1, .integer 1]])]
+#guard ((onConnection 2 (sql r"SELECT x, changes() FROM t ORDER BY x")).run shared).replies ==
+    [(2, .rows [[.integer 7, .integer 2], [.integer 8, .integer 2]])]
+
+/-- A script returns replies through the host program and raw descriptors
+through the script interface. Both use the same private table. -/
+private def privateRead : Bool := Id.run do
+  let some h := shared.handles.lookup 2 | return false
+  let script := sql r"SELECT x FROM t LIMIT 1"
+  let result := (send script).runSession h.session
+  return result.outputs == (script.runSession h.session).outputs &&
+    result.value == some result.replies && result.replies == [.rows [[.integer 7]]]
+
+#guard privateRead
 
 end SchemaSessionRuns

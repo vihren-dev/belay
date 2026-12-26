@@ -49,7 +49,7 @@ theorem changes_at (state : ExecutionContext) (count : Nat) (known : state.conne
   · simp only [runScriptStep_output, resolved]
     rw [resolvedStepOutput_select state.clock state.index _ [] (value := 0) rfl ready
       (Resolved.Query.permittedOn_of_plain rfl rfl)]
-    exact (changesQuery.returnsResult_possible _ _ _).2 fun result member => ⟨result, member, arrange_sampleRows result⟩
+    exact (changesQuery.returnsResult_possible _ _ _).2 fun result member _ arr => ⟨result, member, arr⟩
   intro result ⟨_, member, arranged⟩ final same
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm

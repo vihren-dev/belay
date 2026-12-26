@@ -14,8 +14,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 def test_execution_views_preserve_raw_context_and_branch_segments(runtime_root: Path, tmp_path: Path) -> None:
     """Installed view laws and kernel fixtures retain values, errors, stops, snapshots,
-    counters and raw clock indices. Duplicate outputs and result-dependent raw/concrete
-    alternatives use the descriptor's actual segment, including bind concatenation."""
+    counters and raw clock indices. Duplicate outputs and result-dependent calls retain
+    the replies from the chosen branch, including across bind concatenation."""
     setup = module_setup(runtime_root, tmp_path)
     configuration = json.loads(setup.read_text())
     allowed = {"propext", "Classical.choice", "Quot.sound"}

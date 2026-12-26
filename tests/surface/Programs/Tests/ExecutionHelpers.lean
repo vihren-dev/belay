@@ -46,7 +46,9 @@ theorem helpers_explicit :
   intro found member selected choice
   simp only [Model.RunStep.executions, List.mem_singleton] at member
   subst member
-  have observed : selected = .done 0 := choice.elim id False.elim
+  have observed : selected = .done 0 := by
+    cases selected <;> simp [Reply.Allowed, Model.Output.Permits] at choice ⊢
+    exact choice.symm
   cases observed
   decide +kernel
 
@@ -67,15 +69,15 @@ theorem helper_errors :
   constructor
   · rw [check_query]
     change ∀ found ∈ Model.RunStep.executions (.continued (.error 1) _ []), ∀ selected,
-      OutputChoice _ found.output selected → _
+      Reply.Allowed _ found.output selected → _
     simp only [Model.RunStep.executions, List.mem_singleton, forall_eq]
-    rw [OutputChoice.forall_iff]
+    rw [← Reply.checked_iff _ _ _ ⟨.error 1, rfl⟩]
     decide +kernel
   · rw [check_single, check_query]
     change ∀ found ∈ Model.RunStep.executions (.continued (.error 1) _ []), ∀ selected,
-      OutputChoice _ found.output selected → _
+      Reply.Allowed _ found.output selected → _
     simp only [Model.RunStep.executions, List.mem_singleton, forall_eq]
-    rw [OutputChoice.forall_iff]
+    rw [← Reply.checked_iff _ _ _ ⟨.error 1, rfl⟩]
     decide +kernel
 
 /-- COMMIT outside a transaction is a modeled error, so conditional handling stays explicit. -/
@@ -84,9 +86,9 @@ theorem commit_error :
       (fun value state => value = .error 1 ∧ state.connection.state.snapshot = none) initial := by
   rw [check_query]
   change ∀ found ∈ Model.RunStep.executions (.continued (.error 1) _ []), ∀ selected,
-    OutputChoice _ found.output selected → _
+    Reply.Allowed _ found.output selected → _
   simp only [Model.RunStep.executions, List.mem_singleton, forall_eq]
-  rw [OutputChoice.forall_iff]
+  rw [← Reply.checked_iff _ _ _ ⟨.error 1, rfl⟩]
   decide +kernel
 
 /-- Sending nothing retains the caller's existing index, trace and connection. -/

@@ -153,9 +153,9 @@ def closeFailure (goal : MVarId) : TacticM (List MVarId) := goal.withContext do
   setGoals [goal]
   try
     evalTactic (← `(tactic| first
-      | (intro allOk; simp [List.allOk, ExecutionContext.next, *] at allOk; done)
-      | (intro allOk; simp [List.allOk, ExecutionContext.next, Model.Output.isError] at allOk; done)
-      | (intro allOk; simp [List.allOk, ExecutionContext.next, *] at allOk)))
+      | (intro allOk; simp [List.allOk, ResponseStatus.ok, ExecutionContext.next, *] at allOk; done)
+      | (intro allOk; simp [List.allOk, ResponseStatus.ok, ExecutionContext.next, Model.Output.isError] at allOk; done)
+      | (intro allOk; simp [List.allOk, ResponseStatus.ok, ExecutionContext.next, *] at allOk)))
     return (← getGoals)
   catch _ => return [goal]
 

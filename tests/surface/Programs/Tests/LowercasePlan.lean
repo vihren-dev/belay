@@ -49,7 +49,7 @@ structure Plan where
   fourthValues : List Value
 
 /-- The four-statement expansion of a plan, sent as a program. -/
-def Plan.migration (plan : Plan) : Sql (List Output) :=
+def Plan.migration (plan : Plan) : Sql (List Reply) :=
   send (expansion plan.tableName plan.storedName plan.sourceName plan.first plan.second plan.firstValues
     plan.secondValues plan.thirdValues plan.fourthValues)
 
@@ -93,13 +93,13 @@ def Plan.Source.expanded {plan : Plan} {connection : Connection} (source : plan.
   source.site.toSite.reached [plan.first, plan.second]
 
 /-- For every plan, connection with the expansion facts, clock and index: if the expansion succeeds from
-that connection, then every branch of the expansion, whatever its raw or concrete choices, ends at a
+that connection, then every branch of the expansion, whatever its concrete replies, ends at a
 connection whose database is the expanded database. Plain words: a successful expansion leaves exactly the
 expanded database, and the counters can be anything. Proof sketch: the general
 {lit}`DerivedColumnMigration.Site.branch_database`. -/
 theorem Plan.Source.after_expansion {plan : Plan} {clock : Option Clock} {index : Nat} {connection : Connection}
     (source : plan.Source connection) (success : plan.migration.SucceedsFrom clock index connection)
-    (run : SqlRun (List Output)) (branch : plan.migration.Branch clock index connection run) :
+    (run : SqlRun (List Reply)) (branch : plan.migration.Branch clock index connection run) :
     run.connection.state.database = source.expanded :=
   source.site.toSite.branch_database plan.firstValues plan.secondValues
     [(plan.first, plan.thirdValues), (plan.second, plan.fourthValues)] rfl source.wide source.aliased

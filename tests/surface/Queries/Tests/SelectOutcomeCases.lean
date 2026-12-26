@@ -74,7 +74,7 @@ theorem missing_table_check (db : Database) (env : Env)
     ((error (· = expected)).symm.trans
       (Run.returnsError_query_iff (script := missingQuery) (one := missingQuery_one) rfl db env _)).symm
   refine ⟨(errorPost 1).mpr rfl, fun holds => absurd ((errorPost 19).mp holds) (by decide), fun holds => ?_⟩
-  exact noResult (fun _ => True)
+  exact noResult _
     ((Run.returnsResult_query_iff (script := missingQuery) (one := missingQuery_one) rfl db env
       _).mpr holds)
 
@@ -126,7 +126,7 @@ theorem unmodeled_stop (db : Database) (env : Env) (noClock : env.clock = none) 
     Sql.check_stopped (state := ExecutionContext.initial db env) step post
   exact ⟨stopped _, fun _ holds => stopped _
       ((Run.returnsResult_query_iff rfl db env (fun _ => True)).mp
-      (holds.mono fun _ _ => trivial)),
+      (holds.mono fun _ _ _ _ => trivial)),
     fun code holds => stopped _ ((Run.returnsError_query_iff rfl db env code).mp holds)⟩
 
 /-- A query of one row of {name}`sample` without an order: the model permits the result of the one
@@ -142,10 +142,8 @@ def bothResults : Output := .oneOf [orderedResult [[.integer 1]], orderedResult 
 * the success post that each result has one row holds, because each alternative has it;
 * the success post that the result is {lit}`[[1]]` fails, because the alternative {lit}`[[2]]`
   does not have it;
-* the post that the trace has the raw choice or one concrete alternative, the bag of one row
-  ({name}`Output.bag`), holds: the check visits the raw choice and each alternative, each with its
-  own trace;
-* the post that the trace has a concrete result fails, because the raw choice keeps its trace.
+* each branch records the same raw choice and exactly its concrete reply;
+* neither branch substitutes the selected rows for the raw choice.
 
 Proof sketch: the model decides each {name}`Sql.check` on the concrete database. -/
 theorem choice_check :
@@ -153,8 +151,10 @@ theorem choice_check :
       | .ok rows => rows.length == 1 | .error _ => false) = true) (ExecutionContext.initial sample {}) ∧
     ¬ (query firstItem rfl).check (fun result _ => (match result with
       | .ok rows => rows == [[.integer 1]] | .error _ => false) = true) (ExecutionContext.initial sample {}) ∧
-    (query firstItem rfl).check (fun _ after => after.outputs = [bothResults] ∨
-      after.outputs = [Output.bag [[.integer 1]]] ∨ after.outputs = [Output.bag [[.integer 2]]])
+    (query firstItem rfl).check (fun result after => after.outputs = [bothResults] ∧
+      (match result with
+      | .ok xs => after.replies == [.rows xs] && (xs == [[.integer 1]] || xs == [[.integer 2]])
+      | .error _ => false) = true)
       (ExecutionContext.initial sample {}) ∧
     ¬ (query firstItem rfl).check (fun _ after =>
       (match after.outputs with | [.rows _] => true | _ => false) = true) (ExecutionContext.initial sample {}) := by

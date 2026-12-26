@@ -33,18 +33,35 @@ private def seven := sql r"SELECT 7"
 
 example : (shop.run (send (overflow ++ seven))).outputs = [.error 1, Output.bag [[.integer 7]]] := by decide +kernel
 
+-- Every execution ends with the reply to SELECT 7. Keep the connection after the
+-- overflow abstract so the kernel need not unfold the first step inside the second.
+set_option maxHeartbeats 300000 in
 example : overflow; seven ~ seven on shop := by
   intro db schema env complete
-  apply observationProfile_of_singletons
-  · exact fun run => Sql.branch_iff_actual _ _ _ _ run (by rfl)
-  · exact fun run => Sql.branch_iff_actual _ _ _ _ run (by rfl)
-  · rfl
+  let initial := ExecutionContext.initial db env
+  let stmt := overflow.statements[0].1
+  let both := Sql.exec stmt [] (fun o => (send seven).map (o :: ·))
+  have step : ∃ next, runScriptStep runContext initial.clock 0 initial.connection stmt [] =
+      .continued (.error 1) next [] := ⟨_, by rfl⟩
+  obtain ⟨next, step⟩ := step
+  have one : both.hasOneBranch initial.clock 0 initial.connection = true := by
+    unfold both
+    rw [Sql.hasOneBranch, step]
+    rfl
+  have two : (send seven).hasOneBranch initial.clock 0 initial.connection = true := rfl
+  apply observationProfile_of_singletons (actualLeft := both.runFrom initial.clock 0 initial.connection)
+  · exact fun run => Sql.branch_iff_actual _ _ _ _ run one
+  · exact fun run => Sql.branch_iff_actual _ _ _ _ run two
+  · dsimp only [both]
+    rw [Sql.runFrom, step]
+    rfl
 
 example : ¬ (seven; overflow ~ seven on shop) := by
   intro same
   let env : Env := { Env.newConnection with clock := some fun _ => 0 }
-  have actual := observationProfile_actual (same shop rfl env ⟨rfl, rfl, rfl, rfl⟩)
-  change some (Output.error 1) = some (Output.bag [[.integer 7]]) at actual
+  have actual := Sql.profile_samples (s := ExecutionContext.initial shop env)
+    (same shop rfl env ⟨rfl, rfl, rfl, rfl⟩) (by decide +kernel)
+  change some (some (Reply.error 1)) = some (some (Reply.rows [[.integer 7]])) at actual
   cases actual
 
 example : (referenceScript ~ deleteScript; bigScript on shop) := by

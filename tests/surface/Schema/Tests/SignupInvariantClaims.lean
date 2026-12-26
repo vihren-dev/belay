@@ -104,7 +104,7 @@ theorem signup_keeps (e : String) (f : Value) :
     | exact trivial
     | refine Sql.sendReached_single (fun _ same => by cases same) fun valid allOk => ?_
   · exact (Holds.reached_iff_holds_of_valid _ _ _ valid.1).2 (site.keeps_of_valid f valid.1 rfl)
-  · simp [ExecutionContext.next, List.allOk, Output.isError] at allOk
+  · simp [ExecutionContext.next, List.allOk, ResponseStatus.ok, Output.isError] at allOk
 
 /-- A database with a site of the signup: one live account for {lit}`a@x`, one deleted account for {lit}`b@x`, and the
 partial unique index of live emails. -/

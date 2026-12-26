@@ -50,7 +50,7 @@ runs. -/
 theorem different_outputs_do_not_agree :
     ¬ Sql.ScopedAt (fun _ _ => True) (send (sql r"SELECT 1")) (send (sql r"SELECT 2")) initial initial := by
   intro agree
-  have outputs := agree.actual.2.1
+  have outputs := (agree.samples (by decide +kernel)).2.1
   revert outputs
   decide +kernel
 
@@ -60,7 +60,7 @@ theorem different_values_do_not_agree :
     ¬ Sql.ScopedAt (fun _ _ => True) ((send (sql r"SELECT 1")).map fun _ => 1)
       ((send (sql r"SELECT 1")).map fun _ => 2) initial initial := by
   intro agree
-  have values := agree.actual.1
+  have values := (agree.samples (by decide +kernel)).1
   revert values
   decide +kernel
 
@@ -72,7 +72,7 @@ theorem unrelated_final_contexts_do_not_agree :
     ¬ Sql.ScopedAt (fun first _ => first = initial) (send (sql r"SELECT 1")) (send (sql r"SELECT 1"))
       initial initial := by
   intro agree
-  have reached := agree.actual.2.2
+  have reached := (agree.samples (by decide +kernel)).2.2
   simp only [ExecutionContext.finish, initial] at reached
   have index := congrArg ExecutionContext.index reached
   simp [ExecutionContext.initial] at index

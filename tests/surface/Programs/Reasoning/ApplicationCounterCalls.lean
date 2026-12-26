@@ -24,7 +24,7 @@ inductive CounterCall where
 /-- Every call takes no argument and gives the outputs of its statement. -/
 @[reducible] def counterSignature : Signature CounterCall where
   Argument _ := Unit
-  Result _ := List Output
+  Result _ := List Reply
 
 /-- The write that changes the email of the customer. -/
 def updateEmail : Script := sql r"UPDATE customers SET email='Beta@X' WHERE id=1"
@@ -52,16 +52,16 @@ theorem no_full_simulation :
     ¬ Simulation plan.migration (fun state => state = initial) counterPairing := by
   intro simulation
   have claim := simulation.commutes .setEmail () initial ⟨rfl, by decide +kernel⟩
-  have counters := congrArg (fun observed => observed.2.connection.state.counters) (observationProfile_actual claim)
+  have counters := congrArg (fun observed => observed.2.connection.state.counters) (Sql.profile_samples (s := initial) claim (by decide +kernel))
   revert counters
   decide +kernel
 
 /-- The read of the total changes gives 1 at the first context and 2 at its migrated context. -/
 theorem total_changes_differ :
-    ((counterPairing.old.run .totalChanges ()).runFrom initial.clock initial.index initial.connection).outputs =
-      [Output.bag [[.integer 1]]] ∧
+    ((counterPairing.old.run .totalChanges ()).runFrom initial.clock initial.index initial.connection).replies =
+      [Reply.rows [[.integer 1]]] ∧
     ((counterPairing.new.run .totalChanges ()).runFrom (migratedFrom initial).clock (migratedFrom initial).index
-      (migratedFrom initial).connection).outputs = [Output.bag [[.integer 2]]] := by
+      (migratedFrom initial).connection).replies = [Reply.rows [[.integer 2]]] := by
   decide +kernel
 
 /-- For every relation that relates the first context to its migrated context: the relation is not a
@@ -72,7 +72,7 @@ Proof sketch: the scoped agreement of the read at the related pair would equate 
 theorem total_changes_breaks_every_entry (related : ExecutionContext → ExecutionContext → Prop)
     (entry : related initial (migratedFrom initial)) : ¬ ScopedSimulation related counterPairing := by
   intro simulation
-  have same := (simulation .totalChanges () initial (migratedFrom initial) entry).actual.2.1
+  have same := ((simulation .totalChanges () initial (migratedFrom initial) entry).samples (by decide +kernel)).2.1
   revert same
   decide +kernel
 
@@ -114,9 +114,9 @@ theorem daily_relation_enters : plan.Related initialDaily (migratedFrom initialD
 because the expansion moved the statement index by four. -/
 theorem clock_reads_differ :
     ((counterPairing.old.run .currentTime ()).runFrom initialDaily.clock initialDaily.index
-      initialDaily.connection).outputs ≠
+      initialDaily.connection).replies ≠
     ((counterPairing.new.run .currentTime ()).runFrom (migratedFrom initialDaily).clock
-      (migratedFrom initialDaily).index (migratedFrom initialDaily).connection).outputs := by
+      (migratedFrom initialDaily).index (migratedFrom initialDaily).connection).replies := by
   decide +kernel
 
 /-- The relation of the lookup theorem is not a scoped simulation once the interface reads the clock
@@ -126,7 +126,7 @@ pair would equate two outputs that {name}`clock_reads_differ` separates. -/
 theorem lookup_relation_fails_with_clock_read : ¬ ScopedSimulation plan.Related counterPairing := by
   intro simulation
   exact clock_reads_differ
-    (simulation .currentTime () initialDaily (migratedFrom initialDaily) daily_relation_enters).actual.2.1
+    ((simulation .currentTime () initialDaily (migratedFrom initialDaily) daily_relation_enters).samples (by decide +kernel)).2.1
 
 #print axioms no_full_simulation
 #print axioms total_changes_differ

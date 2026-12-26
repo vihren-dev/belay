@@ -91,8 +91,8 @@ structure AddCustomerSite (db : Database) (name email : String) where
     (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement []).continues = true
   /-- For each environment and each permitted observation, if the query gives a single ID,
   the insert with that ID continues. -/
-  insertModeled : ∀ (env : Env) (selected : Output),
-    OutputChoice (runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
+  insertModeled : ∀ (env : Env) (selected : Reply),
+    Reply.Allowed (runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
       selectStatement [])
       (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
         selectStatement []).output selected →

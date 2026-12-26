@@ -130,7 +130,7 @@ theorem partialCopy :
 transaction. The statement chosen from the observation writes only TEMP. -/
 def copyIfFound : Sql Unit := do
   let rows ← send (sql r"BEGIN; SELECT x FROM main.t")
-  if rows = [.done 0, Output.bag [[11]]] then
+  if rows = [.done 0, .rows [[11]]] then
     let _ ← send (sql r"INSERT INTO temp.t SELECT x FROM main.t")
     pure ()
 

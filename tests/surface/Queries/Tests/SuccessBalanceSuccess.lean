@@ -55,12 +55,12 @@ theorem balance_of_bounds (db : Database) (a : Value) (position cents account : 
   refine Run.returnsResult.mono ((Run.returnsResult_query_iff rfl db Env.default
     (fun rows => rows.length = 1)).mpr ?_) fun result length => ?_
   case refine_2 =>
-    rw [Bags.Ranked.card_toBag_of_arrange (arrange_sampleRows result), length]
+    rw [Bags.Ranked.card_toBag_of_arrange (arrange_sampleRows result), length _ (arrange_sampleRows result)]
     decide
   refine Sql.check_query_ready_catalog rfl rfl rfl (catalog := db) rfl resolved rfl present calm
     rfl rfl rfl ?_ ?_
   case refine_1.refine_2 =>
-    intro meant meaning list arranged chosen shows
+    intro meant meaning list arranged
     obtain ⟨choice, _, rfl⟩ :=
       Resolved.Query.arrange_meaningOn_ungrouped rfl rfl rfl rfl rfl rfl rfl meaning arranged
     rfl
