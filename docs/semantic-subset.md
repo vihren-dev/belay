@@ -878,9 +878,11 @@ certainly evaluates it. Every other statement in which a JSON function may fail 
 outside the supported subset for that data, because SQLite skips or folds some
 expressions and evaluates a constant `WHERE` term before it reads the rows: a query with
 `FROM`, a write, a failure under `AND`, `OR` or `COALESCE`, and JSONB that the model does not
-read. Each statement sees one clock value, SQLite's
-Julian-day milliseconds from the VFS method `xCurrentTimeInt64`, and different statements
-may see different values (slice 6e2). `CURRENT_TIME`, `CURRENT_DATE` and
+read. The current model supplies one clock value per statement, in
+Julian-day milliseconds from the VFS method `xCurrentTimeInt64`. Different
+statements may see different values (slice 6e2). SQLite guarantees the same
+`now` within one `sqlite3_step()` call. A streamed statement that needs
+different readings across steps is outside this model's clock contract. `CURRENT_TIME`, `CURRENT_DATE` and
 `CURRENT_TIMESTAMP` give it as SQLite's text `HH:MM:SS`, `YYYY-MM-DD` and
 `YYYY-MM-DD HH:MM:SS`, with the seconds truncated; a clock value of zero or less gives
 NULL, and a value after the year 9999 gives SQLite's zero date. The date and time

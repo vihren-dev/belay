@@ -217,8 +217,15 @@ A profile is a named, versioned record stored with each corpus:
 | Engine | SQLite version, source ID and compile options |
 | Connection settings | Those that change statement behavior, such as `foreign_keys` and `recursive_triggers`; settings that do not are listed as ignored, with the reason |
 | Transactions | The transaction mode, and which statement sequences a case runs as one unit |
-| External inputs | The clock value each statement sees. The recorder supplies it to the engine and stores it; native replay supplies the same value |
+| External inputs | The clock readings supplied to the engine, with their scopes. Native replay supplies the same readings. |
 | Other writers | Objects outside the contract, such as a migration tool's bookkeeping table, and what is assumed about them |
+
+Amendment for review, 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+D4 and D11 distinguish an external input from an engine choice. Associate
+each demanded clock reading with its execution step. A controlled profile
+can supply the same value across steps. Reuse earlier statement evidence
+only where it establishes the required readings. Treat unrecorded inputs
+as missing evidence. Preserve frozen corpora and their original profiles.
 
 Storing a timestamp does not make replay deterministic: SQLite reads `'now'`
 from its VFS, including inside trigger bodies and column defaults. The recorder

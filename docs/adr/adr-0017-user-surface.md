@@ -13,6 +13,12 @@ its layer rules), [ADR 0012](adr-0012-query-semantics.md) and
 user guide, the model comparison, the verification systems review and the SQL pain
 points research are in the product repository.
 
+Amendment for review, 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+D11 adds a separate exploration interface for tools. Keep application
+claims independent of search and representation. Expose opaque state,
+advance and evidence operations, including primitives for alternative
+policies. Review signatures before implementation in S5.
+
 Amendment accepted 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
 takes precedence.
 This changes D1 (S3, S6 and S8) and D3. A continuation receives a concrete
