@@ -13,6 +13,7 @@ public import Belay.Sqlite.Model.Catalog.ParentChildLaws
 public import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 public import Belay.Sqlite.Model.Catalog.ParentMapLaws
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Catalog.SchemaLaws
 public import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Catalog.ValidSetLaws
