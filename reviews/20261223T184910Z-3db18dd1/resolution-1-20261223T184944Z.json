@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-23T18:49:44+00:00",
+  "finding": "20261223T184910Z-3db18dd1#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "clockDefault is a public predicate with a different meaning. The native import consumer now checks both predicates on the same column to guard this distinction."
+}

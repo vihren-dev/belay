@@ -207,7 +207,9 @@ private def columnSql (table : CatalogTable) (column : CatalogColumn) (index : N
   if let some d := column.defaultValue then
     -- A closing parenthesis or the next constraint must survive a trailing line comment.
     let source := if d.sourceText.contains "--" then d.sourceText ++ "\n" else d.sourceText
-    let text := if d.form == .datetimeNow then "(" ++ source ++ ")" else source
+    let text := match d.form with
+      | .datetimeNow | .negatedBoolean _ => "(" ++ source ++ ")"
+      | .literal .. | .clock _ => source
     parts := parts ++ ["DEFAULT " ++ text]
   parts := parts ++ ["COLLATE " ++ column.collation.sqlName] ++ (← column.checks.mapM (checkSql table)) ++
     (← column.foreignKeys.mapM referencesSql)

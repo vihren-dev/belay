@@ -45,7 +45,8 @@ def added_cases(affinity: str) -> list[tuple[str, str]]:
 
 @pytest.mark.parametrize("version", ["3.51.0", "3.46.0"])
 def test_added_defaults_match_native(version: str, runtime_root: Path, tmp_path: Path) -> None:
-    """Resolution, execution and comparison retain default values, old rows and catalogs after ADD fails."""
+    """Resolution, execution and comparison retain default values, old rows and catalogs after ADD fails.
+    A negated Boolean default can supply a new row but cannot fill existing rows."""
     binary = library_path(library_binary(version))
     connection = Connection(load_library(binary, version), tmp_path / "profile.db")
     try:
@@ -53,6 +54,11 @@ def test_added_defaults_match_native(version: str, runtime_root: Path, tmp_path:
     finally:
         connection.close()
     cases = [case for affinity in AFFINITIES for case in added_cases(affinity)]
+    cases.extend([
+        ("CREATE TABLE t(id);", "ALTER TABLE t ADD COLUMN b BOOLEAN DEFAULT (NOT FALSE); "
+                                "INSERT INTO t(id) VALUES(7); SELECT * FROM t;"),
+        ("CREATE TABLE t(id); INSERT INTO t VALUES(7);", "ALTER TABLE t ADD COLUMN b BOOLEAN DEFAULT (NOT TRUE);"),
+    ])
     translator = runtime_translator(runtime_root)
     prepared = []
     for index, (setup, sql) in enumerate(cases):

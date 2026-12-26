@@ -155,8 +155,8 @@ theorem constraint_rollback (halted : advance position statement parameters stat
        simp_all [SqlState.finish, Outcome.database, Outcome.persistedDatabase, Option.getD, Outcome.error?] <;>
        subst halted <;> simp_all)
 
-/-- For any position, table position, column without a time default
-({name}`CatalogColumn.clockDefault`), values and states, if ADD COLUMN with the values advances to the next state,
+/-- For any position, table position, column with a constant or absent default
+({name}`CatalogColumn.nonConstantDefault`), values and states, if ADD COLUMN with the values advances to the next state,
 some table exists at that table position in the original state.
 The next database contains that table with the column appended. This table has
 the same row count and rowids, and each original row gains the affinity-applied
@@ -165,7 +165,7 @@ value returned by {name}`readDefaultValue`.
 The proof follows the successful ADD branch and unfolds column extension
 and its row mapping.
 It holds for either value of the flag {lit}`refuses`: a refused addition is no success. -/
-theorem add_column_shape {refuses : Bool} (constant : column.clockDefault = false)
+theorem add_column_shape {refuses : Bool} (constant : column.nonConstantDefault = false)
     (success : advance position (.addColumn target column refuses) parameters state = .next next) :
     ∃ table value, state.database.table target = some table ∧
       readDefaultValue column = .ok value ∧

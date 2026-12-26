@@ -260,7 +260,7 @@ theorem derivedColumn_script_ok {context : ResolveContext} {clock : Option Clock
   obtain ⟨after1, resolved1⟩ := addResolves
   have defaults := definedColumn_defaults table.shape.strict definition
   have read : readDefaultValue (definedColumn table.shape.strict definition) = .ok .null := defaults.2
-  have noClock : (definedColumn table.shape.strict definition).clockDefault = false := defaults.1
+  have constantDefault : (definedColumn table.shape.strict definition).nonConstantDefault = false := defaults.1
   have nullable : (definedColumn table.shape.strict definition).notNull = false :=
     (definedColumn_constraints _ _).1
   have unchecked : (definedColumn table.shape.strict definition).checks = [] := (definedColumn_constraints _ _).2
@@ -271,9 +271,9 @@ theorem derivedColumn_script_ok {context : ResolveContext} {clock : Option Clock
     (database := connection.state.database.addColumn position (definedColumn table.shape.strict definition) .null)
     resolved1 (by rw [Statement.isControl_eq]) (by intro _ _ same; cases same) (by simp [statementClock, Statement.readsClock,
       Statement.clockExpressions_addColumn])
-    (by simp only [SqlState.statementRun, runStatement, noClock, read, noReads, Counters.firstUnknown_nil]; rfl)
+    (by simp only [SqlState.statementRun, runStatement, constantDefault, read, noReads, Counters.firstUnknown_nil]; rfl)
     (by simp [SqlState.statementRun, runStatement])
-    (by simp [SqlState.statementRun, runStatement, Model.step, present, noClock, read, nullable, unchecked])
+    (by simp [SqlState.statementRun, runStatement, Model.step, present, constantDefault, read, nullable, unchecked])
     (by simp [statementOutput])
   have extended : (connection.state.database.addColumn position (definedColumn table.shape.strict definition)
       .null).catalog.findTable tableName = some (position,

@@ -105,19 +105,20 @@ theorem createIndex_send (ctx : ExecutionContext) (stmt : Syntax.Statement) (aft
 
 #print axioms createIndex_send
 
-/-- On any valid connection with the given resolution, a restricted reference default on a populated table reports an error and keeps the connection.
+/-- On any valid connection with the given resolution, adding a REFERENCES column with a
+nonconstant default to a populated table reports the reference error and keeps the connection.
 Proof sketch: the resolution selects the kind rule and its data checks determine the outcome. -/
 theorem addColumn_send (ctx : ExecutionContext) (stmt : Syntax.Statement) (after : ResolveState)
     (pos : Nat) (column : CatalogColumn) (table : Table)
     (valid : ctx.connection.state.Holds (Model.Database.Valid Profile.pinned))
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.addColumn pos column true, after))
     (present : ctx.connection.state.database.table pos = some table)
-    (timed : column.clockDefault = true) (populated : table.rows.isEmpty = false) :
+    (nonconstant : column.nonConstantDefault = true) (populated : table.rows.isEmpty = false) :
     (send ⟨[(stmt, [])]⟩).check (fun outputs final => outputs = [.error ExecutionError.referenceColumnDefault.primaryCode] ∧
       final.connection = ctx.connection) ctx := by
   refine Sql.check_send_of_rule (runScriptStep_addColumn_eq found) valid ?_ ?_
-  · simp [timed, present, populated, RunStep.continues]
-  · simp only [timed, present, populated, Bool.true_or, Bool.not_false, Bool.and_self, ite_true]
+  · simp [nonconstant, present, populated, RunStep.continues]
+  · simp only [nonconstant, present, populated, Bool.true_or, Bool.not_false, Bool.and_self, ite_true]
     exact Sql.sendReached_single (by intro _ same; cases same) (fun _ => ⟨rfl, rfl⟩)
 
 #print axioms addColumn_send

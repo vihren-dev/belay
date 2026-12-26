@@ -194,14 +194,14 @@ def NoWrites (script : List Resolved.Statement) : Prop :=
       query.sources.all (!·.source.isEach) = true ∧ query.compound = none ∧
       (Resolved.Statement.query query subqueries).counterReads = [] ∧ query.sumFree = true
 
-/-- Each definition in the script is one that the model describes: each ADD COLUMN has a time
-default ({name}`CatalogColumn.clockDefault`) or a successful {name}`readDefaultValue` result,
+/-- Each definition in the script is one that the model describes: each ADD COLUMN has a nonconstant
+default ({name}`CatalogColumn.nonConstantDefault`) or a successful {name}`readDefaultValue` result,
 and no statement is CREATE INDEX. Every CREATE TABLE and every other statement is
 unrestricted; the empty script satisfies it. -/
 def ModeledDefinitions (script : List Resolved.Statement) : Prop :=
   ∀ statement ∈ script, match statement with
     | .createTable .. => True
-    | .addColumn _ column _ => (column.clockDefault || (readDefaultValue column).toOption.isSome) = true
+    | .addColumn _ column _ => (column.nonConstantDefault || (readDefaultValue column).toOption.isSome) = true
     | .createIndex .. => False
     | .createView .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. => True
     | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .begin | .commit | .rollback | .prepareError _

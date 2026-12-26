@@ -44,12 +44,15 @@ def default_cases(affinity: str) -> list[QueryCase]:
 def test_literal_catalog_defaults(runtime_root: Path, tmp_path: Path) -> None:
     """Catalog admission and INSERT agree with native rows, affinity conversions and NOT NULL
     failures for each affinity. The mixed table checks DEFAULT VALUES with and without
-    parentheses, including the Boolean columns of SQLite's istrue-500."""
+    parentheses in SQLite's istrue-500. The istrue-510 case reads both negated defaults after INSERT."""
     cases = [case for affinity in AFFINITIES for case in default_cases(affinity)]
     cases.append(QueryCase("parenthesized-literals",
         "CREATE TABLE t(a INTEGER PRIMARY KEY, b BOOLEAN DEFAULT true, c BOOLEAN DEFAULT(true), "
         "d BOOLEAN DEFAULT false, e BOOLEAN DEFAULT(false), n INTEGER DEFAULT (42), s TEXT DEFAULT ('hello'));",
         "INSERT INTO t DEFAULT VALUES RETURNING *;", (), ("default", "parenthesized")))
+    cases.append(QueryCase("istrue-510",
+        "CREATE TABLE t2(a INTEGER PRIMARY KEY, b BOOLEAN DEFAULT(not true), c BOOLEAN DEFAULT(not false));",
+        "INSERT INTO t2(a) VALUES(99); SELECT * FROM t2;", (), ("default", "omitted", "not")))
     translator = runtime_translator(runtime_root)
     prepared = []
     for record in records(cases, part="column-defaults"):

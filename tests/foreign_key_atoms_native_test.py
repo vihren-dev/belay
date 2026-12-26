@@ -75,6 +75,11 @@ PROBES: list[tuple[str, str, str, int, str | None]] = [
      "CREATE TABLE c(x,y,FOREIGN KEY(x,y) REFERENCES p(a,b) ON DELETE SET NULL);"
      "INSERT INTO p VALUES(1,2); INSERT INTO c VALUES(1,99);",
      "PRAGMA foreign_keys=ON; DELETE FROM p; SELECT x,y FROM c;", 0, None),
+    ("negated-boolean-set-default",
+     "CREATE TABLE p(k INTEGER PRIMARY KEY);"
+     "CREATE TABLE c(x DEFAULT (NOT FALSE) REFERENCES p(k) ON DELETE SET DEFAULT);"
+     "INSERT INTO p VALUES(1),(2); INSERT INTO c VALUES(2);",
+     "PRAGMA foreign_keys=ON; DELETE FROM p WHERE k=2; SELECT x FROM c;", 0, None),
     ("repeated-set-default-unused-column",
      "CREATE TABLE p(a,b,PRIMARY KEY(a,a));"
      "CREATE TABLE c(x DEFAULT 3,y DEFAULT 4,FOREIGN KEY(x,y) REFERENCES p(a,b) ON DELETE SET DEFAULT);"

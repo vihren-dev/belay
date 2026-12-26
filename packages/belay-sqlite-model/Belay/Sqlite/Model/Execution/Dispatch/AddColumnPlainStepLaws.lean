@@ -31,7 +31,7 @@ namespace Belay.Sqlite.Model
 
 /-- For every clock, index, connection and parameter list, if the statement resolves to ADD COLUMN at the
 target, an unsupported default or missing target ends the run. On a present table with rows, the
-foreign-key default restriction reports a reference-column error. Otherwise a clock default appends NULL
+foreign-key default restriction reports a reference-column error. Otherwise a nonconstant default permits the addition
 on an empty table and reports a nonconstant-default error on a populated table. For a readable literal
 default, a required NULL on a populated table reports the NULL-default error. A row that fails the column
 checks reports the check-default error. Otherwise the step appends the column with the default and reports
@@ -44,13 +44,13 @@ certificate gives the settings and each effect determines the next database. -/
     (found : resolveStatement context connection.resolveState statement = .ok (.addColumn target column refuses, after)) :
     runScriptStep context clock index connection statement parameters =
       let db := connection.state.database
-      if column.clockDefault || (readDefaultValue column).toOption.isSome then
+      if column.nonConstantDefault || (readDefaultValue column).toOption.isSome then
         match db.table target with
         | none => .ended unmodeledHere
         | some table =>
           if refuses && !table.rows.isEmpty then
             .continued (.error ExecutionError.referenceColumnDefault.primaryCode) connection []
-          else if column.clockDefault then
+          else if column.nonConstantDefault then
             if table.rows.isEmpty then
               .continued (.done 0) (connection.withDatabase (db.addColumn target column .null)) []
             else .continued (.error ExecutionError.nonConstantColumnDefault.primaryCode) connection []
@@ -75,7 +75,7 @@ certificate gives the settings and each effect determines the next database. -/
     simp [Resolved.Statement.clockExpressions_addColumn]
   simp only [statementClock, quiet, reads, Bool.false_eq_true, ite_false, Counters.firstUnknown_nil,
     SqlState.statementRun, runStatement, Model.step, advanceRun_ordinary index _ connection.state _ ordinary]
-  cases timed : column.clockDefault <;> cases read : readDefaultValue column <;>
+  cases nonconstant : column.nonConstantDefault <;> cases read : readDefaultValue column <;>
     simp only [Except.toOption, Option.isSome_none, Option.isSome_some, Bool.or_self,
       Bool.or_true, Bool.true_or, Bool.false_eq_true, ite_false, ite_true,
       Bool.and_true, Bool.not_true, Bool.not_false, Option.isNone_none]
@@ -124,12 +124,12 @@ theorem addColumn_plain_step {context : ResolveContext} {clock : Option Clock} {
     rcases addColumn_resolution_cases plain admitted found bodyOk with ⟨error, rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rw [runScriptStep_prepareError_eq resolution] at step
       cases step; cases noError
-    · have quiet : (definedColumn table.shape.strict definition).clockDefault = false := by
+    · have constantDefault : (definedColumn table.shape.strict definition).nonConstantDefault = false := by
         exact (definedColumn_defaults _ _).1
       have read : readDefaultValue (definedColumn table.shape.strict definition) = .ok .null :=
         (definedColumn_defaults _ _).2
       rw [runScriptStep_addColumn_eq resolution] at step
-      simp only [quiet, read, present, Except.toOption, Option.isSome_some, Bool.or_true, ite_true, Bool.false_eq_true, ite_false] at step
+      simp only [constantDefault, read, present, Except.toOption, Option.isSome_some, Bool.or_true, ite_true, Bool.false_eq_true, ite_false] at step
       repeat' split at step
       all_goals cases step
       all_goals first | contradiction | exact ⟨_, rfl⟩

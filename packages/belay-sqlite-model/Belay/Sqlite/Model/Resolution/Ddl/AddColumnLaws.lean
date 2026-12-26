@@ -69,10 +69,11 @@ theorem strictDefaultFits_of_read {column : CatalogColumn} {value : Value}
   simp only [strictDefaultFits, read] at fits
   cases kind : column.strictType <;> simp_all
 
-/-- A newly defined column starts without a clock default and reads back as NULL.
+/-- A newly defined column has a constant or absent default
+({name}`CatalogColumn.nonConstantDefault` is false) and reads back as NULL.
 Proof sketch: compute the two default checks before adding column constraints. -/
 theorem definedColumn_defaults (strict : Bool) (definition : Syntax.ColumnDefinition) :
-    (definedColumn strict definition).clockDefault = false ∧
+    (definedColumn strict definition).nonConstantDefault = false ∧
     readDefaultValue (definedColumn strict definition) = .ok .null := by
   exact ⟨rfl, rfl⟩
 

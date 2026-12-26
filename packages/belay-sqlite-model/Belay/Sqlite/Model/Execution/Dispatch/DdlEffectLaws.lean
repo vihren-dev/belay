@@ -26,7 +26,7 @@ theorem effect_createTable_ok (clock : Int) (counters : Counters) (parameters : 
   simp [literalStep, runStatement, step, rows]
 
 /-- For every clock value, counters, list of values, database, position, table, column and value: when the table is
-at the position, the column has no time default, its default reads as the value
+at the position, the column has a constant or absent default, its default reads as the value
 ({name}`readDefaultValue`), the column is not NOT NULL with a NULL value over rows, and
 every row with the value appended satisfies the column's CHECK constraints
 ({name}`LiteralData.checkHolds`), ADD COLUMN succeeds with the column appended and the
@@ -34,7 +34,7 @@ value in every row ({name}`Database.addColumn`). Proof sketch: {name}`literalSte
 {name}`step` here, and the premises select its successful branch. -/
 theorem effect_addColumn_ok (clock : Int) (counters : Counters) (parameters : List Value) {database : Database} {target : Nat} {table : Table}
     {column : CatalogColumn} {value : Value} (present : database.table target = some table)
-    (constant : column.clockDefault = false) (read : readDefaultValue column = .ok value)
+    (constant : column.nonConstantDefault = false) (read : readDefaultValue column = .ok value)
     (allowed : (column.notNull && value == .null && !table.rows.isEmpty) = false)
     (checked : table.rows.all (fun row => column.checks.all
       (LiteralData.checkHolds { row with values := row.values ++ [value] })) = true) :
