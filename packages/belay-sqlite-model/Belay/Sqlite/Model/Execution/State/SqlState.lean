@@ -55,11 +55,11 @@ statement, and the one path that publishes a statement's effect (ADR 0013, D8). 
 
 /-- The current connection view, optional transaction snapshot, clock assignment and counters.
 Supply a database and omit the snapshot for an idle connection. -/
-structure SqlState where
+structure SqlStateData (storage : Type) where
   /-- Current connection-visible storage. -/
-  database : Database
+  database : storage
   /-- Pre-BEGIN committed storage; omit it outside a transaction. -/
-  snapshot : Option Database := none
+  snapshot : Option storage := none
   /-- The clock value of the statement at each zero-based position, in SQLite's Julian-day
   milliseconds; 0 at every position by default, for a script that reads no clock. -/
   clock : Nat → Int := fun _ => 0
@@ -67,6 +67,10 @@ structure SqlState where
   read ({name}`Counters`); unknown by default. A rollback restores the database and leaves
   them. -/
   counters : Counters := {}
+
+/-- State for operations local to one database. For example, a local
+constraint check receives only its owning database. -/
+abbrev SqlState := SqlStateData Database
 
 /-- Attach an open transaction to a terminal result. A success becomes pending
 without an error; a failure becomes pending with its position/error. An existing

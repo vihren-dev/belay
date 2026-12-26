@@ -249,7 +249,7 @@ def usesSchema (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) : B
 A query with no source that has a schema name resolves as {name}`resolveSelect` does without an initial
 catalog, so that the initial catalog cannot change it ({lit}`resolveTwoState_ordinary`); a query with such a
 source resolves its sources of {lit}`before` in the initial catalog and all others in the current catalog.
-A schema name other than {lit}`before` is the restriction {name}`RestrictionKind.initialDatabase`. -/
+A current table qualifier is the restriction {name}`RestrictionKind.currentSchema`. -/
 def resolveTwoState (context : ResolveContext) (initial current : Catalog) (query : Syntax.Subquery)
     (subqueries : List Syntax.Subquery) : StatementResolution :=
   if usesSchema query subqueries then resolveSelect context current query subqueries (some initial)

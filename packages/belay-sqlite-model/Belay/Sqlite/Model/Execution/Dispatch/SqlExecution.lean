@@ -33,7 +33,7 @@ def supportedSqlFrom (position : Nat) (script : List (Resolved.Statement × List
 
 /-! Script-directed SQL execution of resolved statements with the clock (ADR 0012, amendment
 5, slice 6e2; ADR 0013, D6). Each statement sees one clock value, which a clock assignment
-gives for its position; evaluation takes it as a parameter ({lit}`SqlState.clock`). The
+gives for its position; evaluation takes it as a parameter ({lit}`SqlStateData.clock`). The
 execution relation relates a script to the outcome of every clock assignment, so a
 verification target quantifies over every clock value of every statement (ADR 0012, owner
 decision 8). A statement that reads no clock ({lit}`Resolved.Statement.readsClock`) runs at

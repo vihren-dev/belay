@@ -28,6 +28,7 @@ public import Belay.Sqlite.Model.Resolution.Select.Operands
 public import Belay.Sqlite.Model.Resolution.Select.QueryAffinity
 public import Belay.Sqlite.Model.Resolution.Select.QueryBody
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumns
+public import Belay.Sqlite.Model.Resolution.Select.SchemaRead
 public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
 public import Belay.Sqlite.Model.Resolution.Select.SourceExpansion
 public import Belay.Sqlite.Model.Resolution.Select.Sources

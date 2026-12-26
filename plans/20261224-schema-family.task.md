@@ -1,6 +1,6 @@
 # Schema families and qualified reads • 2026-12-24
 
-Status: OPEN. This slice covers explicit MAIN and TEMP reads.
+Status: DONE. This slice covers explicit MAIN and TEMP reads.
 
 A Lean caller can construct an explicit connection environment with
 different tables named t at the same local position in MAIN and TEMP.

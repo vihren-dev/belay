@@ -57,7 +57,7 @@ def test_postfix_null_tests_map_to_is_null(parse_sql: Callable[..., Translation]
 
 @pytest.mark.parametrize(("sql", "refused"), [
     ("SELECT main.t.a FROM t;", "main.t.a"),
-    ("SELECT a FROM main.t;", ".t"), ("SELECT a FROM t ORDER BY a NULLS LAST;", "NULLS LAST"),
+    ("SELECT a FROM aux.t;", ".t"), ("SELECT a FROM t ORDER BY a NULLS LAST;", "NULLS LAST"),
     ("SELECT count(DISTINCT a) FROM t;", "DISTINCT"),
     ("SELECT a & 1 FROM t;", "a & 1"),
 ])
