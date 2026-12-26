@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Exec
+import Belay.Sqlite.Model
 import Programs.Clock.ScriptRunExamples
 import Schema.Writes.InsertSelectExamples
 
@@ -86,5 +87,80 @@ def tables (position : Nat) (script : List Syntax.Statement) (values : List (Lis
 -- 3.51.0 gives both results). Each execution has its own later query.
 #guard (allOutputs limitedCopy (overflowValues 3)).map (·.drop 5) ==
   [[.done 1, Output.bag [[.integer 5]]], [.error 1, .rows []]]
+
+open Resolution.Examples
+
+/-- Two rows tie on k. The descending index lets SQLite read 20 first.
+The window selects one value and the final query observes that same value. -/
+def tiedCopy (indexed : Bool) (offset : String) : List Syntax.Statement :=
+  let x := name! "x"
+  let k := name! "k"
+  let src := name! "src"
+  let dst := name! "dst"
+  let index := Syntax.Statement.createIndex (name! "idx_kx_desc") false src
+    [key k, { key x with descending := true }] none
+  let col := column x (some "INT")
+  let projection := [ResultColumn.expression (.identifier x .none) none "x"]
+  [.createTable src [col, column k (some "INT")] []] ++
+    (if indexed then [index] else []) ++
+    [.createTable dst [col] [],
+     .insert src none [[.numeric "10", .numeric "0"], [.numeric "20", .numeric "0"]] [],
+     .insertSelect dst none
+       { columns := projection, source := some { table := src, alias := none }, joins := [],
+         filter := none, groupBy := [], orderBy := [key k], limit := some (.numeric "1"),
+         offset := some (.numeric offset) } [],
+     .select projection (some { table := dst, alias := none }) [] none [] [] none none]
+
+/-- Exactly the final reads of the two allowed writes, in either enumeration order.
+Checking the whole list excludes any additional output. -/
+def tiedReads (indexed : Bool) (offset : String) : Bool :=
+  ((allOutputs (tiedCopy indexed offset)).map List.getLast?).isPerm
+    [some (Output.bag [[.integer 10]]), some (Output.bag [[.integer 20]])]
+
+set_option maxRecDepth 8192 in
+example : tiedReads true "0" = true := by decide +kernel
+#guard tiedReads false "0"
+#guard tiedReads true "1"
+#guard (allOutputs (tiedCopy true "2")).map List.getLast? == [some (.rows [])]
+
+/-- A fixed projection with a hidden sort key and a bound window. -/
+def tiedWindow (offset : Nat) (limit : Option Nat) : Resolved.Query :=
+  { Resolved.Query.oneTable 0 0 none [.column 0] ["x"] with
+    orderBy := [{ key := .expression (.column 1) }], offset, limit }
+
+/-- Compare each small window with first permuting the complete ties,
+including duplicates, then slicing. -/
+def matchesPermutations (input : List (List Value)) : Bool :=
+  (List.range (input.length + 2)).all fun offset =>
+    (none :: (List.range (input.length + 2)).map some).all fun limit =>
+      let q := tiedWindow offset limit
+      let orders := Resolved.groupOrders (q.tieGroupRows (.plain 0) input)
+      let expected := (orders.map (Bags.slice offset limit)).eraseDups
+      (q.visibleOrders (.plain 0) input).isPerm expected
+
+#guard matchesPermutations []
+#guard matchesPermutations [[.integer 1, .integer 0], [.integer 2, .integer 0],
+  [.integer 1, .integer 0], [.integer 4, .integer 1], [.integer 3, .integer 1]]
+
+-- Enumerating the full tie instead of the visible window would require 32! orders.
+/-- Number of enumerated orders when a window cuts a tie of 32 distinct rows.
+The full window exceeds the listing budget. -/
+def largeTie (offset : Nat) (limit : Option Nat) : Option Nat :=
+  let rows := (List.range 32).map fun i => [Value.integer (Int.ofNat i), .integer 0]
+  ((tiedWindow offset limit).windowProductions (.plain 0)
+    { rows, width := 2, fault := .none } true).map List.length
+
+#guard largeTie 15 (some 1) == some 32
+#guard largeTie 0 none == none
+
+/-- A failing first row can move past LIMIT in another order. The sample
+alone cannot certify a complete listing of executions. -/
+def overflowWindow : Resolved.Query :=
+  { Resolved.Query.oneTable 0 0 none [.scalar .abs (.cons (.column 0) .nil)] ["x"] with
+    limit := some 1 }
+
+#guard (overflowWindow.windowProductions (.plain 0)
+  { rows := [[.integer (-9223372036854775808)], [.integer 1]], width := 1,
+    fault := .none } true).isNone
 
 end Belay.Sqlite.Model.InsertSelectExamples

@@ -8,13 +8,16 @@ from tests.lean_server_support import LeanServer, diagnostics, position
 
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_lean("compiler")]
 
+COMPOUND = "INSERT INTO sink SELECT a FROM t UNION SELECT a + 1 FROM t LIMIT 1"
+"""This window can leave distinct databases. Keep its ambiguity separate from a warning."""
+
 SOURCE = '''import Belay
 open Belay.Sqlite
 def pair : Database := db! r"CREATE TABLE t(a INTEGER); CREATE TABLE sink(a INTEGER);
   INSERT INTO t VALUES (1), (2);
   INSERT INTO sink SELECT a FROM t LIMIT 1 /* db_limit */;
   INSERT INTO sink SELECT a FROM t LIMIT 1 OFFSET 1 /* db_offset */;
-  INSERT INTO sink SELECT a FROM t UNION SELECT a + 1 FROM t LIMIT 1 /* db_compound */;
+  INSERT INTO sink SELECT 1 FROM t UNION SELECT 1 FROM t LIMIT 1 /* db_compound */;
   INSERT INTO sink SELECT a FROM t ORDER BY a LIMIT 1 /* db_sorted */;
   INSERT INTO sink SELECT a FROM t /* db_all */;
   INSERT INTO sink SELECT 1 LIMIT 1 /* db_no_source */;
@@ -66,5 +69,19 @@ def test_insert_select_order_warning_in_every_context(runtime_root: Path, tmp_pa
             assert "different results" not in message and "results may be equal" in message, message
         evidence = position(SOURCE, "SELECT a AS evidence")
         assert "2 different results" in by_start[(evidence["line"], evidence["character"])]
+    finally:
+        server.close()
+
+
+def test_db_rejects_multiple_compound_successors(runtime_root: Path, tmp_path: Path) -> None:
+    """The original UNION window can insert different rows. The db! editor must reject that
+    ambiguity even though it accepts the same window when every input yields the same value."""
+    source = SOURCE.split("  INSERT INTO sink", 1)[0] + f'  {COMPOUND};"'
+    server = LeanServer(runtime_root, tmp_path)
+    try:
+        found = diagnostics(server, server.open(source))
+        [error] = [item for item in found if item["severity"] == 1]
+        assert error["range"]["start"] == position(source, COMPOUND)
+        assert "more than one possible result" in error["message"]
     finally:
         server.close()
