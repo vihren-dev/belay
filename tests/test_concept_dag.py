@@ -21,7 +21,7 @@ PACKAGE_ROOTS: dict[str, str] = {
 CORE = PACKAGE_ROOTS["belay-core"]
 """The engine-independent package root."""
 PUBLIC_CORE = frozenset({CORE, CORE + ".Nondeterminism", CORE + ".Nondeterminism.Exec",
-                         CORE + ".Effects", CORE + ".Effects.Exec"})
+                         CORE + ".Effects", CORE + ".Effects.Exec", CORE + ".Symbolic"})
 """Only these shared modules are available across packages."""
 MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
 """The only package allowed to depend on internal model modules."""
