@@ -61,12 +61,11 @@ def test_numbers_follow_the_text_in_subqueries_and_returning(parse_sql: Callable
 
 
 def test_default_of_a_parameter_reaches_the_model(parse_sql: Callable[..., Translation]) -> None:
-    """The model diagnoses a parameter as a nonconstant default. Arithmetic stays unsupported."""
+    """The model diagnoses a parameter as a nonconstant default. Nested parameters must also reach resolution."""
     [table] = [item.value for item in parse_sql("CREATE TABLE d(a DEFAULT (?));").statements()]
     assert table["createTable"]["columns"][0]["constraints"] == [{"default": {"value": parameter(1), "sourceText": "?"}}]
-    with pytest.raises(SqlError) as raised:
-        parse_sql("CREATE TABLE d(a DEFAULT (1+?));").statements()
-    assert raised.value.status == "UNSUPPORTED"
+    [nested] = [item.value for item in parse_sql("CREATE TABLE d(a DEFAULT (1+?));").statements()]
+    assert nested["createTable"]["columns"][0]["constraints"][0]["default"]["sourceText"] == "1+?"
 
 
 def test_default_without_parentheses_is_a_grammar_error(parse_sql: Callable[..., Translation]) -> None:

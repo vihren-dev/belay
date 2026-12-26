@@ -96,8 +96,8 @@ def resolveAssignment (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (ke
 
 /-- The value of an admitted literal DEFAULT before column affinity applies.
 NULL, numeric, text and blob literals are admitted, including a single sign on a
-numeric literal. Bare identifiers are text, except unquoted TRUE and FALSE,
-which are integers. An oversized hexadecimal literal gives SQLite's
+numeric literal. The frontend maps a bare name to a string. Only unquoted
+TRUE and FALSE are identifier literals, and both give integers. An oversized hexadecimal literal gives SQLite's
 {name}`ExprError.hexLiteralTooBig` preparation error, a SQLite rule. Time keywords and compound expressions are model restrictions.
 For example, {assert}`literalDefault (.string [49]) = .ok (.text [49])`. -/
 def literalDefault : Syntax.Expr → Except ValueIssue Value
@@ -109,7 +109,7 @@ def literalDefault : Syntax.Expr → Except ValueIssue Value
   | .identifier name quote =>
     if quote == .none && name.isKeyword (bytes! "true") then .ok (.integer 1)
     else if quote == .none && name.isKeyword (bytes! "false") then .ok (.integer 0)
-    else .ok (.text name.bytes)
+    else .error (.restriction [] .unmodeledDefault)
   | .currentTime _ | .parameter _ => .error (.restriction [] .unmodeledDefault)
   | .negate _ | .positive _ | .compare .. | .and .. | .or .. | .not _
   | .isNull .. | .callStar _ | .call .. | .arithmetic .. | .cast .. | .qualified .. | .collate .. | .exists _

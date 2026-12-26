@@ -6,9 +6,11 @@ public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertSuccessLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
+import all Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
 import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+import all Belay.Sqlite.Model.Resolution.Write.RowWrites
 import all Belay.Sqlite.Model.Mutation.Writes.RowMutation
 import all Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 
@@ -23,6 +25,41 @@ namespace Belay.Sqlite.Model
 theorem Database.Valid.rowid_unique {database : Database} (valid : database.Valid profile) :
     database.RowidsDistinct :=
   valid.admitted.rowidsDistinct
+
+/-- If {name}`fullCells` succeeds and {lean}`i < columns.length`, an omitted
+column at {lean}`i` with expression default {lean}`term` gives {name}`Value.store`
+with that column's affinity applied to the value of {lean}`term` in the
+given context with no row input.
+Proof sketch: use the omitted case of {name}`fullCells_rowWidth` and evaluate
+the expression cell. -/
+theorem fullCells_expression_default {columns : List CatalogColumn} {positions : List Nat}
+    {written cells : List Resolved.Cell} {i : Nat} {term : Resolved.Expr} {text : String}
+    (ok : fullCells columns positions written = .ok cells) (hi : i < columns.length)
+    (missing : positions.idxOf? i = none)
+    (expr : columns[i].defaultValue = some ⟨.expression term, text⟩)
+    (ctx : Resolved.EvalContext) :
+    cells[i]?.map (·.valueAt ctx columns[i].affinity) =
+      some (Value.store columns[i].affinity (term.eval ctx [])) := by
+  have found := ((fullCells_rowWidth _ _ _ _ ok).2 i hi).2 missing
+  rw [expr] at found
+  change cells[i]? = some (.expression term) at found
+  rw [found]
+  rfl
+
+/-- If {name}`fullCells` succeeds and {lean}`i < columns.length`, the first
+written occurrence of column {lean}`i` can supply a value, including NULL.
+In that case the cell has the stored value
+in every evaluation context, regardless of the default.
+Proof sketch: specialize {name}`fullCells_rowWidth` to the written position. -/
+theorem fullCells_explicit_value {columns : List CatalogColumn} {positions : List Nat}
+    {written cells : List Resolved.Cell} {i k : Nat} {v : Value}
+    (ok : fullCells columns positions written = .ok cells) (hi : i < columns.length)
+    (first : positions.idxOf? i = some k) (explicit : written[k]? = some (.value v))
+    (ctx : Resolved.EvalContext) :
+    cells[i]?.map (·.valueAt ctx columns[i].affinity) =
+      some (Value.store columns[i].affinity v) := by
+  rw [((fullCells_rowWidth _ _ _ _ ok).2 i hi).1 k first, explicit]
+  rfl
 
 namespace Resolved
 

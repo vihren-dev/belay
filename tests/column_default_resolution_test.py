@@ -20,7 +20,12 @@ CASES = [
      '.compare .eq (.currentTime "CURRENT_TIMESTAMP") (.currentTime "CURRENT_TIMESTAMP")'),
     ("(foo=foo)", '.compare .eq (.identifier (name! "foo") .none) (.identifier (name! "foo") .none)'),
     ('("foo"="foo")', '.compare .eq (.identifier (name! "foo") .double) (.identifier (name! "foo") .double)'),
-    ("foo", '.identifier (name! "foo") .none'),
+    ("foo", '.string (bytes! "foo")'),
+    ("(foo)", '.identifier (name! "foo") .none'),
+    ("(1+2)", '.arithmetic .add (.numeric "1") (.numeric "2")'),
+    ("(abs(:xyz))", '.call "abs" [.parameter 1]'),
+    ("(98+coalesce(5,:xyz))", '.arithmetic .add (.numeric "98") (.call "coalesce" [.numeric "5", .parameter 1])'),
+    ("((SELECT 1))", '.subquery 0'),
     ("(+foo)", '.positive (.identifier (name! "foo") .none)'),
     ("(+true)", '.positive (.identifier (name! "true") .none)'),
     ("(-FaLsE)", '.negate (.identifier (name! "FaLsE") .none)'),
@@ -57,7 +62,9 @@ def test_default_preparation_boundary(version: str, tmp_path: Path, lean_sysroot
     case of `CASES`; one Lean program checks all of them.
 
     Unmodeled defaults may produce a supported-domain refusal; modeled defaults
-    resolve successfully. Neither may invent a preparation error.
+    resolve successfully. Neither may invent a preparation error. Check that
+    addedColumn excludes outer casts and signs on expressions but admits a
+    signed literal and arithmetic.
     """
     prepares = [native_prepares(version, sql, tmp_path) for sql, _ in CASES]
     checks = "".join(f'''example : constantDefault ({expression}) = {str(prepared).lower()} := by decide +kernel
@@ -69,6 +76,16 @@ def test_default_preparation_boundary(version: str, tmp_path: Path, lean_sysroot
 open Belay.Sqlite.Model
 def catalog : Catalog := [{{ name := name! "t", entry := .table {{
   columns := [{{name := name! "id", declaredType := some "BLOB"}}] }} }}]
-{checks}'''
+{checks}
+def admitsAdded (term : Syntax.Expr) : Bool :=
+  (addedColumn false {{
+    name := name! "n", declaredType := some "TEXT",
+    constraints := [.default term "test"] }}).isSome
+#guard !admitsAdded (.cast (.numeric "1") "TEXT")
+#guard !admitsAdded (.negate (.arithmetic .add (.numeric "1") (.numeric "2")))
+#guard !admitsAdded (.positive (.arithmetic .add (.numeric "1") (.numeric "2")))
+#guard admitsAdded (.negate (.numeric "1"))
+#guard admitsAdded (.arithmetic .add (.numeric "1") (.numeric "2"))
+'''
     lines = compile_checks(source, tmp_path, lean_sysroot, lean_libraries).split()
     assert lines == ["false" if prepared else "true" for prepared in prepares], list(zip(CASES, lines))

@@ -22,7 +22,7 @@ CASES = [
     ("-9223372036854775808", '.negate (.numeric "9223372036854775808")'),
     ("+7", '.positive (.numeric "7")'),
     ("TRUE", '.identifier (name! "TRUE") .none'), ("FaLsE", '.identifier (name! "FaLsE") .none'),
-    ("hello", '.identifier (name! "hello") .none'), ('"true"', '.identifier (name! "true") .double'),
+    ("hello", '.string (bytes! "hello")'), ('"true"', '.string (bytes! "true")'),
 ]
 """Written defaults exercise literal classes, signed boundaries and identifier quoting."""
 
