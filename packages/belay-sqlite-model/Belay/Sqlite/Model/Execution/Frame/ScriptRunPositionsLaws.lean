@@ -159,7 +159,7 @@ theorem StatementExecution.ofAlternatives_index (first second : Nat) (parameters
     simp [StatementExecution.ofRun]
   cases h : StatementExecution.ofRun parameters connection resolved after value alternative.toRun
       (advanceRun first resolved connection.state alternative.toRun) <;>
-    simp_all [Except.map]
+    simp_all [StatementExecution.traceAlternative, Except.map]
 
 /-- For every optional clock, two indexes and resolved statement: if the clock, when the run
 has one, gives the same value at both indexes, the statement's clock value

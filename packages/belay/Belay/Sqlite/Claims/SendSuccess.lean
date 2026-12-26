@@ -32,7 +32,7 @@ theorem Sql.ifOk_send_of_success (db : Database) (env : Env) (statements : List 
   | some outputs =>
     intro _allOk
     obtain ⟨sameConnection, -⟩ := sendStatements_branch_shape statements _ _ _ branch
-      (ScriptConditionsWith.of_not_insertSelect runContext _ _ _ _ single) isBranch
+      single isBranch
     have valid := Script.run_database_valid ⟨statements⟩ db env
     refine reached outputs _ sameConnection ?_
     rw [show ((ExecutionContext.initial db env).finish branch).connection = branch.connection from rfl, sameConnection]

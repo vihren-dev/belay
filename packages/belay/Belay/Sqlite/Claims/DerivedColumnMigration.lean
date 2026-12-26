@@ -157,8 +157,7 @@ theorem Site.branch_database {database : Database.Raw} {tableName : Identifier}
     Sql.allOk_of_succeedsFrom_send _ _ _ _ success
   obtain ⟨counters, reached, -⟩ := site.run_state addValues updateValues triggers same wide aliased foreign recursive ok
   obtain ⟨uniform, -⟩ := sendStatements_branch_shape _ _ _ _ run
-    (ScriptConditionsWith.of_not_insertSelect runContext _ _ _ _
-      (migration_noInsertSelect _ _ _ _ _ _)) branch
+    (migration_noInsertSelect _ _ _ _ _ _) branch
   rw [uniform]
   change (runScriptFrom runContext clock index connection
     (derivedColumnScript tableName definition value addValues updateValues triggers)).connection.state.database = _

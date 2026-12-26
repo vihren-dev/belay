@@ -125,11 +125,16 @@ theorem Sql.branch_map_iff {α β : Type} (function : α → β) (program : Sql 
     | ended reason =>
       rw [Sql.branch_stopped_iff (rest := fun output => (rest output).map function) step]
       constructor
-      · rintro rfl
-        exact ⟨_, (Sql.branch_stopped_iff (rest := rest) step _).mpr rfl, rfl⟩
+      · rintro (rfl | ⟨found, member, selected, tail, choice, branch, rfl⟩)
+        · exact ⟨_, .stopped step, rfl⟩
+        obtain ⟨first, firstBranch, rfl⟩ := (later selected _ _ _ tail).mp branch
+        exact ⟨_, .covered step member choice firstBranch, rfl⟩
       · rintro ⟨first, branch, rfl⟩
-        rw [(Sql.branch_stopped_iff (rest := rest) step first).mp branch]
-        rfl
+        rcases (Sql.branch_stopped_iff (rest := rest) step first).mp branch with
+          rfl | ⟨found, member, selected, tail, choice, tailBranch, rfl⟩
+        · exact .inl rfl
+        exact .inr ⟨found, member, selected, { tail with value := tail.value.map function }, choice,
+          (later selected _ _ _ _).mpr ⟨tail, tailBranch, rfl⟩, rfl⟩
     | continued actual next others =>
       rw [Sql.branch_continued_executions_iff (rest := fun output => (rest output).map function) step]
       constructor
@@ -144,8 +149,7 @@ theorem Sql.branch_map_iff {α β : Type} (function : α → β) (program : Sql 
         exact ⟨found, member, selected, { tail with value := tail.value.map function }, choice,
           (later selected _ _ _ _).mpr ⟨tail, tailBranch, rfl⟩, rfl⟩
 
-/-- For every list of statements with inputs, none of which resolves to an INSERT from a query without
-rules ({name}`ScriptConditionsWith` for {lit}`fromQuery = false`), and every branch of the sent program, the
+/-- For every list of statements with inputs, none of which is INSERT from a query, and every branch of the sent program, the
 branch reaches the connection of the model's script run and has as many outputs as that run. This holds
 for every concrete reply, because a step's next connection does not
 depend on the chosen output. With an INSERT from a query, another execution of the statement can reach another
@@ -155,7 +159,7 @@ same one-output result in both. After a continuing step, which has one execution
 remaining statements. -/
 theorem sendStatements_branch_shape (statements : List (Syntax.Statement × List Value)) :
     ∀ clock index connection (result : SqlRun (List Reply)),
-      ScriptConditionsWith (fun _ => True) (fun _ _ _ resolved _ => resolved.fromQuery = false) runContext clock index connection statements →
+      (∀ entry ∈ statements, entry.1.isInsertSelect = false) →
       (sendStatements statements).Branch clock index connection result →
         result.connection = (runScriptFrom runContext clock index connection statements).connection ∧
         result.outputs.length = (runScriptFrom runContext clock index connection statements).outputs.length := by
@@ -167,17 +171,21 @@ theorem sendStatements_branch_shape (statements : List (Syntax.Statement × List
   | cons head rest later =>
     rcases head with ⟨statement, values⟩
     intro clock index connection result single branch
+    have only := ScriptConditionsWith.of_not_insertSelect runContext clock index connection _ single
     cases step : runScriptStep runContext clock index connection statement values with
     | ended reason =>
-      obtain rfl := (Sql.branch_stopped_iff (rest := fun output => (sendStatements rest).map (output :: ·)) step _).mp
-        branch
-      simp [runScriptFrom, step]
+      rcases (Sql.branch_stopped_iff (rest := fun output => (sendStatements rest).map (output :: ·)) step _).mp
+        branch with rfl | ⟨found, member, _⟩
+      · simp [runScriptFrom, step]
+      · rw [partialExecutions_single _ _ _ _ _ _ (single _ List.mem_cons_self)] at member
+        contradiction
     | continued output next others =>
-      obtain ⟨noOthers, restSingle⟩ := ScriptConditionsWith.single_step single step
+      obtain ⟨noOthers, _⟩ := ScriptConditionsWith.single_step only step
       obtain ⟨selected, tail, _, tailBranch, rfl⟩ :=
         (Sql.branch_continued_iff (rest := fun output => (sendStatements rest).map (output :: ·)) step _ noOthers).mp branch
       obtain ⟨first, firstBranch, rfl⟩ := (Sql.branch_map_iff _ _ _ _ _ _).mp tailBranch
-      obtain ⟨connectionEq, lengthEq⟩ := later _ _ _ first restSingle firstBranch
+      obtain ⟨connectionEq, lengthEq⟩ := later _ _ _ first
+        (fun entry mem => single entry (List.mem_cons_of_mem _ mem)) firstBranch
       simp [runScriptFrom, step, connectionEq, lengthEq]
 
 end Belay.Sqlite

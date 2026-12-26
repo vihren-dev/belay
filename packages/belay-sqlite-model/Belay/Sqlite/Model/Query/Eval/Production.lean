@@ -157,24 +157,33 @@ def Query.windowProductions (context : EvalContext) (query : Query) (source : So
     (bound.tieGroupRows context source.rows))
   return (bound.preferredOrders context source.rows).map fun rows => { rows, failure := none }
 
-/-- Produce all covered source orders. Use access orders for a plain scan,
-one run for a total ordering and ranked windows for ties. An unsupported
-order or fault gives no listing. Streaming preserves the prefix before a
-fault. Buffered production withholds that prefix from the consumer. -/
-def Query.productions (context : EvalContext) (query : Query) (database : Database)
-    (streaming : Bool) : Option (List SourceProduction) :=
+/-- Resolve the source once and evaluate each candidate order independently.
+An outer absence means the source cannot be listed. An absent entry marks
+a gap for just that order. A modeled SQL failure is a present production. -/
+def Query.productionAttempts (context : EvalContext) (query : Query) (database : Database)
+    (streaming : Bool) : Option (List (Option SourceProduction)) :=
   (query.source context database).bind fun source =>
+    let window := fun _ : Unit =>
+      (query.windowProductions context source streaming).map (List.map some)
     match query.sources, query.compound with
     | [{ source := .table position, .. }], none =>
       (database.table position).bind fun table =>
         let orders := Table.accessOrders database.catalog position table
         let ordered := query.totallyOrdered context source.rows
         let free := query.orderBy.isEmpty && query.groupBy.isEmpty && !(query.hasOrCondition && orders.length > 1)
-        if !ordered && !free then query.windowProductions context source streaming
+        if !ordered && !free then window ()
         else
-          ((if ordered then [source] else orders.map fun order => { source with rows := order.map Row.values }).mapM
-            fun candidate => query.productionOver context candidate streaming).map (·.eraseDups)
-    | _, _ => query.windowProductions context source streaming
+          some ((if ordered then [source] else orders.map fun order => { source with rows := order.map Row.values }).map
+            fun candidate => query.productionOver context candidate streaming)
+    | _, _ => window ()
+
+/-- The complete listing for proofs that need coverage of every order.
+When an entry is missing, use {name}`Query.productionAttempts` for the
+available witnesses. Identical complete productions need only one replay. -/
+def Query.productions (context : EvalContext) (query : Query) (database : Database)
+    (streaming : Bool) : Option (List SourceProduction) := do
+  let attempts ← query.productionAttempts context database streaming
+  return (← attempts.mapM id).eraseDups
 
 end Resolved
 end Belay.Sqlite.Model

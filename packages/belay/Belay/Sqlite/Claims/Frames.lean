@@ -50,6 +50,8 @@ theorem ReadCertificate.preservesAt {μ : Type} (migration : Sql μ) {certificat
       state.clock state.index (state.index + branch.outputs.length) state.connection branch.connection
       (fun _ _ _ step => (RunStep.continued.inj (step.symm.trans before)).2.2)
       (fun _ _ _ step => (RunStep.continued.inj (step.symm.trans after)).2.2)
+      (fun _ ended => by cases ended.symm.trans before)
+      (fun _ ended => by cases ended.symm.trans after)
       (ReadCertificate.output_eq valid cert state.clock state.index (state.index + branch.outputs.length) values)
       (runScriptPermits_iff_of_output_eq
         (ReadCertificate.output_eq valid cert state.clock state.index
@@ -80,7 +82,7 @@ theorem ReadCertificate.preservesAt_send (script : Script) {certificate : ReadCe
     Migration.PreservesAt (send script) admitted (send ⟨[(statement, values)]⟩) state :=
   ReadCertificate.preservesAt (send script) valid statement values admitted state fun domain branch reached => by
     rw [(sendStatements_branch_shape _ _ _ _ branch
-      (ScriptConditionsWith.of_not_insertSelect runContext _ _ _ _ single) reached).1]
+      single reached).1]
     exact obligations domain
 
 /-!
@@ -109,8 +111,8 @@ theorem Sql.Frame.pure {α β : Type} (value : α) (observe : Connection → β)
   rw [(Sql.branch_pure_iff _ _ _ _ _).mp branch]
 
 /-- For every statement, values, continuation and observation: the program that sends the statement and
-continues keeps the observation if, for every continuing step of the statement and every execution of the
-step, the execution keeps the observation, and the continuation, for every permitted choice of an output, keeps
+continues keeps the observation if, for every witnessed execution of the statement, including a covered
+order of an incomplete step, the execution keeps the observation, and the continuation, for every permitted choice of an output, keeps
 it from the context after that execution. A step that stops the run needs no premise: it keeps the
 connection. In plain words, a frame claim about a statement and what follows needs the effect of the
 statement on the observation, once for each of its executions, and the claim for the rest.
@@ -118,10 +120,7 @@ Proof sketch: invert the branch. A stop keeps the connection. A continued branch
 execution, which keeps the observation, to a branch of the continuation, which keeps it by premise. -/
 theorem Sql.Frame.exec {α β : Type} {statement : Syntax.Statement} {values : List Value}
     {rest : Reply → Sql α} {observe : Connection → β} {state : ExecutionContext}
-    (keeps : ∀ actual next others,
-      runScriptStep runContext state.clock state.index state.connection statement values =
-        .continued actual next others →
-      ∀ found ∈ (RunStep.continued actual next others).executions,
+    (keeps : ∀ found, Sql.Witnessed state.clock state.index state.connection statement values found →
         observe found.next = observe state.connection ∧
         ∀ selected, Reply.Allowed
             (runScriptPermits runContext state.clock state.index state.connection statement values)
@@ -131,8 +130,11 @@ theorem Sql.Frame.exec {α β : Type} {statement : Syntax.Statement} {values : L
   intro result branch
   cases branch with
   | stopped step => rfl
+  | covered _ member choice later =>
+    obtain ⟨moved, rest⟩ := keeps _ (.inr member)
+    exact (rest _ choice _ later).trans moved
   | continued step member choice later =>
-    obtain ⟨moved, rest⟩ := keeps _ _ _ step _ member
+    obtain ⟨moved, rest⟩ := keeps _ (.inl ⟨_, _, _, step, member⟩)
     exact (rest _ choice _ later).trans moved
 
 /-- For every program, continuation and observation: the program followed by the continuation keeps the
@@ -234,7 +236,12 @@ theorem Sql.Frame.sendStatements_sheltered (position : Nat) :
       (sendStatements statements).Frame (Connection.shelter position) state
   | [], state, _ => Sql.Frame.pure _ _ _
   | (statement, values) :: rest, state, sheltered => by
-    refine Sql.Frame.exec fun actual next others step found member => ?_
+    refine Sql.Frame.exec fun found witnessed => ?_
+    rcases witnessed with ⟨actual, next, others, step, member⟩ | member
+    case inr =>
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, resolution, _⟩ := partialExecutions_origin member
+      rcases sheltered (statement, values) List.mem_cons_self _ _ resolution with
+        ⟨_, impossible, _⟩ | ⟨_, _, impossible⟩ | ⟨_, impossible⟩ <;> contradiction
     have shape : ∀ resolved after,
         resolveStatement runContext state.connection.resolveState statement = .ok (resolved, after) →
         resolved.ShelteredFrom position := sheltered (statement, values) (by simp)
