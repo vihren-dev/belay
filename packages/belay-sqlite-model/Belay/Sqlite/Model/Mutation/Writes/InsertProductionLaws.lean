@@ -1,5 +1,6 @@
 module
 
+import all Belay.Sqlite.Model.Query.Steps.BlockCertainty
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Expressions.InProbeLaws
@@ -151,6 +152,7 @@ theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query 
     simp [Resolved.Query.productionOver, Resolved.Query.settledRun_of_settled settled,
       Resolved.Query.run_quiet context quiet certain single limitParameter offsetParameter plain
         (Resolved.Query.fails_of_nonaggregate context _ noAggregate)]
+  simp only [noAggregate, Bool.false_and, Bool.false_eq_true, ite_false]
   rw [ordered]
   simp only [single, present, Option.bind_some, unordered, ungrouped, List.isEmpty_nil,
     Bool.not_false, Bool.true_and, Bool.not_true, noChoice, Bool.false_eq_true, ite_false]
@@ -233,6 +235,7 @@ private theorem quietInner (db : Database) (q : Query) (safe : q.emptyInner db)
     rw [Query.subqueryRun_of_faultless ctx db outer none single lp op source rfl plain
       (fun r _ => clean r) (Query.fails_of_nonaggregate ctx [] agg) (by simp [Query.distinctRowsCertain, distinct])]
     simp [Query.windowCertain_of_short ctx off short, Query.distinctRecordsCertain_of_none ctx [] distinct]
+    exact Or.inr (by simp [Query.headCertain, recordsCertain, recordsCertainOf, agg])
 
 /-- Every empty base scan accepted by {name}`Query.emptyScan` has exactly one
 production without rows or failures when all its supporting scans pass

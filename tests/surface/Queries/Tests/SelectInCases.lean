@@ -42,7 +42,7 @@ theorem customerIds_run (db : Database) (schema : db.HasCatalog shop) (outer : L
     (by simp [Resolved.Query.distinctRowsCertain, customerIdsQuery])
   have width := Resolved.outerCells_length 2 outer
   rw [run]
-  refine ⟨?_, rfl, by simp [Resolved.Query.windowCertain, Resolved.certainCut, customerIdsQuery]⟩
+  refine ⟨?_, rfl, rfl⟩
   rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl, Resolved.filtered_of_filter_none _ rfl]
   simp only [List.map_map]
   refine List.map_congr_left fun order _ => ?_

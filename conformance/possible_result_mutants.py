@@ -8,7 +8,7 @@ runs against its target case of `conformance.authored_possible_results`.
 from conformance.resolve_mutants import SQLITE
 
 RESULTS = SQLITE + "Query/Eval/PossibleSources.lean"
-"""The results that SQLite may give for a query, and the order of its tie groups."""
+"""The results that SQLite may give for a query."""
 
 WINDOW = SQLITE + "Bags/Window.lean"
 """Bags.Window computes the results of `OFFSET` and `LIMIT` over tie groups."""
@@ -24,7 +24,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "        [Bag.ofList ((g.drop skip).take (n + 1))].flatMap fun kept =>"),
     "one_row_too_many": (WINDOW, CUT,
         "        (Bag.subBagsOf (min (n + 2) (g.length - skip)) g).flatMap fun kept =>"),
-    "desc_not_reversed": (RESULTS,
+    "desc_not_reversed": (SQLITE + "Query/Eval/QueryOutputs.lean",
         "  (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) first.2 second.2).isLE",
         "  (compareSort (query.orderBy.map fun term => (false, term.collation)) first.2 second.2).isLE"),
 }

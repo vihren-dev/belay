@@ -8,7 +8,6 @@ public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Query.Calm.QueryReadiness
-import Belay.Sqlite.Model.Query.Eval.PossibleSources
 import Belay.Sqlite.Model.Query.Eval.QueryOperations
 import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 

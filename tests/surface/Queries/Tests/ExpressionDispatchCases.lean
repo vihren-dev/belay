@@ -169,12 +169,11 @@ example :
     (sql "SELECT 1 WHERE (SELECT group_concat(x) FROM t)='never'").outputOn t =
       some (.rows []) := by decide +kernel
 
-/-- Eight source rows exceed the permutation budget. The public output retains the
-concatenation in scan order. -/
+/-- Eight rows exceed the permutation budget. A scalar reader cannot certify a
+concatenation from the sampled order alone. -/
 example :
     let t := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2),(3),(4),(5),(6),(7),(8);"
-    permitted t (sql "SELECT (SELECT group_concat(x) FROM t)")
-      [[.text "1,2,3,4,5,6,7,8".toUTF8.toList]] := by decide +kernel
+    refused t (sql "SELECT (SELECT group_concat(x) FROM t)") := by decide +kernel
 
 /-- A scalar DISTINCT on the initial table reads the same sample on any two current
 databases. The agreement law uses the initial table for the body and no table for the root. -/

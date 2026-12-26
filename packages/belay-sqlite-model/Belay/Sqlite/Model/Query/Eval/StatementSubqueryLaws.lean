@@ -92,7 +92,10 @@ are false there, and {name}`Query.distinctRowsCertain` holds. Then {name}`Query.
 * marks the first row and the complete rows certain when their respective windows are certain
   and either the limit is zero or {name}`Query.distinctRecordsCertain` holds, and
 * uses the same condition for the first-column rows with their own window, except that a
-  window with no limit and zero offset needs only window certainty.
+  window with no limit and zero offset needs no distinctness check.
+
+All three flags also require a zero bound limit or {name}`Query.headCertain`
+on the source rows of the bound query.
 
 Proof sketch: binding preserves the query shape. Apply {name}`Query.settledRun_single` with
 the row test and simplify the source and run faults. -/
@@ -106,14 +109,15 @@ theorem Query.subqueryRun_clean (context : EvalContext) (database : Database)
     (noMustFail : bound.mustFail context source.rows = false)
     (noMayFail : bound.mayFail context source.rows = false)
     (distinct : bound.distinctRowsCertain context source.rows = true) :
+    let fixed := bound.limit == some 0 || bound.headCertain context source.rows
     let kept := bound.limit == some 0 || bound.distinctRecordsCertain context source.rows
     query.subqueryRun context database outer initial =
       { rows := bound.results context source.rows, fault := .none,
-        firstCertain := bound.windowCertain context source.rows
+        firstCertain := fixed && bound.windowCertain context source.rows
           (some (min 1 (bound.limit.getD 1))) && kept,
-        rowsCertain := bound.windowCertain context source.rows bound.limit &&
+        rowsCertain := fixed && bound.windowCertain context source.rows bound.limit &&
           (kept || bound.limit.isNone && bound.offset == 0),
-        sourceCertain := bound.windowCertain context source.rows bound.limit true && kept,
+        sourceCertain := fixed && bound.windowCertain context source.rows bound.limit true && kept,
         ending := .done } := by
   obtain ⟨limit, offset, shape⟩ := Query.bindWindow_some _ query bound window
   have boundSingle : bound.compound = none := by rw [shape]; exact single
@@ -133,7 +137,8 @@ a faultless source, no overflow and {name}`Query.distinctRowsCertain`, the run o
 subquery for the outer row has the result rows of the query over the source rows, no fault, and
 ends done, with the certainty flags of {name}`Query.subqueryRun_clean` for the query itself.
 The first row and derived source require record certainty or a zero limit. The first-column
-window also admits an unlimited window with zero offset. Each flag requires its window test.
+window also admits an unlimited window with zero offset. Each flag requires its window test
+and either a zero limit or {name}`Query.headCertain` on the source rows.
 Proof sketch: the window binds to the query ({name}`Query.bindWindow_literal`), and expressions
 without a fault give no failure ({name}`Query.mustFail_of_faultless`,
 {name}`Query.mayFail_of_faultless`). -/
@@ -148,14 +153,15 @@ theorem Query.subqueryRun_of_faultless (context : EvalContext) (database : Datab
       (expression.evaluate context row).2 = .none)
     (noOverflow : query.fails context source.rows = false)
     (distinct : query.distinctRowsCertain context source.rows = true) :
+    let fixed := query.limit == some 0 || query.headCertain context source.rows
     let kept := query.limit == some 0 || query.distinctRecordsCertain context source.rows
     query.subqueryRun context database outer initial =
       { rows := query.results context source.rows, fault := .none,
-        firstCertain := query.windowCertain context source.rows
+        firstCertain := fixed && query.windowCertain context source.rows
           (some (min 1 (query.limit.getD 1))) && kept,
-        rowsCertain := query.windowCertain context source.rows query.limit &&
+        rowsCertain := fixed && query.windowCertain context source.rows query.limit &&
           (kept || query.limit.isNone && query.offset == 0),
-        sourceCertain := query.windowCertain context source.rows query.limit true && kept,
+        sourceCertain := fixed && query.windowCertain context source.rows query.limit true && kept,
         ending := .done } :=
   Query.subqueryRun_clean context database outer initial single found clean
     (Query.bindWindow_literal context.parameters query limitParameter offsetParameter) noOverflow

@@ -295,4 +295,11 @@ def Query.run (context : EvalContext) (query : Query) (rows : List (List Value))
           else if bound.mayFail context rows then .may else .none,
         overflow := bound.fails context rows certificate, mismatch := false }
 
+/-- The order of a query's records by its {lit}`ORDER BY` terms: {lit}`query.recordOrder a b` is
+true when the sort values of {lit}`a` come before those of {lit}`b`, or tie with them, by the
+direction and the collation of each term ({name}`compareSort`). Without {lit}`ORDER BY`, it is
+true for every two records. -/
+def Query.recordOrder (query : Query) (first second : Record) : Bool :=
+  (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) first.2 second.2).isLE
+
 end Belay.Sqlite.Model.Resolved

@@ -116,7 +116,8 @@ def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (
     else some .refused
 
 /-- Decide the expression case after the raw statement run. An old exact result or error needs
-fixed result records and fixed reads. A sample needs successful total reads,
+fixed result records and fixed reads. An exhaustive listing can admit an aggregate reader
+even when its scalar head varies across input orders. A sample needs successful total reads,
 a successful ending, a ranking and admitted observations. It carries the exact alternatives when
 {name}`ExpressionRoot.listings` succeeds within {name}`expressionListingBudget`. -/
 def ExpressionRoot.answer {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
@@ -126,7 +127,8 @@ def ExpressionRoot.answer {q : Query} (p : ExpressionRoot q) (base : EvalContext
   let src := q.source base db initial
   let ls := p.levels base db initial [] p.subs.length
   let checked := fun sample => p.tree.checkReads db initial
-    (p.checkBodies base db initial sample old p.subs.length) ctx ls.tail none
+    (p.checkBodies base db initial sample
+      (old || sample && (p.listings base db initial expressionListingBudget).isSome) p.subs.length) ctx ls.tail none
   let fixed := src.any fun s =>
     q.listableOn ctx s.rows &&
       (p.expansion.children == .nil || (p.tree.onlyRankings ctx db initial none).isSome) &&
