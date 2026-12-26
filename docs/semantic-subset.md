@@ -853,3 +853,14 @@ the connection-visible state from its committed snapshot when a transaction
 remains open. The model does not report a final uncommitted transaction as
 committed. Resource, concurrency and crash failures remain outside
 the fixed execution assumptions. See [execution profiles](execution-profile.md).
+
+### Clock readings in recorded writes
+
+`SqliteSystem.runRecorded` uses the ordinary system step with the supplied
+clock. When a recording has no reading, an empty UPDATE target can still
+admit a clock in SET. This requires no RETURNING, subqueries or write
+rules, and a filter without clock reads or fallible calls. The model
+checks this separately for each possible state. The proof
+`SqliteSystem.runRecorded_clock_independent` covers the entire step for
+every clock assignment admitted by this test. Use `SqliteSystem.run`
+when a clock must be supplied for every syntactic clock dependency.

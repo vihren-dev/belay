@@ -138,6 +138,32 @@ def run (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option
     runScriptStepWith .ended (s.dispatch id h statement index parameters)
       context clock index h.current statement parameters
 
+/-- A sufficient test for an empty write whose outcome cannot depend on the clock.
+An empty UPDATE target bypasses all assignments. The support check can still inspect
+the filter, so exclude clock reads, subqueries and fallible calls there. -/
+def emptyWrite (db : Database) : Resolved.Statement → Bool
+  | .update target _ filter [] [] none =>
+    (db.table target).any (·.rows.isEmpty) &&
+      filter.toList.all fun e => !e.readsClock && !e.any Resolved.Expr.isFallibleCall && !e.any Resolved.Expr.namesSubquery
+  | _ => false
+
+/-- Check for a clock-independent empty write on the selected handle.
+Use this only when an observation supplies no time. -/
+def canOmitClock (s : SqliteSystem) (id : Int) (context : ResolveContext) (statement : Syntax.Statement) : Bool :=
+  (statement matches .update ..) &&
+    (s.handles.lookup id).any fun h =>
+      (resolveStatement context h.current.resolveState statement).toOption.any fun pair =>
+        pair.1.readsClock && emptyWrite h.current.state.database pair.1
+
+/-- Run one recorded statement through {name}`run`. A missing reading can stand
+for any clock only when {name}`canOmitClock` certifies the write. For example,
+an empty UPDATE can skip a timestamp assignment. Supply the observed clock
+whenever the recording includes one. -/
+def runRecorded (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option Clock)
+    (index : Nat) (statement : Syntax.Statement) (parameters : List Value) : SystemStep :=
+  let supplied := if clock.isNone && s.canOmitClock id context statement then some (fun _ => 0) else clock
+  s.run id context supplied index statement parameters
+
 end SqliteSystem
 
 end Belay.Sqlite.Model

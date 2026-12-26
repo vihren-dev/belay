@@ -5,6 +5,17 @@ import all Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import all Belay.Sqlite.Model.Execution.State.System
 
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
+import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
+import all Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Mutation.Writes.RowMutation
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
+import all Belay.Sqlite.Model.Expressions.ExprEval
+
 public section
 
 set_option doc.verso true
@@ -77,5 +88,73 @@ theorem run_project (s : SqliteSystem) (id : Int) (h : SqliteHandle)
   split <;> try rfl
   split <;> try rfl
   simp [dispatch, free, lift_project]
+
+/-- For an empty target, the supported UPDATE has the same computation at
+all clock values. Proof sketch: the filter passes the check on the empty
+row, and both the scan and the stored row list are empty. -/
+private theorem update_empty (state : SqlState) (params : List Value) (x y : Int)
+    (target : Nat) (assignments : List (Nat × Resolved.Expr)) (filter : Option Resolved.Expr)
+    (safe : emptyWrite state.database (.update target assignments filter [] [] none)) :
+    state.statementRun x params (.update target assignments filter [] [] none) =
+      state.statementRun y params (.update target assignments filter [] [] none) := by
+  cases present : state.database.table target with
+  | none => simp [emptyWrite, present] at safe
+  | some table =>
+    simp [emptyWrite, present, List.all_eq_true] at safe
+    obtain ⟨empty, quiet⟩ := safe
+    have checks (ctx : Resolved.EvalContext) :
+        Resolved.anyMayFail ctx [[]] filter.toList = false := by
+      apply Resolved.anyMayFail_of_safe
+      intro row e member
+      have ok := quiet e (by simpa using member)
+      simp [Resolved.Expr.mayFailOn, Resolved.Expr.fault_without_subqueries ctx row e ok.1.2 ok.2]
+    have scan : table.scanRows = [] := by
+      simpa [empty] using table.scanRows_perm.length_eq
+    have noRows (ctx : Resolved.EvalContext) (es : List Resolved.Expr) :
+        Resolved.anyMayFail ctx [] es = false := by rfl
+    cases alias : table.shape.rowidAlias <;>
+      simp only [SqlState.statementRun, runStatement, present, LiteralData.updated, updateOutcome,
+        LiteralData.updateMismatch, alias, scan, empty, List.filter_nil, List.map_nil, List.any_nil,
+        Bool.and_false, updateJsonReady, checks, noRows, Option.map_none]
+
+/-- Every certified write has the same computation and observations at all
+clock values. Proof sketch: apply the empty write calculation. With no
+RETURNING list, outputs depend only on the transition and counters. -/
+private theorem empty_independent (state : SqlState) (params : List Value) (x y : Int)
+    (stmt : Resolved.Statement) (safe : emptyWrite state.database stmt) :
+    state.statementRun x params stmt = state.statementRun y params stmt ∧
+    ∀ run transition, Output.ofStep x params stmt state run transition =
+      Output.ofStep y params stmt state run transition := by
+  unfold emptyWrite at safe
+  split at safe
+  · exact ⟨update_empty state params x y _ _ _ safe, fun _ _ => by
+      simp only [Output.ofStep, statementOutput, returnedRows, List.isEmpty_nil, ite_true]⟩
+  · contradiction
+
+/-- If {name}`canOmitClock` holds, {name}`runRecorded` with no clock gives the
+same system step as {name}`run` with any supplied clock. This includes outputs,
+all alternative executions, handle state, counters and file images.
+Proof sketch: resolve the statement on the selected handle. The certified write
+has the same computation and outputs at both times, so dispatch makes the
+same decision even in the presence of locks. -/
+theorem runRecorded_clock_independent (s : SqliteSystem) (id : Int) (context : ResolveContext)
+    (index : Nat) (sql : Syntax.Statement) (params : List Value) (clock : Clock)
+    (safe : s.canOmitClock id context sql) :
+    s.runRecorded id context none index sql params = s.run id context (some clock) index sql params := by
+  simp only [runRecorded, Option.isNone_none, safe, Bool.and_self, ite_true]
+  unfold canOmitClock at safe
+  have safe := (Bool.and_eq_true _ _ |>.mp safe).2
+  cases live : s.handles.lookup id with
+  | none => simp [live] at safe
+  | some h =>
+    cases found : resolveStatement context h.current.resolveState sql with
+    | error err => simp [live, found, Except.toOption] at safe
+    | ok pair =>
+      obtain ⟨stmt, after⟩ := pair
+      simp [live, found, Except.toOption] at safe
+      obtain ⟨same, observe⟩ := empty_independent h.current.state params 0 (clock index) stmt safe.2
+      simp only [run, live, runScriptStepWith, found, statementClock, safe.1, ite_true,
+        Option.map_some, same, dispatch, ranScriptStep, StatementExecution.ofAlternatives,
+        StatementExecution.ofRun, observe]
 
 end Belay.Sqlite.Model.SqliteSystem
