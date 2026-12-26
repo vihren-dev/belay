@@ -152,7 +152,14 @@ def Syntax.Statement.defaultFields : List (String × String × Lean.Json) :=
   [("select", "subqueries", .arr #[]), ("insert", "subqueries", .arr #[]), ("update", "subqueries", .arr #[]),
    ("delete", "subqueries", .arr #[]), ("update", "alias", .null), ("delete", "alias", .null),
    ("select", "having", .null), ("select", "distinct", .bool false),
-   ("select", "compound", .null)]
+   ("select", "compound", .null), ("createTable", "temporary", .null),
+   ("createView", "temporary", .null), ("createTrigger", "temporary", .null),
+   ("createTrigger", "targetSchema", .null)] ++
+  ["createView", "createTable", "createIndex", "addColumn",
+   "renameTable", "renameColumn", "dropColumn", "dropTable",
+   "dropView", "dropIndex", "insert", "insertSelect",
+   "update", "delete", "pragma", "createTrigger",
+   "dropTrigger"].map fun name => (name, "schema", .null)
 
 /-- The JSON of a statement with each missing field of {name}`Syntax.Statement.defaultFields`
 added with its default to the object of its constructor. Any other JSON stays as it is, so the
@@ -289,6 +296,12 @@ does not show the split of the two types. For example, {lit}`no such table: t` i
 {lit}`{"noSuchTable": {"name": "t"}}` and {lit}`no such column: a` is
 {lit}`{"noSuchColumn": {"name": "a"}}`, the derived form of each constructor. -/
 def PrepareError.toJson : PrepareError → Lean.Json
+    | .unknownDatabase name => Lean.Json.mkObj [("unknownDatabase", Lean.Json.mkObj [("name", Lean.toJson name)])]
+    | .temporaryQualified => .str "temporaryQualified"
+    | .temporaryTriggerQualified => .str "temporaryTriggerQualified"
+    | .foreignSchema isView object schema =>
+      .mkObj [("foreignSchema", .mkObj [("isView", .bool isView), ("object", Lean.toJson object),
+        ("schema", Lean.toJson schema)])]
     | .viewVariables => Lean.Json.str "viewVariables"
     | .tableExists name => Lean.Json.mkObj [("tableExists", Lean.Json.mkObj [("name", Lean.toJson name)])]
     | .viewExists name => Lean.Json.mkObj [("viewExists", Lean.Json.mkObj [("name", Lean.toJson name)])]

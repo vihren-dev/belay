@@ -54,7 +54,8 @@ theorem resolveCommonTableWrite_same (context : ResolveContext) (catalog after :
     (statement : Resolved.Statement)
     (each : ∀ index resolved shapes after statement, resolveWrite index resolved shapes = .ok (statement, after) →
       after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false)
-    (ok : resolveCommonTableWrite context catalog field tableName scopeOf subqueries resolveWrite =
+    {env : ReadEnvironment}
+    (ok : resolveCommonTableWrite context catalog field tableName scopeOf subqueries resolveWrite env =
       .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   unfold resolveCommonTableWrite resolveCommonTableWriteTraced resolveViewTargetTraced at ok
@@ -92,9 +93,9 @@ stage; both sides are equal by definition. -/
 
 /-- For every lookup the projection rejects a write to an existing sequence table,
 uses the continuation for another table, and otherwise picks the view or missing case. Proof sketch: split on the lookup; both sides are equal by definition. -/
-@[traced_drop] theorem Traced.drop_withTarget (catalog : Catalog) (table : Identifier) (refusesSystem : Bool)
+@[traced_drop] theorem Traced.drop_withTarget (catalog : Catalog) (owner : SchemaId) (table : Identifier) (refusesSystem : Bool)
     (viewCase missingCase : TracedResolution) (found : Nat → CatalogTable → TracedResolution) :
-    (Traced.withTarget catalog table refusesSystem viewCase missingCase found).drop =
+    (Traced.withTarget catalog owner table refusesSystem viewCase missingCase found).drop =
       match catalog.findTable table with
       | some (position, entry) =>
         if table.sameName Catalog.sequenceName then restrict [0] .systemTable else (found position entry).drop
@@ -121,7 +122,8 @@ theorem resolveInsert_same (context : ResolveContext) (catalog after : Catalog)
     (conflicts : List Syntax.ConflictClause) (algorithm : Option ConflictAlgorithm)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveInsert context catalog tableName names rows conflicts algorithm returning subqueries shapes =
+    {env : ReadEnvironment}
+    (ok : resolveInsert context catalog tableName names rows conflicts algorithm returning subqueries shapes none env =
       .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   unfold resolveInsert resolveInsertTraced at ok
@@ -139,7 +141,8 @@ theorem resolveInsertQuery_form (context : ResolveContext) (catalog after : Cata
     (tableName : Identifier) (names : Option (List Identifier)) (body : Syntax.SelectBody)
     (conflicts : List Syntax.ConflictClause) (algorithm : Option ConflictAlgorithm)
     (returning : List Syntax.ResultColumn) (statement : Resolved.Statement)
-    (ok : (resolveInsertQueryTraced context catalog tableName names body conflicts algorithm returning).drop =
+    {env : ReadEnvironment}
+    (ok : (resolveInsertQueryTraced context catalog tableName names body conflicts algorithm returning env).drop =
       .ok (statement, after)) :
     after = catalog ∧ ((∃ error, statement = .prepareError error) ∨
       ∃ table cells query clauses returning algorithm subqueries,
@@ -166,7 +169,8 @@ theorem resolveInsertQuery_same (context : ResolveContext) (catalog after : Cata
     (tableName : Identifier) (names : Option (List Identifier)) (body : Syntax.SelectBody)
     (conflicts : List Syntax.ConflictClause) (algorithm : Option ConflictAlgorithm)
     (returning : List Syntax.ResultColumn) (statement : Resolved.Statement)
-    (ok : (resolveInsertQueryTraced context catalog tableName names body conflicts algorithm returning).drop =
+    {env : ReadEnvironment}
+    (ok : (resolveInsertQueryTraced context catalog tableName names body conflicts algorithm returning env).drop =
       .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   obtain ⟨rfl, ⟨error, rfl⟩ | ⟨_, _, _, _, _, _, _, rfl⟩⟩ := resolveInsertQuery_form _ _ _ _ _ _ _ _ _ _ ok <;>
@@ -183,7 +187,8 @@ theorem resolveUpdate_same (context : ResolveContext) (catalog after : Catalog)
     (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes =
+    {env : ReadEnvironment}
+    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes none env =
       .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   unfold resolveUpdate resolveUpdateTraced at ok
@@ -202,7 +207,8 @@ prepare error. -/
 theorem resolveDelete_same (context : ResolveContext) (catalog after : Catalog)
     (tableName : Identifier) (alias : Option Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
     (subqueries : List Resolved.Query) (shapes : SubqueryShapes) (statement : Resolved.Statement)
-    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes = .ok (statement, after)) :
+    {env : ReadEnvironment}
+    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes none env = .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   unfold resolveDelete resolveDeleteTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok
@@ -221,11 +227,11 @@ same arguments. -/
 @[traced_drop] theorem drop_resolveWriteSubqueriesTraced (context : ResolveContext) (catalog : Catalog)
     (field : Nat) (tableName : Identifier) (scopeOf : CatalogTable → Scope) (subqueries : List Syntax.Subquery)
     (resolveWrite : List Resolved.Query → SubqueryShapes → TracedResolution)
-    (columnNames : List (Nat × List Identifier)) (viewRoots : List (Nat × Identifier)) :
+    (columnNames : List (Nat × List Identifier)) (viewRoots : List (Nat × Identifier)) (env : ReadEnvironment) :
     (resolveWriteSubqueriesTraced context catalog field tableName scopeOf subqueries resolveWrite columnNames
-      viewRoots).drop =
+      viewRoots env).drop =
     resolveWriteSubqueries context catalog field tableName scopeOf subqueries
-      (fun resolved shapes => (resolveWrite resolved shapes).drop) columnNames viewRoots := by
+      (fun resolved shapes => (resolveWrite resolved shapes).drop) columnNames viewRoots env := by
   unfold resolveWriteSubqueries resolveWriteSubqueriesTraced resolveViewTargetTraced
   split
   · simp [traced_drop]
@@ -237,10 +243,11 @@ sides; the view case is the same, and the expansion and the subquery step are eq
 {name}`drop_resolveWriteSubqueriesTraced`, the trace functions leaving the result as it is. -/
 @[traced_drop] theorem drop_resolveCommonTableWriteTraced (context : ResolveContext) (catalog : Catalog)
     (field : Nat) (tableName : Identifier) (scopeOf : CatalogTable → Scope) (subqueries : List Syntax.Subquery)
-    (resolveWrite : (Nat → Nat) → List Resolved.Query → SubqueryShapes → TracedResolution) :
-    (resolveCommonTableWriteTraced context catalog field tableName scopeOf subqueries resolveWrite).drop =
+    (resolveWrite : (Nat → Nat) → List Resolved.Query → SubqueryShapes → TracedResolution)
+    (env : ReadEnvironment) :
+    (resolveCommonTableWriteTraced context catalog field tableName scopeOf subqueries resolveWrite env).drop =
     resolveCommonTableWrite context catalog field tableName scopeOf subqueries
-      (fun index resolved shapes => (resolveWrite index resolved shapes).drop) := by
+      (fun index resolved shapes => (resolveWrite index resolved shapes).drop) env := by
   unfold resolveCommonTableWrite resolveCommonTableWriteTraced resolveViewTargetTraced
   split
   · simp only [traced_drop]

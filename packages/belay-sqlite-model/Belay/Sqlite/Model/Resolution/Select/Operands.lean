@@ -64,7 +64,7 @@ def qualifiedTraced (scope : Scope) (source column : Identifier) (schema : Optio
     Traced.record (Scope.columnOccurrence column (.found bindings))
     Traced.lift (scope.nameRead reads)
   | .missing => do
-    let use := if rowidName column && scope.rowidSource source then MissingUse.rowidName else .error
+    let use := if rowidName column && (scope.inSchema schema).rowidSource source then MissingUse.rowidName else .error
     Traced.recordAll (scope.qualifierOccurrences source schema none)
     Traced.record (Scope.columnOccurrence column (.missing use (scope.qualifiedCandidates source schema)))
     match use with

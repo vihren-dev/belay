@@ -178,7 +178,8 @@ It holds for either value of {lit}`enforced`, which sets only the refusal field 
 theorem resolveAddColumn_valid (context : ResolveContext) (enforced : Bool) (catalog after : Catalog) (tableName : Identifier)
     (definition : Syntax.ColumnDefinition) (statement : Resolved.Statement)
     (valid : catalog.Valid context.profile.limits)
-    (ok : resolveAddColumn context catalog enforced tableName definition = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveAddColumn context catalog enforced tableName definition owner = .ok (statement, after)) :
     after.Valid context.profile.limits := by
   unfold resolveAddColumn at ok
   simp only [prepareError, restrict] at ok

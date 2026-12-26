@@ -68,6 +68,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ReturningInsertUpdateLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowLocalInvariantLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStatementLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptOutcomeLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStepLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.SchemaValidityLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunAppendLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SystemStep

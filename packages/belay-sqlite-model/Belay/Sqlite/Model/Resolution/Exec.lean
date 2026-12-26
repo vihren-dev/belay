@@ -15,6 +15,8 @@ public import Belay.Sqlite.Model.Resolution.Scope.Context
 public import Belay.Sqlite.Model.Resolution.Scope.Errors
 public import Belay.Sqlite.Model.Resolution.Scope.Messages
 public import Belay.Sqlite.Model.Resolution.Scope.NameTrace
+public import Belay.Sqlite.Model.Resolution.Scope.Ownership
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
 public import Belay.Sqlite.Model.Resolution.Scope.Traced
 public import Belay.Sqlite.Model.Resolution.Select.Aggregates

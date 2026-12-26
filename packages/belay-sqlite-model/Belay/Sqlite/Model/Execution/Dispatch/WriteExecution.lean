@@ -304,13 +304,14 @@ than one it is not ready, and its run has no alternative. -/
 def insertSelectRun (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat)
     (cells : List Resolved.SourceCell) (query : Resolved.Query) (clauses : List Resolved.ConflictClause)
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
-    (subqueries : List Resolved.Query) (rules : Option Resolved.WriteRules) (database : Database) : StatementRun :=
+    (subqueries : List Resolved.Query) (rules : Option Resolved.WriteRules) (database : Database)
+    (sourceImage : Database := database) : StatementRun :=
   match database.table target with
   | none => { effect := .error (.unmodeled, database), ready := true }
   | some table =>
-    let context := Resolved.statementContext clock counters parameters database subqueries
+    let context := Resolved.statementContext clock counters parameters sourceImage subqueries
     let collects := Resolved.Statement.collectsSource target query subqueries returning rules
-    match query.productions context database !collects with
+    match query.productions context sourceImage !collects with
     | none | some [] => { effect := .error (.unmodeled, database), ready := false }
     | some (first :: others) =>
       let run := insertSelectOutcome clock context database target table cells clauses algorithm rules subqueries.isEmpty
@@ -318,7 +319,7 @@ def insertSelectRun (clock : Int) (counters : Counters) (parameters : List Value
       let rest := others.map run
       { main with
         ready := main.ready && rest.all (fun other => other.ready && other.effect.isModeled) && (rules.isNone || others.isEmpty) &&
-          insertSelectTransferReady (insertSelectTransferRowids target cells query table database rules) main && Resolved.subqueriesPlain subqueries &&
+          insertSelectTransferReady (insertSelectTransferRowids target cells query table database rules sourceImage) main && Resolved.subqueriesPlain subqueries &&
           Resolved.cellsReady context [Resolved.fixedCells cells] &&
           upsertJsonReady clauses returning,
         alternatives := if rules.isNone then rest.map fun other => { effect := other.effect, counts := other.counts, keyRows := other.keyRows }

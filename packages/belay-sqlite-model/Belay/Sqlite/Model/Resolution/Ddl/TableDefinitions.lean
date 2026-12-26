@@ -109,7 +109,10 @@ def generatedIssue (resolved : Resolved.Expr) : Option ValueIssue :=
 def resolveGeneratedExpression (dqs : Bool) (scope : Scope) (expression : Syntax.Expr) :
     Except ValueIssue Resolved.Expr := do
   prohibitParameter dqs scope .parameterInGenerated expression
-  if expression.hasQualifiedName then throw (.prepare .qualifiedGenerated)
+  if expression.hasQualifiedName then
+    match resolveOperand dqs scope {} true expression with
+    | .error (.prepare (.noSuchColumn name)) => throw (.prepare (.noSuchColumn name))
+    | _ => throw (.prepare .qualifiedGenerated)
   prohibitNondeterministic dqs scope .nondeterministicGenerated expression
   let (resolved, _) ← resolveOperand dqs scope {} true expression
   match generatedIssue resolved with
@@ -229,7 +232,8 @@ def checkText (dqs : Bool) (scope : Scope) (condition : Syntax.Expr) (text : Syn
 def resolveCheck (dqs : Bool) (scope : Scope) (condition : Syntax.Expr) (label : String)
     (text : Syntax.SourceText := {}) : Except ValueIssue CheckConstraint := do
   prohibitParameter dqs scope .parameterInCheck condition
-  let resolved ← Belay.Sqlite.Model.condition [] (resolveOperand dqs scope {} true condition)
+  let checkScope := scope.map fun source => { source with qualifier := ColumnQualifier.ignoreSchema }
+  let resolved ← Belay.Sqlite.Model.condition [] (resolveOperand dqs checkScope {} true condition)
   match checkIssue resolved with
   | some issue => .error issue
   | none => .ok { condition := resolved, label, source := checkText dqs scope condition text }

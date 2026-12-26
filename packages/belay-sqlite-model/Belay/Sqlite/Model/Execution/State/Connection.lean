@@ -136,12 +136,12 @@ order, so the order in which SQLite runs the two is not known (ADR 0018, D5). -/
 def schemaTriggerRestriction (index : Nat) (earlier : List CatalogTrigger) : List Syntax.Statement → Option Restriction
   | [] => none
   | statement :: rest => match statement with
-    | .createTrigger _ _ time event table condition body =>
+    | .createTrigger _ _ time event table condition body .. =>
       let trigger : CatalogTrigger := { table, time, event, condition, body }
       if earlier.any trigger.overlaps then some { statement := index, path := [], kind := .schemaTriggerOrder }
       else schemaTriggerRestriction (index + 1) (earlier ++ [trigger]) rest
     | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin _
-    | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _ =>
+    | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma .. =>
       schemaTriggerRestriction (index + 1) earlier rest
 
 /-- Resolve a schema to the catalog that it describes. The schema statements resolve in

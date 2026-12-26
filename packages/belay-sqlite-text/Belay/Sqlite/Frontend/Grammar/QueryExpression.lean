@@ -43,8 +43,6 @@ def queryExpressionWith (mappers : Mappers) (tree : SqlTree) (node : ParseNode) 
       #[source.span, column.span, (missing node.start node.stop : Located (Option Identifier)).span]
   | ["nm", "DOT", "nm", "DOT", "nm"] => do
     let schema ← identifierName tree parts[0]!
-    unless schema.value.isInitialSchema do
-      unsupported node "A schema-qualified column is not modeled; write source.column"
     let source ← identifierName tree parts[2]!
     let column ← identifierName tree parts[4]!
     return composite (.qualified source.value column.value (some schema.value)) node.start node.stop

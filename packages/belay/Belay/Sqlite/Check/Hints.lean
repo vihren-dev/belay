@@ -159,23 +159,23 @@ def statementHints : Syntax.Statement → SchemaHints
   | .select columns source joins filter groupBy orderBy limit offset subqueries having _ _ =>
     subqueries.foldl (fun hints query => hints.append (subqueryHints query))
       (queryHints columns source joins filter groupBy orderBy limit offset having)
-  | .insert table columns rows conflicts _ returning subqueries =>
+  | .insert table columns rows conflicts _ returning subqueries .. =>
     let hints := writeHints table (columns.getD []) rows.flatten returning subqueries
     { hints with expressions := hints.expressions.append (conflictHints conflicts) }
-  | .insertSelect table columns body conflicts _ returning =>
+  | .insertSelect table columns body conflicts _ returning .. =>
     let written := writeHints table (columns.getD []) [] returning []
     let query := body.subqueries.foldl (fun hints query => hints.append (subqueryHints query))
       (queryHints body.columns body.source body.joins body.filter body.groupBy body.orderBy body.limit body.offset
         body.having)
     let hints := written.append query
     { hints with expressions := hints.expressions.append (conflictHints conflicts) }
-  | .update table assignments filter returning subqueries alias =>
+  | .update table assignments filter returning subqueries alias .. =>
     writeHints table (assignments.map (·.1)) (assignments.map (·.2) ++ filter.toList) returning subqueries alias
-  | .delete table filter returning subqueries alias => writeHints table [] filter.toList returning subqueries alias
-  | .createIndex _ _ table terms filter _ =>
+  | .delete table filter returning subqueries alias .. => writeHints table [] filter.toList returning subqueries alias
+  | .createIndex _ _ table terms filter _ .. =>
     writeHints table [] (terms.map (·.expression) ++ filter.toList) [] []
   | .createTable .. | .createView .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback
-  | .pragma _ | .createTrigger .. | .dropTrigger .. => {}
+  | .pragma .. | .createTrigger .. | .dropTrigger .. => {}
 
 /-- Infer names and literal/bound values from each script statement in order. Bindings are
 included as actual values, so a parameterized query uses the same targeted row candidates
@@ -209,7 +209,7 @@ def statementTables (statement : Syntax.Statement) : Option (List Identifier) :=
     some ((statementHints statement).sources.map (·.table))
   | .begin _ | .commit | .rollback => some []
   | .createTable .. | .createView .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
-  | .dropTable .. | .dropView .. | .dropIndex .. | .pragma _ | .createTrigger .. | .dropTrigger .. => none
+  | .dropTable .. | .dropView .. | .dropIndex .. | .pragma .. | .createTrigger .. | .dropTrigger .. => none
 
 /-- The names of the tables and views that a list of statements reads or writes
 ({name}`statementTables`), or none when one of them does not name its tables. -/

@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
@@ -31,6 +32,40 @@ terms among its subqueries (ADR 0019, D3). -/
 
 namespace Belay.Sqlite.Model
 
+/-- Project table names from one catalog. An unqualified {lit}`sqlite_schema`
+or {lit}`sqlite_master` reads MAIN, even when TEMP has tables. The TEMP-only
+aliases select TEMP. The model has no root page numbers or original SQL. -/
+def catalogNames? (catalog : Catalog) (query : Syntax.Subquery)
+    (subqueries : List Syntax.Subquery) (env : ReadEnvironment := {}) :
+    Option (Resolved.Query × ScopeSource) := do
+  let some source := query.source | none
+  let tempOnly := tempCatalogName source.table
+  guard (tempOnly || source.table.sameName (name! "sqlite_master") || source.table.sameName (name! "sqlite_schema"))
+  guard (source.query.isNone && source.arguments.isNone &&
+    query.joins.isEmpty && query.groupBy.isEmpty && query.orderBy.isEmpty && query.limit.isNone &&
+    query.offset.isNone && subqueries.isEmpty && query.having.isNone && !query.distinct &&
+    query.compound.isNone && query.commonTable.isNone)
+  let [.expression (.identifier field _) alias _] := query.columns | none
+  let some (.compare .eq (.identifier kind _) (.string value)) := query.filter | none
+  guard (field.sameName (name! "name") && kind.sameName (name! "type") && value == bytes! "table")
+  let slot ← match source.schema with
+    | some name => env.catalogs.bind (·.named name)
+    | none => some (if tempOnly then .temp else .main)
+  guard (!tempOnly || slot == .temp)
+  let owner ← match env.catalogs with
+    | some catalogs => catalogs.get slot
+    | none => if slot == .main then some catalog else none
+  let scope : ScopeSource :=
+    { name := source.alias.getD source.table, aliased := source.alias.isSome,
+      schema := slot, schemaName := env.name slot,
+      columns := [{ name := name! "name", declaredType := some "TEXT" }] }
+  let rows := owner.filterMap fun object => match object.entry with
+    | .table _ => some [Value.text object.name.bytes]
+    | .view _ | .index _ | .trigger _ => none
+  return ({ sources := [{ kind := .inner, source := .pragma (.fixed 1 rows), condition := none }],
+            filter := none, aggregate := false, groupBy := [], columns := [.scalar (.column 0)],
+            names := [alias.map (·.text) |>.getD "name"], orderBy := [], offset := 0, limit := none }, scope)
+
 /-- Resolve a {lit}`SELECT` with its subqueries and retain the refreshed source scope:
 its columns supply the same metadata to query execution and catalog observation.
 For an ordinary statement use {lit}`resolveSelect`. The result contains the statement's
@@ -48,24 +83,26 @@ subqueries and the clauses of the query; a name of a copy of a {lit}`WITH` defin
 moved to the written statement ({name}`CommonTableCopies.originalOccurrence`), and each name is
 recorded once ({name}`NameTrace.settled`). -/
 def resolveSelectDetailsTraced (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
-    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none) :
+    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) :=
   let dqs := context.profile.dqsDml
-  do
-    let expanded ← prepareQuerySourcesTraced catalog 8 query subqueries initial
+  let ordinary : Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) := do
+    let expanded ← prepareQuerySourcesTraced catalog 8 query subqueries initial env
+    let env := expanded.copies.environment env
     let query := expanded.query
     let subqueries := expanded.copies.queries.toList
     let columnNames := expanded.copies.columnNames
     let viewRoots := expanded.copies.viewRoots
     let result : Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) := do
       let (pending, scope) ← resolveSourcesTraced catalog query.source query.joins 0
-        (fun index => sourceExpansion catalog 8 subqueries none index columnNames initial) [] initial
+        (fun index => sourceExpansion catalog 8 subqueries none index columnNames initial env) [] initial env
       if let some issue := starIssue scope query.columns then throw (.value issue)
       let main : QueryScope := { scope, pending, outer := 0, outerAliases := [],
                                  aliases := (resultAliases scope query.columns).filterMap id }
-      let scopes ← subqueryScopesTraced catalog 8 main query.compound subqueries columnNames viewRoots initial
-      let (resolvedSubqueries, shapes) ← (resolveSubqueryBodiesTraced dqs catalog 8 main query.compound scopes subqueries columnNames viewRoots initial).mapError .value
-      let main ← (main.refreshTraced catalog shapes query initial).mapError .value
+      let scopes ← subqueryScopesTraced catalog 8 main query.compound subqueries columnNames viewRoots initial env
+      let (resolvedSubqueries, shapes) ← (resolveSubqueryBodiesTraced dqs catalog 8 main query.compound scopes subqueries columnNames viewRoots initial env).mapError .value
+      let main ← (main.refreshTraced catalog shapes query initial env).mapError .value
       let scope := main.scope
       let pending := main.pending
       let scopes := scopes.map fun scope => { scope with scope := scope.scope.refreshSources shapes }
@@ -85,55 +122,44 @@ def resolveSelectDetailsTraced (context : ResolveContext) (catalog : Catalog) (q
       pure (resolvedQuery, resolvedSubqueries, scope)
     (result.settle.mapError (expanded.copies.originalIssue 8)).mapOccurrences (expanded.copies.originalOccurrence 8)
 
+  match ordinary.drop with
+  | .error (.value (.restriction _ .systemTable)) =>
+    match catalogNames? catalog query subqueries env, query.source with
+    | some (resolved, source), some written =>
+      let trace := written.schemaOccurrences [1] ++
+        [tableOccurrence [1] written.table (.source (source.reference 0))] ++
+        written.alias.toList.map (aliasOccurrence [1])
+      ⟨.ok (resolved, [], [source]), trace⟩
+    | _, _ => ordinary
+  | _ => ordinary
+
 /-- The query, the subqueries and the scope of a {lit}`SELECT`:
 {name}`resolveSelectDetailsTraced` without its trace. -/
 def resolveSelectDetails (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
-    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none) :
+    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Except SourceIssue (Resolved.Query × List Resolved.Query × Scope) :=
-  (resolveSelectDetailsTraced context catalog query subqueries initial).drop
-
-/-- The table-name projection of the main schema. Its source is fixed while the
-statement runs. Use ordinary query semantics for the unordered output. The
-catalog does not have root page numbers or the original definition text. -/
-def catalogNames? (catalog : Catalog) (query : Syntax.Subquery)
-    (subqueries : List Syntax.Subquery) : Option Resolved.Query := do
-  let some source := query.source | none
-  guard (source.table.sameName (name! "sqlite_master") || source.table.sameName (name! "sqlite_schema"))
-  guard (source.schema.isNone && source.query.isNone && source.arguments.isNone &&
-    query.joins.isEmpty && query.groupBy.isEmpty && query.orderBy.isEmpty && query.limit.isNone &&
-    query.offset.isNone && subqueries.isEmpty && query.having.isNone && !query.distinct &&
-    query.compound.isNone && query.commonTable.isNone)
-  let [.expression (.identifier field _) alias _] := query.columns | none
-  let some (.compare .eq (.identifier kind _) (.string value)) := query.filter | none
-  guard (field.sameName (name! "name") && kind.sameName (name! "type") && value == bytes! "table")
-  let rows := catalog.filterMap fun object => match object.entry with
-    | .table _ => some [Value.text object.name.bytes]
-    | .view _ | .index _ | .trigger _ => none
-  return { sources := [{ kind := .inner, source := .pragma (.fixed 1 rows), condition := none }],
-           filter := none, aggregate := false, groupBy := [], columns := [.scalar (.column 0)],
-           names := [alias.map (·.text) |>.getD "name"], orderBy := [], offset := 0, limit := none }
+  (resolveSelectDetailsTraced context catalog query subqueries initial env).drop
 
 /-- Resolve a SELECT to its query statement or prepare error, with the input catalog unchanged.
 Model restrictions retain their original syntax paths. This uses the same query and source
 metadata resolution as {name}`resolveSelectDetailsTraced`; the statement needs only its executable
 queries. The trace holds the names that were decided, also when the resolution fails. -/
 def resolveSelectTraced (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
-    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none) :
+    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Traced NodeRestriction (Resolved.Statement × Catalog) :=
-  let details := resolveSelectDetailsTraced context catalog query subqueries initial
+  let details := resolveSelectDetailsTraced context catalog query subqueries initial env
   ⟨match details.drop with
     | .ok (resolvedQuery, resolvedSubqueries, _) => .ok (.query resolvedQuery resolvedSubqueries, catalog)
     | .error (.noSuchTable name) => prepareError catalog (.noSuchTable name)
-    | .error (.value (.restriction path .systemTable)) =>
-      match catalogNames? catalog query subqueries with
-      | some resolved => .ok (.query resolved [], catalog)
-      | none => restrict path .systemTable
     | .error (.value issue) => issueResolution catalog [] issue, details.trace⟩
 
 /-- The statement of a SELECT: {name}`resolveSelectTraced` without its trace. -/
 def resolveSelect (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
-    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none) : StatementResolution :=
-  (resolveSelectTraced context catalog query subqueries initial).drop
+    (subqueries : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : StatementResolution :=
+  (resolveSelectTraced context catalog query subqueries initial env).drop
 
 /-! The columns of a view, as SQLite reads them when a statement needs them (ADR 0017): the
 resolver of {lit}`SELECT * FROM view` gives them, and the errors of the view's query that
@@ -187,9 +213,11 @@ def viewPrepareFailure (context : ResolveContext) (catalog : Catalog) (view : Id
 /-- The columns of a view as SQLite reads them: the columns of {lit}`SELECT * FROM view`
 ({name}`viewColumnsQuery`) resolved by the select resolver, or the issue that the read fails
 with. A missing table is its issue. A model restriction of the query stays that restriction. -/
-def viewColumns (context : ResolveContext) (catalog : Catalog) (view : Identifier) :
-    Except SourceIssue (List CatalogColumn) :=
-  match resolveSelectDetails context catalog (viewColumnsQuery view) [] with
+def viewColumns (context : ResolveContext) (catalog : Catalog) (view : Identifier)
+    (env : ReadEnvironment := {}) : Except SourceIssue (List CatalogColumn) :=
+  let query := viewColumnsQuery view
+  let source := query.source.map fun ref => { ref with schema := env.focus.map env.name }
+  match resolveSelectDetails context catalog { query with source } [] none env with
   | .ok (_, _, [source]) => .ok source.columns
   | .ok (_, _, []) | .ok (_, _, _ :: _ :: _) => .error viewBodyCheck
   | .error (.noSuchTable name) => .error (.noSuchTable name)
@@ -206,6 +234,7 @@ def readIssueResolution (catalog : Catalog) : SourceIssue → StatementResolutio
 none for every other prepare error. -/
 def PrepareError.viewModified? : PrepareError → Option Identifier
   | .viewModify name => some name
+  | .unknownDatabase _ | .temporaryQualified | .temporaryTriggerQualified | .foreignSchema ..
   | .viewVariables | .tableExists _ | .viewExists _ | .indexNameUsed _ | .tableNameUsed _
   | .indexExists _ | .noSuchTable _ | .noSuchView _ | .useDropTable _ | .useDropView _
   | .noSuchIndex _ | .tableMayNotBeDropped _ | .noSuchReferencedTable _ | .foreignKeyMismatch ..
@@ -249,10 +278,11 @@ def usesSchema (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) : B
 A query with no source that has a schema name resolves as {name}`resolveSelect` does without an initial
 catalog, so that the initial catalog cannot change it ({lit}`resolveTwoState_ordinary`); a query with such a
 source resolves its sources of {lit}`before` in the initial catalog and all others in the current catalog.
-A current table qualifier is the restriction {name}`RestrictionKind.currentSchema`. -/
+The current database supplies MAIN with an empty TEMP. -/
 def resolveTwoState (context : ResolveContext) (initial current : Catalog) (query : Syntax.Subquery)
     (subqueries : List Syntax.Subquery) : StatementResolution :=
-  if usesSchema query subqueries then resolveSelect context current query subqueries (some initial)
+  if usesSchema query subqueries then
+    resolveSelect context current query subqueries (some initial) (ReadEnvironment.forWrite (Schemas.pair current []) .main)
   else resolveSelect context current query subqueries
 
 /-! A statement can depend on the initial database through a query or a subquery. -/

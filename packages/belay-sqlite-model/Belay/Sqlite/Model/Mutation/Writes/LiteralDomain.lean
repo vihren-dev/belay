@@ -183,7 +183,8 @@ which the model does not describe ({lit}`insertSelectTransferReady`). The model 
 this form that fills each column in order from the columns of the source in order, also one that lists
 those columns, as a candidate; a query with another result column, such as {lit}`abs(x)`, is not one. -/
 def insertSelectTransferRowids (target : Nat) (cells : List Resolved.SourceCell) (query : Resolved.Query) (table : Table)
-    (database : Database) (rules : Option Resolved.WriteRules) : Option (List Int) :=
+    (database : Database) (rules : Option Resolved.WriteRules)
+    (sourceImage : Database := database) : Option (List Int) :=
   match query.sources with
   | [{ source := .table position, .. }] =>
     if position != target && rules.isNone && !table.shape.withoutRowid && table.shape.rowidAlias.isNone &&
@@ -192,7 +193,7 @@ def insertSelectTransferRowids (target : Nat) (cells : List Resolved.SourceCell)
         query.limitParameter.isNone && query.offset == 0 && query.offsetParameter.isNone &&
         cells == (List.range table.shape.columns.length).map Resolved.SourceCell.source &&
         query.columns == (List.range table.shape.columns.length).map fun position => .scalar (.column position) then
-      (database.table position).map fun source => source.scanRows.map (·.rowid)
+      (sourceImage.table position).map fun source => source.scanRows.map (·.rowid)
     else none
   | _ => none
 

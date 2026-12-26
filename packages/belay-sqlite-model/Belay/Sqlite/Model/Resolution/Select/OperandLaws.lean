@@ -56,7 +56,7 @@ sources of the qualifier have one, and otherwise a model restriction for a rowid
     (match scope.resolveSchemaQualified source column schema with
     | .found _ reads => scope.nameRead reads
     | .missing =>
-      if rowidName column && scope.rowidSource source then .error (.restriction [] .rowidName)
+      if rowidName column && (scope.inSchema schema).rowidSource source then .error (.restriction [] .rowidName)
       else .error (.prepare (.noSuchColumn (qualifiedName schema source column)))
     | .ambiguous => .error (.prepare (.ambiguousColumn (qualifiedName schema source column)))) := by
   simp only [resolveOperand, resolveOperandTraced, qualifiedTraced]

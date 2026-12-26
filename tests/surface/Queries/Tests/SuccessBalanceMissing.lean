@@ -30,17 +30,19 @@ theorem guard_scopes_shadow (catalog : Catalog) (position : Nat) (table : Catalo
         .restriction (prefix_ ++ [1]) .tableFunction)) := by
     intro queries prefix_
     have prefixed : (bytes! "pragma_").isPrefixOf pragmaRef.table.folded = true := by decide
+    have owner : ({} : ReadEnvironment).lookup catalog pragmaRef = some (.main, catalog) := by rfl
+    dsimp only [pragmaRef] at owner
     cases present : catalog.findTable pragmaRef.table with
     | some pair =>
       have notView := Catalog.findView_none_of_table present
       dsimp only [pragmaRef] at present notView prefixed
-      simp [resolveSources_some, resolveReference, resolveReferenceTraced, traced_drop, pragmaReference, present, notView, prefixed,
+      simp [resolveSources_some, resolveReference, resolveReferenceTraced, owner, traced_drop, pragmaReference, present, notView, prefixed,
         pragmaRef, maximumJoinTables, SourceIssue.under, ValueIssue.under,
         Bind.bind, Except.bind, Except.mapError, Functor.map, Except.map, Pure.pure, Except.pure]
     | none =>
       have view : (catalog.findView pragmaRef.table).isSome = true := by simpa [present] using shadows
       dsimp only [pragmaRef] at view prefixed
-      simp [resolveSources_some, resolveReference, resolveReferenceTraced, traced_drop, pragmaReference, view, prefixed,
+      simp [resolveSources_some, resolveReference, resolveReferenceTraced, owner, traced_drop, pragmaReference, view, prefixed,
         pragmaRef, maximumJoinTables, SourceIssue.under, ValueIssue.under,
         Bind.bind, Except.bind, Except.mapError, Functor.map, Except.map, Pure.pure, Except.pure]
   unfold subqueryScopes subqueryScopesTraced

@@ -114,28 +114,26 @@ def triggerEvent (tree : SqlTree) (node : ParseNode) : TranslateM (Located Synta
     let listed := sequence columns node.start node.stop
     return composite (.update listed.value) node.start node.stop #[listed.span]
 
-/-- {lit}`CREATE TRIGGER [IF NOT EXISTS] name [BEFORE|AFTER] event ON table [FOR EACH ROW]
+/-- {lit}`CREATE [TEMP] TRIGGER [IF NOT EXISTS] [schema.]name [BEFORE|AFTER] event ON [schema.]table [FOR EACH ROW]
 [WHEN condition] BEGIN statements END`. -/
 def createTrigger (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts := tree.children command
   let declaration ← require tree parts[1]! ["temp", "TRIGGER", "ifnotexists", "nm", "dbnm", "trigger_time",
     "trigger_event", "ON", "fullname", "foreach_clause", "when_clause"]
-  absent declaration[0]! "A TEMP trigger"
-  absent declaration[4]! "A schema name"
-  let table := declaration[8]!
-  unless tree.symbols table == ["nm"] do unsupported table "A schema name is not modeled; remove it"
+  let temporary := temporaryKeyword tree declaration[0]!
+  let (triggerName, schema) ← nameWithSchema tree declaration[3]! declaration[4]!
+  let (tableName, targetSchema) ← fullName tree declaration[8]!
   let whenNode := declaration[10]!
   let condition ← noSubqueries inWhen do
     if whenNode.children.isEmpty then pure (missing whenNode.start whenNode.stop)
     else Located.present <$> queryExpression tree (tree.children whenNode)[1]!
   let existsNode := declaration[2]!
-  let triggerName ← identifierName tree declaration[3]!
   let time ← triggerTime tree declaration[5]!
   let event ← triggerEvent tree declaration[6]!
-  let tableName ← identifierName tree (tree.children table)[0]!
   let statements ← body tree parts[3]!
   return composite (.createTrigger triggerName.value (!existsNode.children.isEmpty) time.value event.value tableName.value
-      condition.value statements.value) command.start command.stop
-    #[triggerName.span, spanOf existsNode, time.span, event.span, tableName.span, condition.span, statements.span]
+      condition.value statements.value schema.value temporary.value targetSchema.value) command.start command.stop
+    #[triggerName.span, spanOf existsNode, time.span, event.span, tableName.span, condition.span, statements.span,
+      schema.span, temporary.span, targetSchema.span]
 
 end Belay.Sqlite.Translation

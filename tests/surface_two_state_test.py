@@ -9,7 +9,7 @@ import pytest
 
 from tests.runtime_support import run_command
 from tests.surface_support import fixture_file, surface_command
-from tests.two_state_support import HEADER, INT, NATIVE_SECONDS, example, expectation, gather, lean, native, setup
+from tests.two_state_support import INT, NATIVE_SECONDS, example, expectation, gather, lean, native, setup
 
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_lean("compiler"),
               pytest.mark.requires_native("sqlite3")]
@@ -34,7 +34,7 @@ def test_observation_agrees_with_native_sqlite(runtime_root: Path, tmp_path: Pat
 
 def test_writes_and_attachments_are_refused(runtime_root: Path, tmp_path: Path) -> None:
     """A write is not observed, an ATTACH statement does not translate, the ordinary run refuses qualifiers
-    instead of reading the current table, and another schema name has a source diagnostic (code under
+    instead of reading the current table, and an unknown schema fails lookup on a session (code under
     test: `Script.observeTwoState`, `Script.runOn` and the translation of schema names)."""
     def refused(script: str) -> str:
         """A Lean example that the observation of the script is `unmodeled`, checked by the kernel."""
@@ -47,14 +47,12 @@ def test_writes_and_attachments_are_refused(runtime_root: Path, tmp_path: Path) 
                  '| [.unmodeled _] => true | _ => false) = true := by decide +kernel\n')
     result = lean(runtime_root, tmp_path, "Refused", text)
     assert result.returncode == 0, result.diagnostic()
-    for name, sql, message in [
-        ("Attach", "ATTACH 'x.db' AS before", ""),
-        ("Schema", "SELECT a FROM aux.t", "Use main or temp for a table, or before for an initial source"),
-    ]:
-        result = lean(runtime_root, tmp_path, name, f'example := sql r#"{sql}"#\n')
-        assert result.returncode != 0 and message in result.stdout, result.diagnostic()
-        if name == "Schema":
-            assert f"{name}.lean:{HEADER.count(chr(10)) + 1}:" in result.stdout, result.diagnostic()
+    attach = lean(runtime_root, tmp_path, "Attach", "example := sql r#\"ATTACH 'x.db' AS before\"#\n")
+    assert attach.returncode != 0, attach.diagnostic()
+    unknown = lean(runtime_root, tmp_path, "Schema",
+                   f'example : (sql r#"SELECT a FROM aux.t"#).observeSchemas '
+                   f'((db! r#"{INT}"#).withTemp Database.empty) = .error 1 := by decide +kernel\n')
+    assert unknown.returncode == 0, unknown.diagnostic()
 
 
 def test_modeled_write_between_observations(runtime_root: Path, tmp_path: Path) -> None:
@@ -119,21 +117,31 @@ def test_current_schema_reads_against_sqlite(runtime_root: Path, tmp_path: Path)
     Use a real TEMP table, retaining its connection for each setup and observation."""
     sqlite = shutil.which("sqlite3")
     assert sqlite is not None
-    main = INT + "INSERT INTO t VALUES (1),(2);"
-    temp = "CREATE TABLE t(b INTEGER); INSERT INTO t VALUES (2),(3);"
+    main = INT + "INSERT INTO t VALUES (1),(2); CREATE TABLE persistent(x);"
+    temp = "CREATE TABLE t(b INTEGER); INSERT INTO t VALUES (2),(3); CREATE TABLE scratch(x);"
     setup_sql = main + temp.replace("CREATE TABLE", "CREATE TEMP TABLE")
     source = f'def session := (db! r#"{main}"#).withTemp (db! r#"{temp}"#)\n'
+    errors = {
+        "SELECT a FROM t": "no such column",
+        "SELECT name FROM main.sqlite_temp_master WHERE type='table'": "no such table",
+        "SELECT name FROM main.sqlite_temp_schema WHERE type='table'": "no such table",
+        "SELECT seq FROM temp.sqlite_sequence": "no such table",
+    }
+    aliases = ("sqlite_master", "sqlite_schema", "main.sqlite_schema", "main.sqlite_master", "temp.sqlite_master",
+               "TeMp.sqlite_schema", "sqlite_temp_master", "sqlite_temp_schema", "temp.sqlite_temp_schema",
+               "temp.sqlite_temp_master")
     for query in (
         "SELECT m.a, s.b FROM main.t m LEFT JOIN temp.t s ON m.a = s.b ORDER BY m.a",
         "SELECT count(*) FROM t p JOIN TeMp.t q ON p.b < q.b",
         "SELECT b FROM t ORDER BY b",
-        "SELECT a FROM t",
+        *(f"SELECT name FROM {alias} WHERE type='table'" for alias in aliases),
+        *errors,
     ):
         result = run_command([sqlite, "-batch", "-json", ":memory:", setup_sql + query],
                              cwd=tmp_path, timeout=NATIVE_SECONDS)
         answer: list[object]
-        if query == "SELECT a FROM t":
-            assert result.returncode == 1 and "no such column" in result.stderr, result.diagnostic()
+        if query in errors:
+            assert result.returncode == 1 and errors[query] in result.stderr, result.diagnostic()
             answer = ["error", result.returncode]
         else:
             assert result.returncode == 0, result.diagnostic()
@@ -142,4 +150,44 @@ def test_current_schema_reads_against_sqlite(runtime_root: Path, tmp_path: Path)
         output, _ = expectation(query, answer)
         source += f'example : (sql r#"{query}"#).observeSchemas session = {output} := by decide +kernel\n'
     checked = lean(runtime_root, tmp_path, "SchemaAgreement", source)
+    assert checked.returncode == 0, checked.diagnostic()
+
+
+def test_session_ddl_and_cross_schema_writes(runtime_root: Path, tmp_path: Path) -> None:
+    """Compare final rows and every write count on a single connection, including equal positions
+    in MAIN and TEMP, index ownership, a persistent view and a shadowed CTE source."""
+    sqlite = shutil.which("sqlite3")
+    assert sqlite is not None
+    source = "def start := Database.empty.withTemp Database.empty\n"
+    base = "CREATE TABLE t(x); INSERT INTO t VALUES(11); CREATE TEMP TABLE t(x); "
+    cases = (
+        ("INSERT INTO temp.t SELECT x FROM main.t; UPDATE t SET x=x+1; ",
+         [1, 1], "SELECT m.x AS a, s.x AS b FROM main.t m, temp.t s"),
+        ("INSERT INTO t VALUES(22); DELETE FROM main.t WHERE x IN (SELECT x FROM temp.t); ",
+         [1, 0], "SELECT main.m.x AS a, temp.s.x AS b FROM main.t m, t s"),
+        ("CREATE VIEW v AS SELECT x FROM main.t; INSERT INTO t SELECT * FROM v; ",
+         [0, 1], "SELECT x FROM temp.t"),
+        ("CREATE INDEX i ON t(x); CREATE INDEX main.i ON t(x); DROP INDEX i; ",
+         [0, 0, 0], "SELECT x FROM main.t"),
+        ("INSERT INTO t VALUES(22); ",
+         [1], "WITH t AS (SELECT 33 AS x) SELECT t.x AS a, s.x AS b FROM t, temp.t s"),
+        ("CREATE TEMP TABLE log(id INTEGER PRIMARY KEY AUTOINCREMENT); INSERT INTO log DEFAULT VALUES; ",
+         [0, 1], "SELECT seq FROM temp.sqlite_sequence WHERE name='log'"),
+        ("CREATE TABLE log(id INTEGER PRIMARY KEY AUTOINCREMENT); INSERT INTO log VALUES(3); "
+         "CREATE TEMP TABLE log(id INTEGER PRIMARY KEY AUTOINCREMENT); INSERT INTO log VALUES(7); ",
+         [0, 1, 0, 1], "SELECT m.seq AS a, s.seq AS b, d.seq AS c "
+         "FROM main.sqlite_sequence m, temp.sqlite_sequence s, sqlite_sequence d"),
+        ("CREATE TEMP TABLE log(id INTEGER PRIMARY KEY AUTOINCREMENT); ",
+         [0], "SELECT name FROM sqlite_temp_schema WHERE type='table'"),
+    )
+    for writes, counts, query in cases:
+        sql = base + writes + query
+        native_result = run_command([sqlite, "-batch", "-json", ":memory:", sql],
+                                    cwd=tmp_path, timeout=NATIVE_SECONDS)
+        assert native_result.returncode == 0, native_result.diagnostic()
+        rows = json.loads(native_result.stdout)
+        output, _ = expectation(query, [list(rows[0]), [list(row.values()) for row in rows]])
+        expected = ", ".join([*(f".done {n}" for n in [0, 1, 0, *counts]), output])
+        source += f'example : ((sql r#"{sql}"#).runSession start).outputs = [{expected}] := by decide +kernel\n'
+    checked = lean(runtime_root, tmp_path, "SchemaWrites", source)
     assert checked.returncode == 0, checked.diagnostic()

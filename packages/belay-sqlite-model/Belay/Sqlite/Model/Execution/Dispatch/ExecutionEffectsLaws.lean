@@ -118,7 +118,7 @@ theorem runScriptStep_insertSelect_frame {context : ResolveContext} {clock : Opt
   obtain ⟨value, effects⟩ := runScriptStep_execution_effects step found (by rw [Resolved.Statement.isControl_eq])
   intro execution member noError
   obtain ⟨run, database, inEffects, effect, nextEq⟩ := effects execution member noError
-  have cases := runStatement_insertSelect_none_effects value (connection.state.counters.view
+  have cases := runStatement_insertSelect_none_effects (sourceImage := connection.state.database) value (connection.state.counters.view
     (Resolved.Statement.insertSelect target cells query clauses returning algorithm subqueries none).counterReads)
     parameters target cells query clauses returning algorithm subqueries connection.state.database run.effect inEffects
   rcases cases with ⟨reason, error⟩ | ⟨literals, same⟩

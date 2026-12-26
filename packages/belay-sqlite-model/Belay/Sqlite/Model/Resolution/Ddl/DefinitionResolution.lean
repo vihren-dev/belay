@@ -302,6 +302,11 @@ def addTableConstraints (tableName : Identifier) (table : CatalogTable) :
     addTableConstraints tableName { table with foreignKeys := table.foreignKeys ++ [key] } rest
   | .deferral deferred :: rest => addTableConstraints tableName (table.deferLast deferred) rest
 
+/-- The table scope for a generated column has no hidden rowid.
+Validate a database qualifier against the destination of CREATE or ALTER. -/
+def generatedScope (name : Identifier) (columns : List CatalogColumn) (owner : Identifier) : Scope :=
+  [{ name, columns, hasRowid := false, schemaName := owner }]
+
 /-- Resolve CREATE TABLE, of a catalog description or in a script. Path 1 is the column list
 and path 2 the table constraints. A {lit}`WITHOUT ROWID` table
 ({name}`CatalogTable.asWithoutRowid`) without a primary key is SQLite's
@@ -312,7 +317,8 @@ constraints resolve under the profile's {lit}`DQS_DDL`. AUTOINCREMENT needs a ro
 and space for the two columns of the implicit sequence table. An existing view gives {name}`PrepareError.viewExists`. -/
 def resolveCreateTable (context : ResolveContext) (catalog : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition)
-    (constraints : List Syntax.TableConstraint) (options : Syntax.TableOptions := {}) : StatementResolution :=
+    (constraints : List Syntax.TableConstraint) (options : Syntax.TableOptions := {})
+    (owner : Identifier := Schemas.mainName) : StatementResolution :=
   let statistics := context.mode == .description && statisticsTable name columns constraints
   if reservedName name && !statistics then
     if context.mode == .description then restrict [0] .engineTable
@@ -339,7 +345,7 @@ def resolveCreateTable (context : ResolveContext) (catalog : Catalog)
           table columns constraints with
       | .error issue => issueResolution catalog [] issue
       | .ok table =>
-      match resolveGeneratedColumns context.profile.dqsDdl (Scope.single name table.columns false) table columns with
+      match resolveGeneratedColumns context.profile.dqsDdl (generatedScope name table.columns owner) table columns with
       | .error issue => issueResolution catalog [] issue
       | .ok table =>
         if columns.any (rowidName ·.name) then restrict [1] .rowidColumnName
@@ -393,17 +399,25 @@ def Syntax.Subquery.hasSchemaSource (query : Syntax.Subquery) : Bool :=
 /-! CREATE VIEW retains unresolved syntax. SQLite checks parameters and the object
 name now; referenced objects and output-column counts are checked when the view is used. -/
 
-/-- Resolve CREATE VIEW: parameters anywhere in the stored body are a SQLite error, and a source
-with a schema name in the body, as {lit}`before.t` has, is the restriction
-{name}`RestrictionKind.initialDatabase` because SQLite refuses it; then reserved names and existing objects are checked. IF NOT EXISTS keeps an existing
-table or view, but an index with the name remains an error. A fresh name appends the
-unresolved definition; missing references and cycles do not prevent creation. -/
+/-- The first reference that would escape a persistent view's owning
+database. Check even unused subqueries before storing the definition. -/
+def CatalogView.foreignSource (view : CatalogView) (owner : Identifier) : Option Identifier :=
+  (view.query :: view.subqueries).findSome? fun query =>
+    (query.source.toList ++ query.joins.map (·.source)).findSome? fun source =>
+      source.schema.filter fun schema => !schema.sameName owner
+
+/-- Resolve CREATE VIEW. Parameters and references outside a persistent
+owner fail at creation. TEMP views bind sources when read. A local
+single-image definition cannot capture the initial observation. -/
 def resolveCreateView (catalog : Catalog) (name : Identifier) (ifNotExists : Bool)
-    (view : CatalogView) : StatementResolution :=
+    (view : CatalogView) (owner : Option Identifier := none) : StatementResolution :=
   if view.query.hasParameter || view.subqueries.any Syntax.Subquery.hasParameter then
     prepareError catalog .viewVariables
-  else if view.query.hasSchemaSource || view.subqueries.any Syntax.Subquery.hasSchemaSource then
+  else if owner.isNone && (view.query.hasSchemaSource || view.subqueries.any Syntax.Subquery.hasSchemaSource) then
     restrict [] .initialDatabase
+  else if let some bad := owner.bind (fun slot =>
+      if slot.sameName Schemas.tempName then none else view.foreignSource slot) then
+    prepareError catalog (.foreignSchema true name bad)
   else if reservedName name then prepareError catalog (.expression (.reservedName name))
   else match catalog.find name with
   | some (_, { entry := .table _, .. }) =>

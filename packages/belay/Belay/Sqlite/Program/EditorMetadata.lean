@@ -87,14 +87,9 @@ def SqlEditorSource.warningRef? (source : SqlEditorSource) (file : FileMap) (sta
   | some identifier => some identifier
   | none => if source.fallback.getPos?.isSome then some source.fallback else none
 
-/-! The places of a statement where the syntax names a table: the target of a write, the
-table of an index or trigger, and the named tables of {lit}`FROM` in the statement's query and in
-its indexed subqueries. The syntax fixes each place as a path of {lit}`Span.select`, so the
-search reads no text for a name. Each place also checks that the bytes it selects write the name
-that the syntax holds, so a path that selects another node gives no place. A name that a
-{lit}`WITH` definition of the statement also names is not a place, because the definition may
-shadow the table. A column or an alias is no place; the editor does not describe them without
-the name trace of the resolver (the editor task, part 2b). -/
+/-! The name trace supplies the tables that queries and writes used.
+For DDL, the syntax supplies the target and the sources of a stored view.
+Each path must select the written name before it can have editor information. -/
 
 open Belay.Sqlite.Model Translation
 
@@ -107,15 +102,18 @@ structure TableSlot where
   start : Nat
   /-- The byte after the written name. -/
   stop : Nat
+  /-- The written or fixed schema. Leave it empty for a name that searches TEMP first. -/
+  schema : Option Identifier := none
   deriving Repr, BEq
 
 /-- The place at the path of the span when the selected bytes write the name, with ASCII case
 ignored and quotes removed ({name}`leafName?`). A path that selects another node, or an empty
 range, gives {lean}`(none : Option TableSlot)`. For example, the path of the table of
 {lit}`INSERT INTO t VALUES (1)` selects the bytes 12 to 13. -/
-def slotAt? (bytes : ByteArray) (span : Span) (path : List Nat) (name : Identifier) : Option TableSlot :=
+def slotAt? (bytes : ByteArray) (span : Span) (path : List Nat) (name : Identifier)
+    (schema : Option Identifier := none) : Option TableSlot :=
   let (start, stop) := span.select path
-  if start < stop && leafName? bytes (start, stop) == some name.folded then some { name, start, stop }
+  if start < stop && leafName? bytes (start, stop) == some name.folded then some { name, start, stop, schema }
   else none
 
 /-- The place of a named table of {lit}`FROM` at the path of its reference. A table-valued function
@@ -123,7 +121,8 @@ and a derived table name no table. The name is child 0 of the reference
 ({name}`Syntax.TableReference`). -/
 def referenceSlot? (bytes : ByteArray) (span : Span) (path : List Nat)
     (reference : Syntax.TableReference) : Option TableSlot :=
-  if reference.query.isNone && reference.arguments.isNone then slotAt? bytes span (path ++ [0]) reference.table
+  if reference.query.isNone && reference.arguments.isNone then
+    slotAt? bytes span (path ++ [0]) reference.table reference.schema
   else none
 
 /-- The places of the first source and the joins of a query whose clauses start at the path
@@ -145,33 +144,35 @@ def subquerySlots (bytes : ByteArray) (span : Span) (path : List Nat) (subquerie
 def definitionNames (subqueries : List Syntax.Subquery) : List (List UInt8) :=
   subqueries.filterMap fun subquery => subquery.commonTable.map (·.name.folded)
 
-/-- The places of a statement, from its syntax and its ranges, without the places whose name a
-{lit}`WITH` definition of the statement names. A statement of another form, and the body of a
-trigger, have none. -/
-def tableSlotsOf (bytes : ByteArray) (item : Located Syntax.Statement) : List TableSlot :=
+/-- DDL names outside the query and write traces. In a stored view,
+skip unqualified names that a WITH definition might shadow. -/
+def ddlTableSlots (bytes : ByteArray) (item : Located Syntax.Statement) (catalogs : Schemas Catalog) :
+    List TableSlot :=
   let span := item.span
-  let target (path : List Nat) (name : Identifier) := (slotAt? bytes span path name).toList
+  let target (path : List Nat) (name : Identifier) (schema : Option Identifier) :=
+    (slotAt? bytes span path name schema).toList
   let (found, subqueries) : List TableSlot × List Syntax.Subquery := match item.value with
-    | .select (source := source) (joins := joins) (subqueries := subqueries) .. =>
-      (querySlots bytes span [] source joins ++ subquerySlots bytes span [8] subqueries, subqueries)
-    | .insert (table := table) (subqueries := subqueries) .. =>
-      (target [0] table ++ subquerySlots bytes span [6] subqueries, subqueries)
-    | .insertSelect (table := table) (source := body) .. =>
-      (target [0] table ++ querySlots bytes span [2] body.source body.joins ++
-        subquerySlots bytes span [2, 8] body.subqueries, body.subqueries)
-    | .update (table := table) (subqueries := subqueries) .. =>
-      (target [0] table ++ subquerySlots bytes span [4] subqueries, subqueries)
-    | .delete (table := table) (subqueries := subqueries) .. =>
-      (target [0] table ++ subquerySlots bytes span [3] subqueries, subqueries)
-    | .createIndex (table := table) .. => (target [2] table, [])
-    | .addColumn table _ | .renameTable table _ | .renameColumn table .. | .dropColumn table .. => (target [0] table, [])
-    | .dropTable name _ => (target [0] name, [])
-    | .createTrigger (table := table) .. => (target [4] table, [])
-    | .createView (query := query) (subqueries := subqueries) .. =>
-      (querySlots bytes span [3] query.source query.joins ++ subquerySlots bytes span [4] subqueries, subqueries)
-    | .createTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback | .pragma _
-    | .dropTrigger .. => ([], [])
-  found.filter fun slot => !(definitionNames subqueries).contains slot.name.folded
+    | .createIndex (table := table) (schema := schema) .. => (target [2] table schema, [])
+    | .addColumn table _ schema | .renameTable table _ schema | .renameColumn table _ _ _ _ schema
+    | .dropColumn table _ _ schema | .dropTable table _ schema => (target [0] table schema, [])
+    | .createTrigger name _ _ _ table _ _ schema temporary targetSchema =>
+      match triggerOwners catalogs name table schema temporary targetSchema with
+      | .ok (_, owner) => (target [4] table (catalogs.slotName owner), [])
+      | .error _ => ([], [])
+    | .createView _ _ _ query subqueries schema temporary =>
+      let slots := querySlots bytes span [3] query.source query.joins ++ subquerySlots bytes span [4] subqueries
+      match createRelationOwner catalogs schema temporary with
+      | .ok .temp => (slots, subqueries)
+      | .ok .main =>
+        let fixed := slots.filterMap fun slot =>
+          if slot.schema.isNone && (definitionNames subqueries).contains slot.name.folded then none
+          else if slot.schema.any (!·.sameName Schemas.mainName) then none
+          else some { slot with schema := some Schemas.mainName }
+        (fixed, [])
+      | .ok (.attached _) | .error _ => ([], [])
+    | .createTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback | .pragma ..
+    | .dropTrigger .. | .select .. | .insert .. | .insertSelect .. | .update .. | .delete .. => ([], [])
+  found.filter fun slot => slot.schema.isSome || !(definitionNames subqueries).contains slot.name.folded
 
 open Belay.Sqlite.Model
 

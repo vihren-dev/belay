@@ -16,6 +16,7 @@ import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp d
 import all Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
 import all Belay.Sqlite.Model.Resolution.Scope.Bindings
 import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 import all Belay.Sqlite.Model.Resolution.Scope.Traced
 import all Belay.Sqlite.Model.Resolution.Select.JoinUsing
 import all Belay.Sqlite.Model.Resolution.Select.QueryBody
@@ -57,7 +58,9 @@ theorem resolveSources_tableInfo (catalog : Catalog) (reference : Syntax.TableRe
         item := .pragma (pragmaSource reference argument tableInfoNames rows).1, kind := .inner, condition := .none }],
       tableInfoScope reference argument rows) := by
   have prefixed := Identifier.pragma_prefix_of_isKeyword _ isFunction
-  simp [resolveSources_some, resolveReference, resolveReferenceTraced, namedSource, current, arguments, prefixed, pragmaReference, notTable, notView, isFunction, info,
+  have owner : ({} : ReadEnvironment).lookup catalog reference = some (.main, catalog) := by
+    simp [ReadEnvironment.lookup, current, guard, pure, bind, Option.bind]
+  simp [resolveSources_some, resolveReference, resolveReferenceTraced, owner, namedSource, current, arguments, prefixed, pragmaReference, notTable, notView, isFunction, info,
     maximumJoinTables, mergeJoinsTraced, mergeJoins, resolveAll, resolveAllFrom, Bind.bind, Except.bind, Except.mapError,
     joinOperator, tableInfoScope, Scope.place, traced_drop]
 

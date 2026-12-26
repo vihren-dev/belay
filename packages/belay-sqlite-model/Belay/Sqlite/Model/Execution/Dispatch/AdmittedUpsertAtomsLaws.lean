@@ -27,7 +27,9 @@ step law, so the theorem of each atom only gives the law for one row. -/
 
 namespace Belay.Sqlite.Model
 
-/-- For every atom, clock value, counters, parameter list, upsert without rules and database: if every
+variable {sourceImage : Database}
+
+/-- For every read image, atom, clock value, counters, parameter list, upsert without rules and database: if every
 table of the database has the atom, and for the table at the target the table of the result of the rows
 has the entry of the table and the atom, then every table of the database of the effect of
 {name}`runStatement` has the atom, on success and on every error, which is more than
@@ -40,14 +42,14 @@ theorem runStatement_upsert_atom {atom : Table → Prop} (clock : Int) (counters
     (every : database.EachTable atom)
     (summary : ∀ table, database.table target = some table →
       match LiteralData.upsertSummary table (LiteralData.upsertSteps
-          (Resolved.statementContext clock counters parameters database subqueries) (database.keys target table)
+          (Resolved.statementContext clock counters parameters sourceImage subqueries) (database.keys target table)
           (database.catalog.writePolicy target table.shape algorithm) clauses table
-          (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries)
+          (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries)
             table.shape.columns rows)) with
       | .ok (final, _) => final.shape = table.shape ∧ atom final
       | .error (_, reached, _) => reached.shape = table.shape ∧ atom reached) :
     (effectDatabase (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).effect).EachTable atom := by
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).effect).EachTable atom := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys]
   split
   · exact every
@@ -68,7 +70,7 @@ theorem runStatement_upsert_atom {atom : Table → Prop} (clock : Int) (counters
       subst shape
       exact every.setRows found holds
 
-/-- For every atom, clock value, counters, parameter list, upsert without rules and database: if every
+/-- For every read image, atom, clock value, counters, parameter list, upsert without rules and database: if every
 table of the database has the atom, the queue test ({lit}`queued`) holds for the supplied rows over the table
 at the target, and the step law holds, then the effect of {name}`runStatement` satisfies "every table has
 the atom" ({name}`Effect.Satisfies`). The step law says: for the table at the target, a table with the
@@ -82,30 +84,30 @@ theorem runStatement_upsert_satisfies_of_steps {atom : Table → Prop} (clock : 
     (algorithm : Option ConflictAlgorithm) (subqueries : List Resolved.Query) {database : Database}
     (every : database.EachTable atom) (queued : Table → List (List Value) → Table → Prop)
     (start : ∀ table, database.table target = some table →
-      queued table (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries)
+      queued table (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries)
         table.shape.columns rows) table)
     (step : ∀ table, database.table target = some table → ∀ (current next : Table) (values : List Value)
       (rest : List (List Value)) (written : Option Row), current.shape = table.shape → atom current →
       queued table (values :: rest) current →
-      LiteralData.upsertRow (Resolved.statementContext clock counters parameters database subqueries)
+      LiteralData.upsertRow (Resolved.statementContext clock counters parameters sourceImage subqueries)
         (database.keys target table) (database.catalog.writePolicy target table.shape algorithm) clauses current
         values = .ok (next, written) → atom next ∧ queued table rest next) :
     (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).effect.Satisfies
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).effect.Satisfies
       fun after => after.EachTable atom := by
   refine Effect.satisfies_of_effectDatabase (runStatement_upsert_atom clock counters parameters target rows clauses
     returning algorithm subqueries every fun table found => ?_)
   have result := LiteralData.upsertSummary_atom (atom := fun current => current.shape = table.shape ∧ atom current)
-    (Resolved.statementContext clock counters parameters database subqueries) (database.keys target table)
+    (Resolved.statementContext clock counters parameters sourceImage subqueries) (database.keys target table)
     (database.catalog.writePolicy target table.shape algorithm) clauses (queued table)
     (fun current next values rest written good ahead run =>
       have kept := step table found current next values rest written good.1 good.2 ahead run
       ⟨LiteralData.upsertRow_shape run, ⟨(LiteralData.upsertRow_shape run).trans good.1, kept.1⟩, kept.2⟩)
     _ table ⟨rfl, (Database.EveryTable_iff _ _).mp every _ table found⟩ (start table found)
   rcases summary : LiteralData.upsertSummary table (LiteralData.upsertSteps
-      (Resolved.statementContext clock counters parameters database subqueries) (database.keys target table)
+      (Resolved.statementContext clock counters parameters sourceImage subqueries) (database.keys target table)
       (database.catalog.writePolicy target table.shape algorithm) clauses table
-      (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries)
+      (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries)
         table.shape.columns rows)) with ⟨_, _, _⟩ | ⟨_, _⟩ <;>
     simp only [summary] at result ⊢ <;> exact ⟨result.1, result.2.2⟩
 
@@ -118,7 +120,7 @@ check of the upsert ({lit}`LiteralData.upsertReady`) gives the width and the sto
 rows and the range of the rowids that the rows reach. "Rows aliased" also needs a valid catalog, which
 says that the column of a rowid alias is not generated. -/
 
-/-- For every clock value, counters, parameter list, target, rows of cells, clauses, returning list,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, clauses, returning list,
 algorithm and subqueries, and every database whose rowids are distinct: the effect of an upsert without
 rules satisfies "rowids distinct" ({name}`Effect.Satisfies`): the database of a success and that of an
 error with {name}`ExecutionError.constraintFail` have distinct rowids in every table. Any other error
@@ -129,12 +131,12 @@ theorem runStatement_upsert_rowidsDistinct (clock : Int) (counters : Counters) (
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) {database : Database} (distinct : database.RowidsDistinct) :
     (runStatement clock counters parameters (.upsert target rows clauses returning algorithm subqueries none)
-      database).effect.Satisfies Database.RowidsDistinct :=
+      database none sourceImage).effect.Satisfies Database.RowidsDistinct :=
   runStatement_upsert_satisfies_of_steps (atom := Table.RowidsDistinct) clock counters parameters target rows
     clauses returning algorithm subqueries distinct (fun _ _ _ => True) (fun _ _ => trivial)
     fun _ _ _ _ _ _ _ _ good _ run => ⟨(LiteralData.upsertRow_distinct good run).2, trivial⟩
 
-/-- For every clock value, counters, parameter list, target, rows of cells, clauses, returning list,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, clauses, returning list,
 algorithm and subqueries, and every database whose rowids are in range: if the run of an upsert without
 rules is ready, the effect satisfies "rowids in range" ({name}`Effect.Satisfies`). Any error other than
 {name}`ExecutionError.constraintFail` requires nothing. Proof sketch: the data check of the upsert
@@ -146,18 +148,18 @@ theorem runStatement_upsert_rowidsInRange (clock : Int) (counters : Counters) (p
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) {database : Database} (inRange : database.RowidsInRange)
     (ready : (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).ready = true) :
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).ready = true) :
     (runStatement clock counters parameters (.upsert target rows clauses returning algorithm subqueries none)
-      database).effect.Satisfies Database.RowidsInRange :=
+      database none sourceImage).effect.Satisfies Database.RowidsInRange :=
   runStatement_upsert_satisfies_of_steps (atom := Table.RowidsInRange) clock counters parameters target rows
     clauses returning algorithm subqueries inRange
     (fun table queue current => LiteralData.upsertBounded (LiteralData.upsertSteps
-      (Resolved.statementContext clock counters parameters database subqueries) (database.keys target table)
+      (Resolved.statementContext clock counters parameters sourceImage subqueries) (database.keys target table)
       (database.catalog.writePolicy target table.shape algorithm) clauses current queue) = true)
     (fun _ found => (upsertReady_parts (runStatement_upsert_ready ready found)).2.2.2)
     fun _ _ _ _ _ _ _ _ _ ahead run => LiteralData.upsertBounded_step run ahead
 
-/-- For every clock value, counters, parameter list, target, rows of cells, clauses, returning list,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, clauses, returning list,
 algorithm and subqueries, and every database whose rows are wide: if the run of an upsert without rules
 is ready, the effect satisfies "rows wide" ({name}`Effect.Satisfies`): every row has one cell for each
 column. Any error other than {name}`ExecutionError.constraintFail` requires nothing. Proof sketch: the
@@ -169,9 +171,9 @@ theorem runStatement_upsert_rowsWide (clock : Int) (counters : Counters) (parame
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) {database : Database} (wide : database.RowsWide)
     (ready : (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).ready = true) :
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).ready = true) :
     (runStatement clock counters parameters (.upsert target rows clauses returning algorithm subqueries none)
-      database).effect.Satisfies Database.RowsWide :=
+      database none sourceImage).effect.Satisfies Database.RowsWide :=
   runStatement_upsert_satisfies_of_steps (atom := Table.RowsWide) clock counters parameters target rows
     clauses returning algorithm subqueries wide
     (fun table queue _ => ∀ values ∈ queue, values.length = table.shape.columns.length)
@@ -182,7 +184,7 @@ theorem runStatement_upsert_rowsWide (clock : Int) (counters : Counters) (parame
         (fun _ origin => LiteralData.upsertOrigin_wide good (same ▸ ahead values (List.mem_cons_self ..)) origin)
         run).2, fun other member => ahead other (List.mem_cons_of_mem _ member)⟩
 
-/-- For every clock value, counters, parameter list, target, rows of cells, clauses, returning list,
+/-- For every read image, clock value, counters, parameter list, target, rows of cells, clauses, returning list,
 algorithm and subqueries, and every database whose rows are stored: if the run of an upsert without
 rules is ready, the effect satisfies "rows stored" ({name}`Effect.Satisfies`): every cell is in the
 stored form of its column. Any error other than {name}`ExecutionError.constraintFail` requires nothing.
@@ -194,9 +196,9 @@ theorem runStatement_upsert_rowsStored (clock : Int) (counters : Counters) (para
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) {database : Database} (stored : database.RowsStored)
     (ready : (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).ready = true) :
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).ready = true) :
     (runStatement clock counters parameters (.upsert target rows clauses returning algorithm subqueries none)
-      database).effect.Satisfies Database.RowsStored :=
+      database none sourceImage).effect.Satisfies Database.RowsStored :=
   runStatement_upsert_satisfies_of_steps (atom := Table.RowsStored) clock counters parameters target rows
     clauses returning algorithm subqueries stored
     (fun table queue _ => ∀ values ∈ queue, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
@@ -211,7 +213,7 @@ theorem runStatement_upsert_rowsStored (clock : Int) (counters : Counters) (para
           (same ▸ ahead values (List.mem_cons_self ..)) origin) run).2,
         fun other member => ahead other (List.mem_cons_of_mem _ member)⟩
 
-/-- For every limits, clock value, counters, parameter list, target, rows of cells, clauses, returning
+/-- For every read image, limits, clock value, counters, parameter list, target, rows of cells, clauses, returning
 list, algorithm and subqueries, and every database whose rows are aliased and whose catalog is valid under
 the limits: if the run of an upsert without rules is ready, the effect satisfies "rows aliased"
 ({name}`Effect.Satisfies`): the alias cell of every row is the integer rowid. Any error other than
@@ -225,9 +227,9 @@ theorem runStatement_upsert_rowsAliased (limits : Limits) (clock : Int) (counter
     (algorithm : Option ConflictAlgorithm) (subqueries : List Resolved.Query) {database : Database}
     (aliased : database.RowsAliased) (valid : database.catalog.Valid limits)
     (ready : (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).ready = true) :
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).ready = true) :
     (runStatement clock counters parameters (.upsert target rows clauses returning algorithm subqueries none)
-      database).effect.Satisfies Database.RowsAliased :=
+      database none sourceImage).effect.Satisfies Database.RowsAliased :=
   runStatement_upsert_satisfies_of_steps (atom := Table.RowsAliased) clock counters parameters target rows
     clauses returning algorithm subqueries aliased
     (fun table queue _ => ∀ values ∈ queue, values.length = table.shape.columns.length)

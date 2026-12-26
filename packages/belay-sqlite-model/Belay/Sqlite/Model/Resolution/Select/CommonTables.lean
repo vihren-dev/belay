@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
@@ -82,9 +83,10 @@ of the current catalog only, and a call of {lit}`pragma_table_info` or {lit}`pra
 restriction {name}`RestrictionKind.initialDatabase` (SQLite refuses a view over a pragma function in an
 attached database as an unsafe use of a virtual table). An active view is its position with the
 database that it is in, so equal positions of the two catalogs are not one view. -/
-def copyCommonTableQuery (catalog : Catalog) (field : Nat) (initial : Option Catalog := none) (inInitial : Bool := false) :
+def copyCommonTableQuery (catalog : Catalog) (field : Nat) (initial : Option Catalog := none) (inInitial : Bool := false)
+    (env : ReadEnvironment := {}) (fixed : Option SchemaId := none) :
     List Syntax.Subquery → Nat → Option Nat → Option Nat → List (Nat × CommonTableError) →
-      List (Bool × Nat) → Syntax.Subquery →
+      List ObjectRef → Syntax.Subquery →
       List Nat → Option (Identifier × List Identifier) → CommonTableCopyM (Syntax.Subquery × List (Nat × Nat))
   | _, 0, owner, _, _, _, _, _, _ => throw (.value (.restriction ([field] ++ owner.toList) .subqueryHere))
   | written, fuel + 1, owner, copiedOwner, active, activeViews, query, skipped, recursiveSource => do
@@ -98,7 +100,7 @@ def copyCommonTableQuery (catalog : Catalog) (field : Nat) (initial : Option Cat
       unless (← get).filled.contains index do
         let some body := written[original]? |
           throw (SourceIssue.value (.restriction [field, original] .subqueryHere))
-        let (body, _) ← copyCommonTableQuery catalog field initial inInitial written fuel (some original) (some index) active activeViews body [] none
+        let (body, _) ← copyCommonTableQuery catalog field initial inInitial env fixed written fuel (some original) (some index) active activeViews body [] none
         fillCommonTableQuery index { body with parent := copiedOwner }
       return index
     let copySource := fun (path : List Nat) (source : Syntax.TableReference) => do
@@ -121,37 +123,43 @@ def copyCommonTableQuery (catalog : Catalog) (field : Nat) (initial : Option Cat
       match (if source.schema.isSome then none else findCommonTable written source.table (written.length + 1) owner) with
       | none =>
         let usePath := (if let some index := owner then [field, index] else []) ++ path
-        let reads := source.readsInitial || (inInitial && source.schema.isNone && source.arguments.isNone)
-        let tagged := if reads then { mappedSource with schema := some Syntax.initialSchemaName } else mappedSource
-        let ownCatalog : Option Catalog := if inInitial then initial else some catalog
-        let lookup : Option Catalog := if reads then initial else if source.schema.isSome then none else ownCatalog
-        match lookup.bind fun found => (found.findView source.table).map (found, ·) with
+        let reads := (source.readsInitial && initial.isSome) ||
+          (inInitial && source.arguments.isNone &&
+            (source.schema.isNone || source.schema.any (·.sameName Schemas.mainName)))
+        let tagged := if reads then { mappedSource with schema := some Syntax.initialSchemaName }
+          else if source.arguments.isNone && source.schema.isNone then
+            { mappedSource with schema := fixed.map env.name }
+          else mappedSource
+        let lookup := if reads || inInitial then initial.map (SchemaId.main, ·) else env.lookup catalog tagged
+        match lookup.bind fun (slot, found) => (found.findView source.table).map (slot, found, ·) with
         | none =>
           if inInitial && source.arguments.isSome && source.schema.isNone && ((catalog.findView source.table).isSome
               || isPragmaTableFunction source.table) then
             throw (SourceIssue.value (.restriction usePath .initialDatabase))
-          let _ ← liftM (resolveReferenceTraced catalog usePath tagged (initial := initial))
+          let _ ← liftM (resolveReferenceTraced catalog usePath tagged (initial := initial) (env := env))
           return tagged
-        | some (viewCatalog, position, view) =>
+        | some (slot, viewCatalog, position, view) =>
           if source.arguments.isSome then
             throw (SourceIssue.value (.prepare (.view (.functionCall source.table))))
           let name := (viewCatalog[position]?.map (·.name)).getD source.table
-          if activeViews.contains (reads, position) then
+          let ref : ObjectRef := ⟨if reads then .initial slot else .current slot, position⟩
+          let pinned := if env.catalogs.isSome && !reads && slot != .temp then some slot else none
+          if activeViews.contains ref then
             throw (SourceIssue.value (.prepare (.view (.circular name))))
           let _ ← liftM (checkCommonTableSyntax field view.subqueries)
           let index ← reserveCommonTableQuery (owner.getD 0)
           let (body, _) ← fun state =>
-            (((copyCommonTableQuery catalog field initial reads view.subqueries fuel none (some index) []
-              ((reads, position) :: activeViews) view.query [] none).run state).mapError fun
+            (((copyCommonTableQuery catalog field initial reads env pinned view.subqueries fuel none (some index) []
+              (ref :: activeViews) view.query [] none).run state).mapError fun
                 | .noSuchTable missing => .value (.prepare (.noSuchSource
-                    (if reads then missing else ⟨bytes! "main." ++ missing.bytes⟩)))
+                    (if reads || env.catalogs.isSome then missing else ⟨bytes! "main." ++ missing.bytes⟩)))
                 | .value (.restriction _ kind) => .value (.restriction usePath kind)
                 | .value (.prepare error) => .value (.prepare error)).mapOccurrences
                   fun occurrence => { occurrence with path := usePath, exact := false }
           fillCommonTableQuery index { body with parent := copiedOwner }
           modify fun state => { state with
             viewRoots := (index, name) :: state.viewRoots
-            definitionKinds := (index, .storedView, some position) :: state.definitionKinds
+            definitionKinds := (index, .storedView, some ref) :: state.definitionKinds
             columnNames := match view.columns with
               | some names => (index, names) :: state.columnNames
               | none => state.columnNames
@@ -171,20 +179,20 @@ def copyCommonTableQuery (catalog : Catalog) (field : Nat) (initial : Option Cat
         let (anchor, recursive) ← liftM ((commonTableRecursiveTerms written definition body).mapError
           (fun error => SourceIssue.value (.prepare (.commonTable error))))
         let index ← reserveCommonTableQuery definitionIndex
-        let (body, _) ← copyCommonTableQuery catalog field initial inInitial written fuel (some definitionIndex) (some index)
+        let (body, _) ← copyCommonTableQuery catalog field initial inInitial env fixed written fuel (some definitionIndex) (some index)
           ((definitionIndex, .circular definition.name) :: active) activeViews anchor recursive none
         fillCommonTableQuery index { body with parent := copiedOwner }
         modify fun state => { state with definitionKinds := (index, .commonTable, none) :: state.definitionKinds }
-        nameCommonTableCopy catalog field index definition initial
+        nameCommonTableCopy catalog field index definition initial env
         if !recursive.isEmpty then
-          let (_, _, names) ← commonTableOutput catalog field index initial
+          let (_, _, names) ← commonTableOutput catalog field index initial env
           let columns := definition.columns.getD (names.map Identifier.ofString)
           let mut copiedTerms : List (CompoundOperator × Nat) := []
           for original in recursive do
             let some term := written[original]? |
               throw (SourceIssue.value (.restriction [field, original] .subqueryHere))
             let termIndex ← reserveCommonTableQuery original
-            let (term, _) ← copyCommonTableQuery catalog field initial inInitial written fuel (some original) (some termIndex)
+            let (term, _) ← copyCommonTableQuery catalog field initial inInitial env fixed written fuel (some original) (some termIndex)
               ((definitionIndex, .repeatedReference definition.name) :: active) activeViews term []
               (some (definition.name, columns))
             fillCommonTableQuery termIndex { term with parent := some index }
@@ -204,8 +212,8 @@ def copyCommonTableQuery (catalog : Catalog) (field : Nat) (initial : Option Cat
     let mapped := { mapped with source, joins }
     let copies ← get
     let (_, scope) ← liftM (((resolveSourcesTraced catalog source joins 0
-      (fun index => sourceExpansion catalog field copies.queries.toList copiedOwner index copies.columnNames initial)
-      (if let some index := copiedOwner then [field, index] else []) initial).mapError
+      (fun index => sourceExpansion catalog field copies.queries.toList copiedOwner index copies.columnNames initial (copies.environment env))
+      (if let some index := copiedOwner then [field, index] else []) initial (copies.environment env)).mapError
         (copies.originalIssue field)).mapOccurrences (copies.originalOccurrence field))
     if let some issue := starIssue scope query.columns then
       throw (.value (issue.under (if let some index := owner then [field, index] else [])))
@@ -232,11 +240,12 @@ The caller's fast path keeps syntax without used views or WITH definitions uncha
 that the copy decided are in the trace only when the expansion fails; when it works, the trace holds
 the names that the used {lit}`WITH` definitions declare ({name}`CommonTableCopies.declarations`). -/
 def expandCommonTablesTraced (catalog : Catalog) (field : Nat) (query : Syntax.Subquery)
-    (written : List Syntax.Subquery) (initial : Option Catalog := none) : Traced SourceIssue CommonTableExpansion := do
+    (written : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Traced SourceIssue CommonTableExpansion := do
   let expanded ← Traced.keepOnFailure (do
     checkCommonTableSyntax field written
     let ((query, rootIndexes), copies) ←
-      (copyCommonTableQuery catalog field initial false written (querySourceDepth catalog written initial) none none [] [] query [] none).run {}
+      (copyCommonTableQuery catalog field initial false env none written (querySourceDepth catalog written initial env) none none [] [] query [] none).run {}
     if copies.filled.length != copies.queries.size then throw (.value (.restriction [field] .subqueryHere))
     return { query, copies, rootIndexes : CommonTableExpansion })
   Traced.recordAll (expanded.copies.declarations field written)
@@ -244,14 +253,16 @@ def expandCommonTablesTraced (catalog : Catalog) (field : Nat) (query : Syntax.S
 
 /-- The statement's queries after expansion: {name}`expandCommonTablesTraced` without its trace. -/
 def expandCommonTables (catalog : Catalog) (field : Nat) (query : Syntax.Subquery)
-    (written : List Syntax.Subquery) (initial : Option Catalog := none) : Except SourceIssue CommonTableExpansion :=
-  (expandCommonTablesTraced catalog field query written initial).drop
+    (written : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Except SourceIssue CommonTableExpansion :=
+  (expandCommonTablesTraced catalog field query written initial env).drop
 
 /-- Keep ordinary query syntax unchanged, or expand its WITH definitions and used views.
 The identity branch preserves the existing query indexes and needs no new copies. -/
 def prepareQuerySourcesTraced (catalog : Catalog) (field : Nat) (query : Syntax.Subquery)
-    (written : List Syntax.Subquery) (initial : Option Catalog := none) : Traced SourceIssue CommonTableExpansion :=
-  if querySourceCopiesNeeded catalog query written initial then expandCommonTablesTraced catalog field query written initial else
+    (written : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Traced SourceIssue CommonTableExpansion :=
+  if querySourceCopiesNeeded catalog query written initial env then expandCommonTablesTraced catalog field query written initial env else
     .ok {
       query
       rootIndexes := (List.range written.length).map fun index => (index, index)
@@ -259,7 +270,8 @@ def prepareQuerySourcesTraced (catalog : Catalog) (field : Nat) (query : Syntax.
 
 /-- The statement's queries after expansion: {name}`prepareQuerySourcesTraced` without its trace. -/
 def prepareQuerySources (catalog : Catalog) (field : Nat) (query : Syntax.Subquery)
-    (written : List Syntax.Subquery) (initial : Option Catalog := none) : Except SourceIssue CommonTableExpansion :=
-  (prepareQuerySourcesTraced catalog field query written initial).drop
+    (written : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Except SourceIssue CommonTableExpansion :=
+  (prepareQuerySourcesTraced catalog field query written initial env).drop
 
 end Belay.Sqlite.Model

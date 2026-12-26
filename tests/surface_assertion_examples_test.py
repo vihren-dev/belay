@@ -144,7 +144,7 @@ def test_filtered_duplicate_key_query_agrees_with_native_sqlite(runtime_root: Pa
 
 def test_schema_reads_keep_equal_positions_distinct(runtime_root: Path, tmp_path: Path) -> None:
     """Audit the public Script.observeSchemas proofs over independently validated MAIN and TEMP images."""
-    check_module_chain(runtime_root, tmp_path, (("SchemaReadExamples", 4),))
+    check_module_chain(runtime_root, tmp_path, (("SchemaReadExamples", 11),))
 
 
 def test_two_state_assertions_follow_the_start_and_the_reached_database(runtime_root: Path, tmp_path: Path) -> None:

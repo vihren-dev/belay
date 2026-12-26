@@ -6,6 +6,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaRead
+public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
 public import Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 public import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
