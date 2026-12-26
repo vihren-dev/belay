@@ -272,7 +272,7 @@ def insertSelectOutcome (clock : Int) (context : Resolved.EvalContext) (database
   let keys := database.keys target table
   let policy := database.catalog.writePolicy target table.shape algorithm
   let values := insertSelectRows context table.shape.columns cells production.rows
-  let steps := LiteralData.upsertSteps context keys policy clauses table values
+  let steps := LiteralData.insertStream context keys policy clauses table values
   let summary := LiteralData.upsertSummary table steps
   let sourceFailure := production.failure.map SourceFailure.toError
   let failure := match summary with

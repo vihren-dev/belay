@@ -19,6 +19,7 @@ public import Belay.Sqlite.Model.Query.Eval.ExceptExecutionLaws
 public import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
 public import Belay.Sqlite.Model.Query.Eval.InPredicateLaws
 public import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+public import Belay.Sqlite.Model.Query.Eval.ProductionLaws
 public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumLaws
 public import Belay.Sqlite.Model.Query.Eval.ScanLaws
