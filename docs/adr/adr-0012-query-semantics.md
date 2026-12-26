@@ -8,6 +8,13 @@ Related: [ADR 0005](adr-0005-conformance-corpus-scale.md),
 [ADR 0011](adr-0011-product-trust-and-development-integrity.md),
 [conformance format v1](../development/conformance-format-v1.md).
 
+Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence on approval and merge.
+The fixed traversal in “Queries” can supply a sample. It cannot determine
+which tied rows a window selects for a consumer. Apply the ordering choices
+before the window and carry the selected rows into each write execution.
+The 2026-10-25 clarification about INSERT SELECT still applies.
+
 ## Context
 
 ADR 0008 moved statement syntax and name resolution into Lean. Its step 3 adds

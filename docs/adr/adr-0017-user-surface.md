@@ -13,6 +13,15 @@ its layer rules), [ADR 0012](adr-0012-query-semantics.md) and
 user guide, the model comparison, the verification systems review and the SQL pain
 points research are in the product repository.
 
+Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence on approval and merge.
+This changes D1 (S3, S6 and S8) and D3. A continuation receives a concrete
+reply for each permitted execution. `send` returns `List Reply`. Raw output
+descriptors give no extra branch. Compare sets of executions with their
+traces and full contexts. Remove the separate test for equal sample runs
+from equivalence and migration laws. An unsupported branch ends there.
+Other branches continue, but that gap prevents a total correctness claim.
+
 ## Overview
 
 The surface is the library that users import, `Belay` with SQLite under `Belay.Sqlite`
