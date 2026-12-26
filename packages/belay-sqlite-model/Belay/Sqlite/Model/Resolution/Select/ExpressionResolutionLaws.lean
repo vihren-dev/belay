@@ -81,7 +81,8 @@ theorem resolveOperand_compare {operator : Comparison} (left right : Syntax.Expr
   simp [traced_arms, plain]
 
 /-- A comparison with any operator, also {lit}`IS` and {lit}`IS NOT`, whose right operand is not an
-unquoted {lit}`TRUE` or {lit}`FALSE` ({name}`Syntax.Expr.unquotedBoolean`), resolves as
+unquoted {lit}`TRUE` or {lit}`FALSE` even after looking through {lit}`COLLATE` clauses
+({name}`Syntax.Expr.unquotedBoolean`), resolves as
 {name}`resolveOperand_compare` says: its two operands, left first, compared with the affinity
 {name}`comparisonAffinity` of the two and the collation {name}`comparisonCollation` of the written
 operands, with no affinity. An issue of the left operand is under position 1, and then the right operand
