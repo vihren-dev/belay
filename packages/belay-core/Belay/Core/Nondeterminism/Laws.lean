@@ -1,7 +1,7 @@
 module
 
 public import Belay.Core.Nondeterminism.Exec
-import all Belay.Core.Nondeterminism.Exec
+import all Belay.Core.Nondeterminism.Results
 
 public section
 

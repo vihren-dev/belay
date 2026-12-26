@@ -1,6 +1,6 @@
 module
 
-public import Belay.Core.Nondeterminism.Exec
+public import Belay.Core.Nondeterminism.Results
 
 public section
 
