@@ -52,7 +52,7 @@ theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connec
   obtain ⟨before, first, after⟩ := (Sql.branch_bind_iff _ _ _ _ _ _).mp branch
   unfold observe at first
   cases first with
-  | stopped step => contradiction
+  | stopped step | covered step _ _ _ => contradiction
   | @continued _ _ _ _ _ _ _ _ _ _ selected _ step member choice later =>
     have actual : runScriptStep runContext daily.clock 0 initial.connection
         (sql r"SELECT x FROM t LIMIT 1").statements[0].1 [] =
@@ -81,7 +81,10 @@ theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connec
     have stopped := (Sql.branch_stopped_iff (reason :=
       "a negative literal OFFSET is not modeled; write OFFSET 0 or more, or bind the value to a parameter")
       (by rfl) last).mp branch
-    cases stopped
+    rcases stopped with rfl | ⟨found, member, _⟩
+    case inr =>
+      change found ∈ ([] : List StatementExecution) at member
+      contradiction
     have different : (((send (sql r"SELECT random()")).map fun _ => ()).runFrom
       daily.clock 1 initial.connection).outputs ≠ [.unmodeled
         "a negative literal OFFSET is not modeled; write OFFSET 0 or more, or bind the value to a parameter"] := by

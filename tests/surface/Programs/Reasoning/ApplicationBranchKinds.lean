@@ -111,11 +111,11 @@ theorem error_is_followed_by_the_next_call :
   decide +kernel
 
 /-- A clock read without a clock stops the run: the application has no value, one output holds the
-stop, and the next call is never sent. Every branch is this run. Proof sketch: the program has one
-branch, and the kernel evaluates its actual run. -/
+stop, and the next call is never sent. The one-branch check declines an
+incomplete step. Proof sketch: evaluate the check and the actual run in the kernel. -/
 theorem stop_ends_the_application :
     (afterClock.interp interface).hasOneBranch startUndated.clock startUndated.index
-      startUndated.connection = true ∧
+      startUndated.connection = false ∧
     ((afterClock.interp interface).runFrom startUndated.clock startUndated.index
       startUndated.connection).value = none ∧
     ((afterClock.interp interface).runFrom startUndated.clock startUndated.index
