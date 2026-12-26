@@ -10,7 +10,7 @@ import sys
 import pytest
 
 from tools.review import Review, exit_code, parse_review
-from tools.review_select import (GUARD, UsageError, caller_tool, missing_options, reviewer_command,
+from tools.review_select import (GUARD, Reviewer, UsageError, caller_tool, missing_options, reviewer_command,
                                  reviewer_environment, select_reviewer)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,8 @@ COMMIT = "0123456789abcdef0123456789abcdef01234567"
 @pytest.mark.unit
 @pytest.mark.parametrize("environment,expected", [
     ({"CLAUDECODE": "1"}, "codex"),
-    ({"CODEX_THREAD_ID": "t"}, "claude"),
+    ({"CODEX_THREAD_ID": "t"}, "agy"),
+    ({"REVIEWER": "agy"}, "agy"),
     ({}, "codex"),
     ({"CLAUDECODE": "1", "CODEX_THREAD_ID": "t", "REVIEWER": "claude"}, "claude"),
     ({"CODEX_THREAD_ID": "t", "REVIEWER": "codex"}, "codex"),
@@ -78,8 +79,8 @@ def test_missing_options() -> None:
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("reviewer", ["codex", "claude"])
-def test_installed_cli_has_reviewer_options(reviewer: str) -> None:
+@pytest.mark.parametrize("reviewer", ["codex", "claude", "agy"])
+def test_installed_cli_has_reviewer_options(reviewer: Reviewer) -> None:
     """The installed CLI's help still lists every option of the reviewer command.
 
     Some CLIs ignore unknown options when `--help` is given, so the check compares the
@@ -89,11 +90,11 @@ def test_installed_cli_has_reviewer_options(reviewer: str) -> None:
     """
     if shutil.which(reviewer) is None:
         pytest.skip(f"{reviewer} is not installed")
-    command = reviewer_command("codex" if reviewer == "codex" else "claude")
+    command = reviewer_command(reviewer)
     subcommand = [part for part in command if not part.startswith("-")][:2 if reviewer == "codex" else 1]
     result = subprocess.run([*subcommand, "--help"], capture_output=True, text=True, timeout=30, check=False)
     assert result.returncode == 0, result.stderr
-    assert missing_options(command, result.stdout) == []
+    assert missing_options(command, result.stdout + result.stderr) == []
 
 
 @pytest.mark.unit
@@ -110,15 +111,15 @@ def test_parse_review(output: str, review: Review, code: int) -> None:
 
 
 def stub_tools(directory: Path, review_output: str, exit_status: int = 0) -> Path:
-    """Write `jj`, `codex` and `claude` stubs; reviewers record their call in `call.json`."""
+    """Write `jj`, `codex` and the other reviewer stubs; reviewers record their call in `call.json`."""
     directory.mkdir()
     (directory / "jj").write_text(f'#!/bin/sh\ncase "$1" in diff) echo tools/review.py ;; *) echo {COMMIT} ;; esac\n')
     recorder = (f"#!{sys.executable}\nimport json, os, sys\n"
                 f"json.dump({{'argv': sys.argv, 'stdin': sys.stdin.read(), 'environ': dict(os.environ)}},"
                 f" open({str(directory / 'call.json')!r}, 'w'))\nprint({review_output!r})\nsys.exit({exit_status})\n")
-    for name in ("codex", "claude"):
+    for name in ("codex", "claude", "agy"):
         (directory / name).write_text(recorder)
-    for name in ("jj", "codex", "claude"):
+    for name in ("jj", "codex", "claude", "agy"):
         (directory / name).chmod(0o755)
     return directory
 
@@ -153,13 +154,17 @@ def test_claude_caller_gets_isolated_codex_review(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
-def test_codex_caller_gets_claude_review(tmp_path: Path) -> None:
-    """A Codex caller is reviewed by Claude Code without Codex session markers."""
+def test_codex_caller_gets_agy_review(tmp_path: Path) -> None:
+    """tools.review and tools.review_select send Codex work to AGY without Codex markers."""
     stubs = stub_tools(tmp_path / "bin", "No findings.")
     result = run_review(stubs, {"CODEX_THREAD_ID": "t", "CODEX_SANDBOX": "seatbelt"})
     call = json.loads((stubs / "call.json").read_text())
     assert result.returncode == 0, result.stderr
-    assert Path(call["argv"][0]).name == "claude"
+    assert Path(call["argv"][0]).name == "agy"
+    assert call["argv"][1:-1] == ["--mode", "plan", "--disable-slash-commands", "--print"]
+    assert COMMIT in call["argv"][-1] and "Output format" in call["argv"][-1]
+    [stored] = list((stubs / "reviews").glob("*/review.json"))
+    assert json.loads(stored.read_text())["reviewer"] == "agy"
     assert not any(name.startswith("CODEX_") for name in call["environ"])
 
 

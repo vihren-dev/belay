@@ -265,7 +265,7 @@ Do not put recorded SQLite results of corpus cases into the subject's code
 
 The other agent tool checks the PR against
 [the review checklist](docs/development/review-checklist.md).
-Codex reviews work from Claude Code sessions, and Claude Code reviews
+Codex reviews work from Claude Code sessions, and AGY reviews
 work from Codex sessions.
 
 - Exit code 0 means no "must" findings. Fix "should" findings or
