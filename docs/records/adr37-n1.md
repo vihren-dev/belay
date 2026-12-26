@@ -8,7 +8,7 @@ The application interface changes in N3.
 
 Create the local Lake package `belayCore` in `packages/belay-core`. Give it
 a public `Belay.Core` root and `Belay.Core.Nondeterminism` concept. Its Exec
-facade exports the predicate monad and its operational instances. The full
+facade exports the predicate monad and its operational instances, plus execution types from N2 onward. The full
 facade adds execution, preconditions, observations and laws. No engine imports, third-party packages or law dependencies in Exec.
 Use Lean modules with explicit public imports. Restrict private imports
 to the owning concept. Extend the concept and compiled dependency checks

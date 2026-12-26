@@ -23,6 +23,7 @@ ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 """Only standard logical axioms are permitted in the audited proofs."""
 
 AUDITED_THEOREMS = tuple(f"Belay.Core.{name}" for name in (
+    "Effects.Simulation.fold", "Effects.sample_allowed", "Effects.meaning_total",
     "Executes.total", "Executes.bind_iff", "Executes.mono", "Program.pre_iff", "Program.pre_bind",
     "Program.consequence", "Program.certain_map", "Program.stopped_not_totalCertain",
 )) + tuple(f"Belay.ND.{name}" for name in (
@@ -146,8 +147,8 @@ AXIOM_REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[(.*?)\]|does not d
 
 
 def audit_source(names: Sequence[str]) -> str:
-    """The Lean source that prints the axioms of each named theorem, over the model and finders."""
-    imports = "import Belay.Sqlite.Model\nimport Belay.Sqlite.Model.Finders\n"
+    """The Lean source that prints the axioms of each named theorem, over Belay.Core, model and finders."""
+    imports = "import Belay.Core\nimport Belay.Sqlite.Model\nimport Belay.Sqlite.Model.Finders\n"
     return imports + "".join(f"#print axioms {name}\n" for name in names)
 
 
