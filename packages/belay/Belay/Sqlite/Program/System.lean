@@ -110,16 +110,20 @@ private def evaluate {α β : Type} (finish : SqliteRun α → β) (choose : Cho
     | .error reason => finish ⟨.error reason, system, trace.reverse, replies.reverse, index⟩
     | .ok next => evaluate finish choose clock next index trace replies rest
   | .exec h stmt params rest =>
-    match system.runSession h runContext clock index stmt params with
-    | .ended reason =>
-      finish ⟨.error reason, system, ((h, .unmodeled reason) :: trace).reverse, replies.reverse, index + 1⟩
-    | .continued output next others =>
-      choose ⟨output, next⟩ others (handlePermits system h clock index stmt params) fun step selected =>
-        let trace := (h, step.output) :: trace
-        match selected with
-        | none => finish ⟨.error Model.unmodeledHere, step.next, trace.reverse, replies.reverse, index + 1⟩
-        | some reply =>
-          evaluate finish choose clock step.next (index + 1) trace ((h, reply) :: replies) (rest reply)
+    let (complete, covered) := system.sessionCoverage h runContext clock index stmt params
+    let (first, others) := match complete with
+      | .ended reason => (Model.SystemExecution.mk (.unmodeled reason) system, covered)
+      | .continued output next rest => (⟨output, next⟩, rest)
+    choose first others (handlePermits system h clock index stmt params) fun step selected =>
+      let trace := (h, step.output) :: trace
+      match selected with
+      | none =>
+        let reason := match step.output with
+          | .unmodeled reason => reason
+          | .rows .. | .error .. | .done .. | .oneOf .. | .permitted .. => Model.unmodeledHere
+        finish ⟨.error reason, step.next, trace.reverse, replies.reverse, index + 1⟩
+      | some reply =>
+        evaluate finish choose clock step.next (index + 1) trace ((h, reply) :: replies) (rest reply)
 
 /-- Use the first execution and its sample. -/
 private def firstReply {β : Type} : Choose β :=
@@ -179,8 +183,8 @@ private theorem evaluate_first {α : Type} (program : SqliteProgram α) (system 
     | ok next => exact ih next _ _ _
   | exec h stmt params rest ih =>
     simp only [evaluate]
-    cases system.runSession h runContext clock index stmt params with
-    | ended _ => rfl
+    cases (system.sessionCoverage h runContext clock index stmt params).1 with
+    | ended reason => exact ⟨⟨.unmodeled reason, system⟩, List.mem_cons_self, rfl⟩
     | continued output next others =>
       simp only [anyReply, firstReply]
       refine ⟨⟨output, next⟩, List.mem_cons_self, ?_⟩

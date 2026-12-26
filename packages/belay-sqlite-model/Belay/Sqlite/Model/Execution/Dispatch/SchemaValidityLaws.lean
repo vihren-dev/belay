@@ -26,6 +26,10 @@ import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+public import Belay.Sqlite.Model.Execution.Dispatch.Coverage
+import all Belay.Sqlite.Model.Execution.Dispatch.Coverage
+import Belay.Sqlite.Model.Execution.Dispatch.CoverageLaws
+
 public section
 
 set_option doc.verso true
@@ -200,25 +204,63 @@ theorem SchemaPlan.finish_valid {p : Profile} {plan : SchemaPlan} {c : SchemaCon
       · contradiction
     · contradiction
 
-/-- In execution mode, suppose the visible and saved images satisfy
-{lit}`Database.Valid context.profile` and the step returns a result list
-successfully. For every member of that list its next connection also
-satisfies {lit}`Holds (Database.Valid context.profile)`.
-Proof sketch: invert preparation and the execution gates. Find the
-effect paired with the selected output and use preservation for an
-arbitrary read frame. Publish only the validated local result. -/
-theorem SchemaConnection.step_valid {c : SchemaConnection} {context : ResolveContext}
+/-- For any profile, schema plan, valid session, valid target connection,
+resolution, time, index, bindings and read frame, finishing a covered order
+from {name}`incompleteAttemptsWith` preserves session validity.
+Proof sketch: only an INSERT without rules has such orders. For each
+successful order the local effect preserves validity and has no companion
+writes, so the usual publication law applies. -/
+theorem SchemaPlan.covered_valid {p : Profile} (plan : SchemaPlan) {c : SchemaConnection}
+    {target : Connection} (s : Resolved.Statement) (value : Int) (index : Nat)
+    (params : List Value) (frame : Database) (valid : SchemaConnection.Holds (Database.Valid p) c)
+    (localValid : target.state.Holds (Database.Valid p)) {result : SchemaExecution}
+    (member : .ok result ∈ incompleteAttemptsWith frame
+      (fun stmt alt => plan.finish p c target stmt value index params frame alt.toRun)
+      params target s value) : SchemaConnection.Holds (Database.Valid p) result.next := by
+  unfold incompleteAttemptsWith at member
+  split at member
+  · dsimp only at member
+    split at member
+    · rename_i table orders lookup _
+      obtain ⟨prod, _, built⟩ := List.mem_map.mp member
+      cases prod with
+      | none => contradiction
+      | some source =>
+        simp only [insertOrderAttempt] at built
+        split at built
+        · rename_i ready
+          simp only [Bool.and_eq_true] at ready
+          obtain ⟨⟨⟨⟨main, _⟩, plain⟩, _⟩, json⟩ := ready
+          refine SchemaPlan.finish_valid valid localValid ?_ ?_ built
+          · exact insertProduction_valid value _ params _ _ _ _ _ _ _ frame table lookup
+              source localValid.1 plain json main
+          · intro images equal
+            contradiction
+        · contradiction
+    · contradiction
+  all_goals contradiction
+
+/-- For any connection, execution context, optional clock, index, statement
+and parameters, suppose the context is in execution mode and {name}`Holds`
+gives {name}`Database.Valid` for the visible and saved images under the context
+profile. If {name}`SchemaConnection.attempts` returns a list successfully,
+every successful member has a next connection satisfying the same invariant.
+Proof sketch: invert preparation and split on readiness. Apply
+{name}`SchemaPlan.covered_valid` to an incomplete listing. Otherwise
+validate the effect paired with the selected output for the read frame
+and publish the validated local result. -/
+theorem SchemaConnection.attempt_valid {c : SchemaConnection} {context : ResolveContext}
     {clock : Option Clock} {index : Nat} {statement : Syntax.Statement} {params : List Value}
-    {results : List SchemaExecution} (execution : context.mode = .execution)
+    {results : List (Except String SchemaExecution)} (execution : context.mode = .execution)
     (valid : Holds (Database.Valid context.profile) c)
-    (ok : c.step context clock index statement params = .ok results)
-    (result : SchemaExecution) (member : result ∈ results) :
+    (ok : c.attempts context clock index statement params = .ok results)
+    (result : SchemaExecution) (member : .ok result ∈ results) :
     Holds (Database.Valid context.profile) result.next := by
-  unfold step at ok
+  unfold attempts at ok
   cases prepared : c.prepare context statement with
   | error reason => simp [prepared, bind, Except.bind] at ok
   | ok plan =>
-    simp only [prepared, bind, Except.bind, SchemaPlan.execute] at ok
+    simp only [prepared, bind, Except.bind, SchemaPlan.attempts] at ok
     cases focused : c.focus plan.slot with
     | none => rw [focused] at ok; cases ok
     | some target =>
@@ -240,10 +282,14 @@ theorem SchemaConnection.step_valid {c : SchemaConnection} {context : ResolveCon
         rename_i frame source
         split at ok
         · cases ok
+          rcases List.mem_cons.mp member with impossible | covered
+          · contradiction
+          · exact SchemaPlan.covered_valid _ _ _ _ _ _ valid localValid covered
         rename_i ready
         simp at ready
         simp only [SqlState.statementRun, Bool.and_eq_true] at ready
-        obtain ⟨run, chosen, built⟩ := List.mapM_except_mem _ _ _ ok result member
+        cases ok
+        obtain ⟨run, chosen, built⟩ := List.mem_map.mp member
         have family : ValidImages context.profile (some c.state.database) := by
           intro images same
           cases same
@@ -253,5 +299,29 @@ theorem SchemaConnection.step_valid {c : SchemaConnection} {context : ResolveCon
         have kept := covered.choose ready.1
           (runStatement_valid_withSource value _ params s localValid.1 applied link) _ chosen
         exact SchemaPlan.finish_valid valid localValid kept.1 kept.2 built
+
+/-- In execution mode, suppose the visible and saved images satisfy
+{lit}`Database.Valid context.profile` and the step returns a result list
+successfully. For every member of that list its next connection also
+satisfies {lit}`Holds (Database.Valid context.profile)`.
+Proof sketch: use {name}`List.mapM_except_mem` to recover a successful
+attempt from the complete projection in {name}`SchemaConnection.step`.
+Apply {name}`SchemaConnection.attempt_valid` to that attempt. -/
+theorem SchemaConnection.step_valid {c : SchemaConnection} {context : ResolveContext}
+    {clock : Option Clock} {index : Nat} {statement : Syntax.Statement} {params : List Value}
+    {results : List SchemaExecution} (execution : context.mode = .execution)
+    (valid : Holds (Database.Valid context.profile) c)
+    (ok : c.step context clock index statement params = .ok results)
+    (result : SchemaExecution) (member : result ∈ results) :
+    Holds (Database.Valid context.profile) result.next := by
+  unfold step at ok
+  cases listed : c.attempts context clock index statement params with
+  | error => rw [listed] at ok; cases ok
+  | ok attempts =>
+    simp only [listed, bind, Except.bind] at ok
+    obtain ⟨attempt, included, same⟩ := List.mapM_except_mem id _ _ ok result member
+    change attempt = .ok result at same
+    subst attempt
+    exact SchemaConnection.attempt_valid execution valid listed result included
 
 end Belay.Sqlite.Model

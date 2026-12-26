@@ -25,10 +25,11 @@ def Sql.runSession {α : Type} (program : Sql α) (connection : SchemaConnection
   match program with
   | .pure value => { outputs := [], connection, value := some value }
   | .exec statement parameters rest =>
-    match connection.step runContext clock index statement parameters with
+    match connection.attempts runContext clock index statement parameters with
     | .error reason => { outputs := [.unmodeled reason], connection, value := none }
     | .ok [] => { outputs := [.unmodeled Model.unmodeledHere], connection, value := none }
-    | .ok (first :: _) =>
+    | .ok (.error reason :: _) => { outputs := [.unmodeled reason], connection, value := none }
+    | .ok (.ok first :: _) =>
       match Reply.sample? first.output with
       | none => { outputs := [first.output], connection := first.next, value := none }
       | some reply =>
@@ -60,22 +61,28 @@ def sessionPermits (connection : SchemaConnection) (clock : Option Clock) (index
   | .ok plan => planPermits plan connection clock index parameters
 
 /-- A permitted session run. Each step selects both the reply and the successor
-from the same execution. A gap stops before the continuation. -/
+from the same execution. If {name}`Model.SchemaConnection.attempts`
+fails or returns no attempts, stop on the original connection. Otherwise
+choose one attempt. An error stops on the original connection while
+a success supplies its own successor for the continuation. -/
 def Sql.SessionBranch {α : Type} (program : Sql α) (connection : SchemaConnection)
     (clock : Option Clock) (index : Nat) (result : SessionRun α) : Prop :=
   match program with
   | .pure value => result = { outputs := [], connection, value := some value }
   | .exec statement parameters rest =>
-    match connection.step runContext clock index statement parameters with
+    match connection.attempts runContext clock index statement parameters with
     | .error reason => result = { outputs := [.unmodeled reason], connection, value := none }
     | .ok [] => result = { outputs := [.unmodeled Model.unmodeledHere], connection, value := none }
     | .ok (first :: others) =>
-      ∃ step ∈ first :: others,
-        match Reply.sample? step.output with
-        | none => result = { outputs := [step.output], connection := step.next, value := none }
-        | some _ => ∃ reply, Reply.Allowed (sessionPermits connection clock index statement parameters)
-            step.output reply ∧ ∃ later, (rest reply).SessionBranch step.next clock (index + 1) later ∧
-              result = { later with outputs := step.output :: later.outputs, replies := reply :: later.replies }
+      ∃ attempt ∈ first :: others,
+        match attempt with
+        | .error reason => result = { outputs := [.unmodeled reason], connection, value := none }
+        | .ok step =>
+          match Reply.sample? step.output with
+          | none => result = { outputs := [step.output], connection := step.next, value := none }
+          | some _ => ∃ reply, Reply.Allowed (sessionPermits connection clock index statement parameters)
+              step.output reply ∧ ∃ later, (rest reply).SessionBranch step.next clock (index + 1) later ∧
+                result = { later with outputs := step.output :: later.outputs, replies := reply :: later.replies }
 
 /-- Every sampled session run is a permitted branch.
 Proof sketch: select the first execution at each step. Its sample is permitted
@@ -87,17 +94,20 @@ theorem Sql.SessionBranch.actual {α : Type} (program : Sql α) (connection : Sc
   | pure _ => rfl
   | exec statement parameters rest ih =>
     rw [SessionBranch, runSession]
-    cases connection.step runContext clock index statement parameters with
+    cases connection.attempts runContext clock index statement parameters with
     | error _ => rfl
     | ok results =>
       cases results with
       | nil => rfl
       | cons first tail =>
         refine ⟨first, List.mem_cons_self, ?_⟩
-        dsimp only
-        cases sample : Reply.sample? first.output with
-        | none => rfl
-        | some reply => exact ⟨reply, Reply.sample_allowed _ _ sample, _, ih reply first.next _, rfl⟩
+        cases first with
+        | error => rfl
+        | ok first =>
+          dsimp only
+          cases sample : Reply.sample? first.output with
+          | none => rfl
+          | some reply => exact ⟨reply, Reply.sample_allowed _ _ sample, _, ih reply first.next _, rfl⟩
 
 /-- Every visible and saved database of a connection is valid under
 the pinned profile. For example, this holds for a fresh pair of databases. -/
@@ -119,7 +129,7 @@ theorem Database.withTemp_valid (main temp : Database) (counters : Counters) :
 
 /-- Every permitted branch preserves validity of the visible and saved databases.
 Proof sketch: induct on the program. A restriction keeps the connection. For any
-chosen execution, {name}`Model.SchemaConnection.step_valid` supplies the invariant
+chosen execution, {name}`Model.SchemaConnection.attempt_valid` supplies the invariant
 for the continuation selected by its reply. -/
 theorem Sql.SessionBranch.valid {α : Type} {program : Sql α} {connection : SchemaConnection}
     {clock : Option Clock} {index : Nat} {result : SessionRun α}
@@ -129,7 +139,7 @@ theorem Sql.SessionBranch.valid {α : Type} {program : Sql α} {connection : Sch
   | pure _ => rw [SessionBranch] at branch; subst result; exact start
   | exec statement params rest ih =>
     rw [SessionBranch] at branch
-    cases found : connection.step runContext clock index statement params with
+    cases found : connection.attempts runContext clock index statement params with
     | error _ => simp only [found] at branch; subst result; exact start
     | ok results =>
       cases results with
@@ -137,12 +147,16 @@ theorem Sql.SessionBranch.valid {α : Type} {program : Sql α} {connection : Sch
       | cons first tail =>
         simp only [found] at branch
         obtain ⟨step, member, continued⟩ := branch
-        have nextValid := Model.SchemaConnection.step_valid rfl start found step member
-        split at continued
-        · subst result
-          exact nextValid
-        · obtain ⟨reply, _, later, path, rfl⟩ := continued
-          exact ih reply (result := later) path nextValid
+        cases step with
+        | error => simp only at continued; subst result; exact start
+        | ok step =>
+          have nextValid := Model.SchemaConnection.attempt_valid rfl start found step member
+          dsimp only at continued
+          split at continued
+          · subst result
+            exact nextValid
+          · obtain ⟨reply, _, later, path, rfl⟩ := continued
+            exact ih reply (result := later) path nextValid
 
 /-- The sampled run preserves session validity.
 Proof sketch: apply {name}`Sql.SessionBranch.valid` to {name}`Sql.SessionBranch.actual`. -/
