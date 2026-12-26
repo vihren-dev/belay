@@ -1,0 +1,136 @@
+module
+
+public import Belay.Sqlite.Model.Bags.Point
+public import Belay.Sqlite.Model.Bags.AssignmentLaws
+import all Belay.Sqlite.Model.Bags.AssignmentLaws
+
+public section
+
+set_option doc.verso true
+
+/-! Point reads commute with concretization. -/
+
+namespace Belay.Sqlite.Model.Bags.Assignment
+
+variable {α : Type} {s : Assignment α} {entries : List (Nat × α)} {k : Nat}
+
+/-- For entries {lit}`entries` and key {lit}`k`, a reply of {lit}`none`
+holds when {lit}`k` does not occur in the first components of the entries.
+A reply of {lit}`some a` holds when the entries contain {lit}`(k, a)`. -/
+def Answer (entries : List (Nat × α)) (k : Nat) : Option α → Prop
+  | none => k ∉ entries.map Prod.fst
+  | some a => (k, a) ∈ entries
+
+/-- For every group {lit}`s` and list {lit}`entries`, if {name}`Realizes`
+holds for them, the first components of the entries permute the list that
+{name}`keys` gives for the group. Other lists have no obligation.
+Map the decomposition to the first components and permute the residual slots. -/
+theorem Realizes.keys_perm (h : s.Realizes entries) :
+    (entries.map Prod.fst).Perm s.keys := by
+  obtain ⟨_, p, hk, _⟩ := h
+  exact (p.map Prod.fst).trans (by rw [List.map_append]; exact hk.append_left _)
+
+variable [DecidableEq α]
+
+/-- For any group {lit}`s` that satisfies {name}`Valid`, any key {lit}`k`
+and any reply {lit}`o`, the reply belongs to {name}`answers` at that key
+exactly when some list {lit}`rows` satisfies both {name}`Realizes` for the
+group and {name}`Answer` for that key and reply. The theorem requires
+nothing of an invalid group. Proof sketch: for a free key, pin one occurrence and take the sample of
+the remaining group. For a missing key use the original sample. -/
+theorem Valid.answers_iff (hs : s.Valid) (k : Nat) (o : Option α) :
+    o ∈ s.answers k ↔ ∃ rows, s.Realizes rows ∧ Answer rows k o := by
+  cases o with
+  | none =>
+    constructor
+    · intro seen
+      refine ⟨_, hs.sample, ?_⟩
+      simp only [Answer, hs.sample.keys_perm.mem_iff]
+      intro hk
+      simp [answers, hk] at seen
+    · rintro ⟨rows, h, out⟩
+      simp only [Answer, h.keys_perm.mem_iff] at out
+      simp [answers, out]
+  | some a =>
+    constructor
+    · intro seen
+      have hp : ∃ t, s.pin k a = some t := by
+        unfold answers at seen
+        split at seen
+        · simp only [List.mem_map, Option.some.injEq, exists_eq_right] at seen
+          have either : (k, a) ∈ s.pins ∨ (k ∈ s.slots ∧ a ∈ s.pool) := by
+            split at seen <;> simp [List.mem_map, List.mem_filter, Prod.exists] at seen <;> grind
+          unfold Assignment.pin
+          split <;> simp_all
+        · simp at seen
+      obtain ⟨t, pin⟩ := hp
+      exact ⟨t.sample, (restricts_pin k a s t.sample).mp ⟨t, pin, (hs.pin pin).sample⟩⟩
+    · rintro ⟨rows, h, mem⟩
+      change (k, a) ∈ rows at mem
+      have hk : k ∈ s.keys := h.keys_perm.mem_iff.mp (List.mem_map_of_mem (f := Prod.fst) mem)
+      rw [answers, ite_eq_left hk]
+      obtain ⟨rest, p, keys, values⟩ := h
+      apply List.mem_map_of_mem
+      rcases List.mem_append.mp (p.mem_iff.mp mem) with old | free
+      · have fixed : a ∈ (s.pins.filter fun p => p.1 == k).map Prod.snd :=
+          List.mem_map.mpr ⟨(k, a), List.mem_filter.mpr ⟨old, by simp⟩, rfl⟩
+        split <;> simp [fixed]
+      · rw [ite_eq_left (keys.mem_iff.mp (List.mem_map_of_mem (f := Prod.fst) free))]
+        exact List.mem_append_left _ (values.mem_iff.mp (List.mem_map_of_mem (f := Prod.snd) free))
+
+/-- For every key {lit}`k` and predicate {lit}`accept`, {name}`observe`
+satisfies {name}`Core.Representation.Restricts` for {name}`representation`.
+For every assignment and list of entries, some returned assignment
+represents the entries exactly when the original assignment represents
+them and some reply {lit}`o` satisfies {name}`Answer` at the key and passes
+the predicate. A present key reduces to
+the probe law. An absent key has the single reply {lit}`none`. -/
+theorem restricts_observe (k : Nat) (accept : Option α → Bool) :
+    representation.Restricts (fun s t => t ∈ s.observe k accept)
+      (fun rows => ∃ o, Answer rows k o ∧ accept o = true) := by
+  unfold Core.Representation.Restricts Core.Representation.frontier
+  intro s rows
+  change (∃ t, t ∈ s.observe k accept ∧ t.Realizes rows) ↔
+    s.Realizes rows ∧ ∃ o, Answer rows k o ∧ accept o = true
+  unfold observe
+  split
+  · rename_i here
+    have exactProbe := restricts_probe k (fun a => accept (some a)) s rows
+    constructor
+    · intro seen
+      obtain ⟨h, a, member, ok⟩ := exactProbe.mp seen
+      exact ⟨h, some a, member, ok⟩
+    · rintro ⟨h, _ | a, answer, ok⟩
+      · exact False.elim (answer (h.keys_perm.mem_iff.mpr here))
+      · exact exactProbe.mpr ⟨h, a, answer, ok⟩
+  · rename_i missing
+    constructor
+    · split
+      · rename_i ok
+        rintro ⟨t, seen, h⟩
+        simp only [List.mem_singleton] at seen
+        subst t
+        exact ⟨h, none, fun hh => missing (h.keys_perm.mem_iff.mp hh), ok⟩
+      · simp
+    · rintro ⟨h, _ | a, answer, ok⟩
+      · exact ⟨s, by simp [ok], h⟩
+      · exact False.elim (missing (h.keys_perm.mem_iff.mp
+          (List.mem_map_of_mem (f := Prod.fst) (show (k, a) ∈ rows from answer))))
+
+/-- For any group satisfying {name}`Valid`, key and predicate,
+every group that {name}`observe` returns satisfies {name}`Valid`.
+An invalid input or an empty result imposes no obligation. An absent read keeps the group or
+rejects it. A present read retains only successful pins. -/
+theorem Valid.observe (hs : s.Valid) (k : Nat) (accept : Option α → Bool)
+    {t : Assignment α} (member : t ∈ s.observe k accept) : t.Valid := by
+  unfold Assignment.observe at member
+  split at member
+  · unfold Assignment.probe at member
+    obtain ⟨_, _, pinned⟩ := List.mem_filterMap.mp member
+    exact hs.pin pinned
+  · split at member
+    · simp only [List.mem_singleton] at member
+      exact member.symm ▸ hs
+    · contradiction
+
+end Belay.Sqlite.Model.Bags.Assignment
