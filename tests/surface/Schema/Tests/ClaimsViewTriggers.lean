@@ -76,10 +76,10 @@ cell layout. This checks preparation and expressions without broadening nested-w
 def writeValue (script : Script) (row : TriggerRow) (cells : List Value) : Option Value := do
   let body ← writeBody script
   match resolveBodyStatement runContext database.catalog row body with
-  | .ok (.ok (.update _ assignments _ subqueries)) =>
+  | .ok (.ok (.update _ assignments _ subqueries _)) =>
     let (_, expression) ← assignments.head?
     some (expression.eval (Resolved.statementContext 0 {} [] database.raw subqueries) cells)
-  | .ok (.ok (.delete _ filter subqueries)) =>
+  | .ok (.ok (.delete _ filter subqueries _)) =>
     let expression ← filter
     some (expression.eval (Resolved.statementContext 0 {} [] database.raw subqueries) cells)
   | .error _ | .ok (.error _) | .ok (.ok (.insert ..)) | .ok (.ok (.query ..))

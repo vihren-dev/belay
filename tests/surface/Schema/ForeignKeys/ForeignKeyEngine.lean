@@ -123,21 +123,23 @@ theorem rowReferencesPreserved (failing : Bool) : (run failing).effect.Satisfies
   · exact actions
   · intro fuel
     apply NestedRun.beforeUpdateFrame_of_empty
-    intro position assigned
+    intro slot position assigned
     cases failing <;> simp [RowFrame.fired, rules, programs]
   · exact updateSafe
 
+-- Decide the whole observation in the kernel. Elaborating separate reflexivity proofs
+-- forces the nested row engine repeatedly before the kernel checks the result.
 /-- Successful execution updates both the parent and child, with two actual changes. -/
 theorem successfulCascade : (match (run false).effect with
-    | .ok database => (database.rowsAt 0).map (·.values) = [[.integer 2]] ∧
-        (database.rowsAt 1).map (·.values) = [[.integer 2]] ∧ (run false).counts.total = 2
-    | .error _ => False) := by exact ⟨rfl, rfl, rfl⟩
+    | .ok database => decide ((database.rowsAt 0).map (·.values) = [[.integer 2]] ∧
+        (database.rowsAt 1).map (·.values) = [[.integer 2]] ∧ (run false).counts.total = 2)
+    | .error _ => false) = true := by decide +kernel
 
 /-- FAIL publishes the already changed parent and child; it does not restore the input rows. -/
 theorem retainedFail : (match (run true).effect with
-    | .error (.constraintFail, database) => (database.rowsAt 0).map (·.values) = [[.integer 2]] ∧
-        (database.rowsAt 1).map (·.values) = [[.integer 2]]
-    | _ => False) := by exact ⟨rfl, rfl⟩
+    | .error (.constraintFail, database) => decide ((database.rowsAt 0).map (·.values) = [[.integer 2]] ∧
+        (database.rowsAt 1).map (·.values) = [[.integer 2]])
+    | _ => false) = true := by decide +kernel
 
 end ForeignKeyEngineFixture
 

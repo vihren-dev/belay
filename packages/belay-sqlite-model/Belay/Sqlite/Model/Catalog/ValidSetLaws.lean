@@ -143,6 +143,9 @@ theorem Catalog.Valid.addColumn {limits : Limits} {catalog : Catalog} (valid : c
         simp only [entry, Bool.and_eq_true] at old ⊢
         refine ⟨old.1, ?_⟩
         rw [result]
+        cases temp : found.temporary
+        case true => simp
+        simp only [temp, Bool.false_or] at old
         exact Catalog.findTable_isSome_set
           (replacement := { name, entry := .table { table with columns := table.columns ++ [column] } })
           atPosition rfl rfl rfl old.2

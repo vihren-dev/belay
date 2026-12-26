@@ -229,6 +229,7 @@ globs = [
   "Schema.Triggers.CounterReadExamples",
   "Schema.Triggers.RecursiveTriggerExamples",
   "Schema.Triggers.TriggerExamples",
+  "Schema.Triggers.TriggerOrderExamples",
   "Schema.Triggers.TriggerProgramExamples",
   "Schema.Triggers.TriggerRunExamples",
   "Schema.Triggers.TriggerTraceExamples",

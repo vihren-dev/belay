@@ -4,6 +4,7 @@ public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
 public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Resolution.Scope.Errors
 public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
 public import Belay.Sqlite.Model.Resolution.Scope.Traced
@@ -54,14 +55,16 @@ def writeStep (step : Resolved.Step) : Except NodeRestriction (Except PrepareErr
   else queryStep step
 
 /-- The step of a resolved body statement, its prepare error, or a restriction. -/
-def bodyStep : StatementResolution → Except NodeRestriction (Except PrepareError Resolved.Step)
+def bodyStep (resolution : StatementResolution) (slot : SchemaId := .main) :
+    Except NodeRestriction (Except PrepareError Resolved.Step) :=
+  match resolution with
   | .error restriction => .error restriction
   | .ok (.prepareError error, _) =>
     if error == .expression .raiseOutsideTrigger then .error (triggerRestriction .raiseForm) else .ok (.error error)
-  | .ok (.insert table rows _ subqueries _, _) => writeStep (.insert table rows [] none subqueries)
-  | .ok (.upsert table rows clauses _ algorithm subqueries _, _) => writeStep (.insert table rows clauses algorithm subqueries)
-  | .ok (.update table assignments filter _ subqueries _, _) => writeStep (.update table assignments filter subqueries)
-  | .ok (.delete table filter _ subqueries _, _) => writeStep (.delete table filter subqueries)
+  | .ok (.insert table rows _ subqueries _, _) => writeStep (.insert table rows [] none subqueries slot)
+  | .ok (.upsert table rows clauses _ algorithm subqueries _, _) => writeStep (.insert table rows clauses algorithm subqueries slot)
+  | .ok (.update table assignments filter _ subqueries _, _) => writeStep (.update table assignments filter subqueries slot)
+  | .ok (.delete table filter _ subqueries _, _) => writeStep (.delete table filter subqueries slot)
   | .ok (.query query subqueries, _) => queryStep (.query query subqueries)
   | .ok (.createTable .., _) | .ok (.createView .., _) | .ok (.createIndex .., _) | .ok (.createTrigger .., _) | .ok (.addColumn .., _)
   | .ok (.insertSelect .., _) | .ok (.drop .., _) | .ok (.rewrite _, _) | .ok (.dropColumn .., _) | .ok (.begin, _) | .ok (.commit, _) | .ok (.rollback, _) | .ok (.setting .., _) =>
@@ -69,8 +72,9 @@ def bodyStep : StatementResolution → Except NodeRestriction (Except PrepareErr
 
 /-- The step of a resolved body statement with the trace of the resolution:
 {name}`bodyStep` of the outcome, and the names that were decided. -/
-def bodyStepTraced (resolution : TracedResolution) : Traced NodeRestriction (Except PrepareError Resolved.Step) :=
-  ⟨bodyStep resolution.drop, resolution.trace⟩
+def bodyStepTraced (resolution : TracedResolution) (slot : SchemaId := .main) :
+    Traced NodeRestriction (Except PrepareError Resolved.Step) :=
+  ⟨bodyStep resolution.drop slot, resolution.trace⟩
 
 /-- Resolve a SELECT of a trigger's body as {lit}`resolveSelect` does, with the trigger's rows as
 the outer cells of its query, before the cells of its own sources, as a subquery has them.
@@ -78,22 +82,23 @@ Nested WITH and stored views use the same indexed expansion. View bodies retain
 trigger names while hiding ordinary caller names. The trace holds the names that were decided,
 at the paths of the SELECT as written, also when the resolution fails. -/
 def resolveBodySelectTraced (context : ResolveContext) (catalog : Catalog) (row : TriggerRow)
-    (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) : TracedResolution :=
+    (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) (env : ReadEnvironment := {}) : TracedResolution :=
   let dqs := context.profile.dqsDml
   let resolved : Traced SourceIssue (Resolved.Query × List Resolved.Query) := do
-    let expanded ← prepareQuerySourcesTraced catalog 8 query subqueries
+    let expanded ← prepareQuerySourcesTraced catalog 8 query subqueries none env
+    let env := expanded.copies.environment env
     let query := expanded.query
     let subqueries := expanded.copies.queries.toList
     let columnNames := expanded.copies.columnNames
     let viewRoots := expanded.copies.viewRoots
     let result : Traced SourceIssue (Resolved.Query × List Resolved.Query) := do
       let (pending, inner) ← resolveSourcesTraced catalog query.source query.joins row.width
-        (fun index => sourceExpansion catalog 8 subqueries none index columnNames)
+        (fun index => sourceExpansion catalog 8 subqueries none index columnNames none env) [] none env
       let scope := Scope.enclose (row.scope 0) inner
       let main : QueryScope := { scope, pending, outer := row.width, outerAliases := [],
                                  aliases := (resultAliases scope query.columns).filterMap id }
-      let (resolvedSubqueries, shapes) ← resolveSubqueriesTraced dqs catalog 8 main subqueries columnNames viewRoots
-      let main ← (main.refreshTraced catalog shapes query).mapError .value
+      let (resolvedSubqueries, shapes) ← resolveSubqueriesTraced dqs catalog 8 main subqueries columnNames viewRoots none env
+      let main ← (main.refreshTraced catalog shapes query none env).mapError .value
       let (resolvedQuery, _) ← (resolveQueryBodyTraced dqs main.scope { later := shapes, outer := row.width } []
         main.pending query).mapError .value
       if let some issue := expanded.copies.recursionIssue 8 resolvedSubqueries then throw (.value issue)
@@ -160,16 +165,32 @@ rows of the trigger in sight, so a column that the model cannot find, such as {l
 a column that SQLite finds: that is the restriction {name}`RestrictionKind.viewBodyCheck`. Any other
 failed read is the error of the read, and a readable view is the error
 {name}`PrepareError.viewModify`. The parse error of rows of different widths comes first. -/
-def viewBodyWrite (context : ResolveContext) (catalog : Catalog) (view : Identifier) (rowsDiffer : Bool) :
+def viewBodyWrite (context : ResolveContext) (catalog : Catalog) (view : Identifier) (rowsDiffer : Bool)
+    (env : ReadEnvironment := {}) :
     Except NodeRestriction (Except PrepareError Resolved.Step) :=
   if rowsDiffer then .ok (.error (.expression .valuesDiffer))
-  else match viewColumns context catalog view with
+  else match viewColumns context catalog view env with
     | .ok _ => .ok (.error (.viewModify (viewCatalogName catalog view)))
     | .error (.value (.prepare error)) => match error.viewReadClass with
       | .column => .error (triggerRestriction .viewBodyCheck)
       | .found | .later | .width _ => .ok (.error (.expression error))
     | .error (.noSuchTable name) => .ok (.error (.noSuchTable name))
     | .error (.value (.restriction path kind)) => .error { path, kind }
+
+/-- Resolve a trigger body statement against its own destination. A persistent
+trigger keeps its owner. A TEMP trigger searches live schemas for each write.
+A SELECT uses the firing table's slot for the scan layout. -/
+def triggerStepEnvironment (catalog : Catalog) (env : ReadEnvironment) (owner firing : SchemaId)
+    (statement : Syntax.BodyStatement) : Option (Catalog × ReadEnvironment) :=
+  match env.catalogs with
+  | none => some (catalog, env)
+  | some catalogs => do
+    let fixed := if owner == .temp then none else some owner
+    let slot := match statement with
+      | .insert table .. | .update table .. | .delete table .. =>
+        (fixed <|> relationOwner catalogs none table).getD .main
+      | .select .. => firing
+    return (← catalogs.get slot, { ReadEnvironment.forWrite catalogs slot with fixed, triggers := env.triggers })
 
 /-- Resolve one statement of a trigger's body over the catalog, with
 the trigger's rows: an INSERT around no table, with {lit}`ON CONFLICT DO UPDATE` the restriction
@@ -182,28 +203,34 @@ names that were decided, at the paths of the statement of the same name: the fie
 {lit}`Statement.insert`, {lit}`Statement.update`, {lit}`Statement.delete` and {lit}`Statement.select`,
 although a body statement has no {lit}`RETURNING` and no compound. A write to a view decides no
 name, because the write is a prepare error. -/
-def resolveBodyStatementTraced (context : ResolveContext) (catalog : Catalog) (row : TriggerRow) :
-    Syntax.BodyStatement → Traced NodeRestriction (Except PrepareError Resolved.Step)
+def resolveBodyStatementTraced (context : ResolveContext) (catalog : Catalog) (row : TriggerRow)
+    (statement : Syntax.BodyStatement) (env : ReadEnvironment := {}) (owner : SchemaId := .main)
+    (inspectOnly : Bool := false) :
+    Traced NodeRestriction (Except PrepareError Resolved.Step) := do
+  let some (catalog, env) := triggerStepEnvironment catalog env owner row.schema statement |
+    Traced.error (triggerRestriction .currentSchema)
+  let slot := env.focus.getD .main
+  match statement with
   | .insert table columns rows conflicts algorithm subqueries =>
     if conflicts.any (·.action matches .update ..) then Traced.lift (.error (triggerRestriction .triggerForm))
     else if (catalog.findView table).isSome then
-      Traced.lift (viewBodyWrite context catalog table (rows.any fun row => row.length != (rows.head?.map List.length).getD 0))
+      Traced.lift (viewBodyWrite context catalog table (rows.any fun row => row.length != (rows.head?.map List.length).getD 0) env)
     else bodyStepTraced (resolveCommonTableWriteTraced context catalog 6 table (fun _ => row.scope 0) subqueries
-      fun index resolved shapes => resolveInsertTraced context catalog table columns
-        (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm [] resolved shapes (some row))
+      (fun index resolved shapes => resolveInsertTraced context catalog table columns
+        (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm [] resolved shapes (some row) env) env inspectOnly) slot
   | .update table assignments filter subqueries =>
-    if (catalog.findView table).isSome then Traced.lift (viewBodyWrite context catalog table false) else
+    if (catalog.findView table).isSome then Traced.lift (viewBodyWrite context catalog table false env) else
     bodyStepTraced (resolveCommonTableWriteTraced context catalog 4 table
-      (fun shape => writtenScope table none none shape ++ row.scope shape.columns.length) subqueries
-      fun index resolved shapes => resolveUpdateTraced context catalog table none
+      (fun shape => writtenScope table none none shape env ++ row.scope shape.columns.length) subqueries
+      (fun index resolved shapes => resolveUpdateTraced context catalog table none
         (assignments.map fun (name, value) => (name, value.reindex index))
-        (filter.map (Syntax.Expr.reindex index)) [] resolved shapes (some row))
+        (filter.map (Syntax.Expr.reindex index)) [] resolved shapes (some row) env) env inspectOnly) slot
   | .delete table filter subqueries =>
-    if (catalog.findView table).isSome then Traced.lift (viewBodyWrite context catalog table false) else
+    if (catalog.findView table).isSome then Traced.lift (viewBodyWrite context catalog table false env) else
     bodyStepTraced (resolveCommonTableWriteTraced context catalog 3 table
-      (fun shape => writtenScope table none none shape ++ row.scope shape.columns.length) subqueries
-      fun index resolved shapes => resolveDeleteTraced context catalog table none
-        (filter.map (Syntax.Expr.reindex index)) [] resolved shapes (some row))
+      (fun shape => writtenScope table none none shape env ++ row.scope shape.columns.length) subqueries
+      (fun index resolved shapes => resolveDeleteTraced context catalog table none
+        (filter.map (Syntax.Expr.reindex index)) [] resolved shapes (some row) env) env inspectOnly) slot
   | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct =>
     let query : Syntax.Subquery := { columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none,
                                      having, distinct }
@@ -213,9 +240,9 @@ def resolveBodyStatementTraced (context : ResolveContext) (catalog : Catalog) (r
         if source.isSome || !joins.isEmpty || !groupBy.isEmpty || !orderBy.isEmpty || limit.isSome || offset.isSome ||
             !subqueries.isEmpty || having.isSome || distinct then Traced.lift (.error (triggerRestriction .raiseForm))
         else resolveRaiseSelectTraced context catalog row query column kinds messages (raiseMessagePaths value)
-      | none => bodyStepTraced (resolveBodySelectTraced context catalog row query subqueries)
+      | none => bodyStepTraced (resolveBodySelectTraced context catalog row query subqueries env)
     | [] | [.star] | [.sourceStar _] | _ :: _ :: _ =>
-      bodyStepTraced (resolveBodySelectTraced context catalog row query subqueries)
+      bodyStepTraced (resolveBodySelectTraced context catalog row query subqueries env)
 
 /-- Resolve one statement of a trigger's body: {name}`resolveBodyStatementTraced` without its trace. -/
 def resolveBodyStatement (context : ResolveContext) (catalog : Catalog) (row : TriggerRow)
@@ -239,11 +266,15 @@ condition over the trigger's rows, which may not name a subquery, call a functio
 condition below the child 5 of a trigger statement and those of the statement {lit}`k` of the body below
 the path {lit}`[6, k]`: a trigger has the fields name, {lit}`IF NOT EXISTS`, time, event, table,
 condition and body, in this order, as {lit}`Statement.createTrigger` has them. -/
-def resolveProgramTraced (context : ResolveContext) (catalog : Catalog) (position : Nat) (trigger : CatalogTrigger) :
+def resolveProgramTraced (context : ResolveContext) (catalog : Catalog) (position : Nat) (trigger : CatalogTrigger)
+    (env : ReadEnvironment := {}) (owner : SchemaId := .main)
+    (inspectOnly : Bool := false) :
     Traced NodeRestriction (Except PrepareError Resolved.Program) := do
   let some (table, shape) := catalog.findTable trigger.table | pure (.error (.noSuchTable trigger.table))
-  let row : TriggerRow := { columns := shape.columns, new := !(trigger.event matches .delete),
-                            old := !(trigger.event matches .insert) }
+  let targetSchema := env.focus.getD .main
+  let row : TriggerRow :=
+    { schema := targetSchema, columns := shape.columns,
+      new := !(trigger.event matches .delete), old := !(trigger.event matches .insert) }
   let condition : Except PrepareError (Option Resolved.Expr) ← match trigger.condition with
     | none => pure (.ok none)
     | some term =>
@@ -265,14 +296,15 @@ def resolveProgramTraced (context : ResolveContext) (catalog : Catalog) (positio
       match steps with
       | .error error => pure (.error error)
       | .ok steps => (·.map (steps ++ [·])) <$>
-        (resolveBodyStatementTraced context catalog row statement).underTrace [6, index]) (.ok [])
+        (resolveBodyStatementTraced context catalog row statement env owner inspectOnly).underTrace [6, index]) (.ok [])
     pure (body.map fun body => { trigger := position, table, time := trigger.time,
                                   event := triggerEvent shape.columns trigger.event, width := shape.columns.length,
-                                  condition, body })
+                                  condition, body, owner, targetSchema })
 
 /-- The program of a trigger: {name}`resolveProgramTraced` without its trace. -/
-def resolveProgram (context : ResolveContext) (catalog : Catalog) (position : Nat) (trigger : CatalogTrigger) :
+def resolveProgram (context : ResolveContext) (catalog : Catalog) (position : Nat) (trigger : CatalogTrigger)
+    (env : ReadEnvironment := {}) (owner : SchemaId := .main) :
     Except NodeRestriction (Except PrepareError Resolved.Program) :=
-  (resolveProgramTraced context catalog position trigger).drop
+  (resolveProgramTraced context catalog position trigger env owner).drop
 
 end Belay.Sqlite.Model

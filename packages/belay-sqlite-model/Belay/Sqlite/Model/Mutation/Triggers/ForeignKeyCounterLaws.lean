@@ -18,7 +18,7 @@ raw errors impose nothing. Proof sketch: inspect the RAISE kind. -/
 theorem raiseEffect_foreignKeyInvariant {profile : Profile} {catalog : Catalog} {state : KeyState}
     (good : KeyState.ForeignKeyInvariant profile catalog state) (kind : Syntax.RaiseKind) :
     ResultHolds (fun pair : KeyState × Bool => KeyState.ForeignKeyInvariant profile catalog pair.1) (KeyStop.ForeignKeyInvariant profile catalog) (raiseEffect state kind) := by
-  cases kind <;> first | exact good | exact ⟨good.1, trivial⟩ | trivial
+  cases kind <;> first | exact good | exact ⟨good.1.1, good.2⟩ | exact ⟨good.1.1, trivial⟩ | trivial
 
 /-- For a nested runner that preserves the invariant, a matching frame and safe trigger
 step preserve it on the actual success/stop result from any good input.
@@ -42,16 +42,20 @@ theorem runStep_counterBound {profile : Profile} {catalog : Catalog} {programs :
     all_goals first | trivial | exact good
   | insert | delete =>
     simp only [runStep]
-    split
-    · exact ResultHolds.bind (keeps _ _ _ same trivial good) fun _ reached => reached
-    · trivial
-  | update position assignments filter subqueries =>
-    simp only [runStep]
-    split
-    · rename_i table atTable
-      exact ResultHolds.bind (keeps _ _ _ same (safe table.shape (KeyState.table_shape atTable) _ cells) good)
-        fun _ reached => reached
-    · trivial
+    repeat' (first | split | dsimp only)
+    all_goals first | trivial | exact ResultHolds.bind (keeps _ _ _ same trivial good) fun _ reached => reached
+  | update position assignments filter subqueries slot =>
+    by_cases localTarget : slot = state.slot
+    · simp only [runStep, KeyState.target, localTarget, ite_true]
+      split
+      · rename_i table atTable
+        split
+        · exact ResultHolds.bind (keeps _ _ _ same (safe table.shape (KeyState.table_shape atTable) _ cells) good)
+            fun _ reached => reached
+        · trivial
+      · trivial
+    · simp only [runStep, KeyState.target, localTarget, ite_false, good.1.2, Option.bind_none]
+      trivial
 
 /-- For any good input and invariant-preserving nested runner, entering a trigger with
 a matching frame has the stop contract; successful entry needs no state fact because it
@@ -82,7 +86,7 @@ theorem runProgram_counterBound {profile : Profile} {catalog : Catalog} {program
       dsimp only
       split
       · exact good
-      · exact runStep_counterBound keeps { frame with running := program.trigger :: frame.running } same cells good step (safe step member)
+      · exact runStep_counterBound keeps { frame with running := (program.owner, program.trigger) :: frame.running } same cells good step (safe step member)
 
 /-- For any good input and matching frame, safe supplied programs and a preserving
 nested runner establish the invariant for the actual fired-program sequence.

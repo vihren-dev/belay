@@ -33,9 +33,18 @@ structure ConnectionData (σ : Type) where
 /-- A connection to one database. Use this for ordinary scripts. -/
 abbrev Connection := ConnectionData SqlState
 
+/-- A session also remembers the bindings of TEMP triggers. An absent
+cache requests reconstruction in catalog order on the next preparation. -/
+structure SchemaState extends SqlStateData (Schemas Database) where
+  /-- Bindings survive shadow creation and are discarded on reload. -/
+  triggers : Option TriggerBindings := none
+  /-- Rolled-back DDL forces a schema reload even when a later edit
+  restored the original catalog. A data-only rollback keeps the hash. -/
+  schemaChanged : Bool := false
+
 /-- A connection with a separate visible image for each open schema.
 For example, the same table name can select different rows in MAIN and TEMP. -/
-abbrev SchemaConnection := ConnectionData (SqlStateData (Schemas Database))
+abbrev SchemaConnection := ConnectionData SchemaState
 
 /-- The state of resolution for the next statement: the catalog of the visible database, the
 catalog of the snapshot of an open transaction, and the settings. -/
@@ -55,7 +64,8 @@ abbrev Clock := Nat → Int
 /-- The CREATE TRIGGER statement without IF NOT EXISTS that registers a trigger, with the values bound to it. -/
 def triggerStatement (trigger : (Identifier × CatalogTrigger) × List Value) : Syntax.Statement × List Value :=
   (.createTrigger trigger.1.1 false trigger.1.2.time trigger.1.2.event trigger.1.2.table trigger.1.2.condition
-    trigger.1.2.body, trigger.2)
+    trigger.1.2.body none (if trigger.1.2.temporary then some Schemas.tempName else none) trigger.1.2.targetSchema,
+    trigger.2)
 
 /-- The migration script: ADD COLUMN of a column definition, the backfill
 {lit}`UPDATE t SET name = value` of the added column with no filter, and one CREATE TRIGGER statement for

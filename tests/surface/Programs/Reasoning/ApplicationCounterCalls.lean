@@ -53,13 +53,8 @@ theorem no_full_simulation :
   intro simulation
   have claim := simulation.commutes .setEmail () initial ⟨rfl, by decide +kernel⟩
   have counters := congrArg (fun observed => observed.2.connection.state.counters) (observationProfile_actual claim)
-  have different :
-      ((Migration.before (counterPairing.old.run .setEmail ()) plan.migration).runFrom initial.clock
-        initial.index initial.connection).connection.state.counters ≠
-      ((Migration.after plan.migration (counterPairing.new.run .setEmail ())).runFrom initial.clock
-        initial.index initial.connection).connection.state.counters := by
-    decide +kernel
-  exact different counters
+  revert counters
+  decide +kernel
 
 /-- The read of the total changes gives 1 at the first context and 2 at its migrated context. -/
 theorem total_changes_differ :
@@ -78,8 +73,8 @@ theorem total_changes_breaks_every_entry (related : ExecutionContext → Executi
     (entry : related initial (migratedFrom initial)) : ¬ ScopedSimulation related counterPairing := by
   intro simulation
   have same := (simulation .totalChanges () initial (migratedFrom initial) entry).actual.2.1
-  rw [total_changes_differ.1, total_changes_differ.2] at same
-  exact absurd same (by decide +kernel)
+  revert same
+  decide +kernel
 
 /-- The relation of the lookup theorem relates the first context to its migrated context. Proof sketch:
 the entry contract {name}`Plan.entry` at the actual run of the expansion, which returns. -/

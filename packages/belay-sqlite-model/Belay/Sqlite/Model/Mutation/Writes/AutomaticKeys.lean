@@ -92,15 +92,16 @@ def SequenceEntry.finish (entry : SequenceEntry) (catalog : Catalog) (state : Ke
   else state.writeSequence catalog entry.position (entry.store high (state.rows.getD entry.position []))
 
 /-- Run a single-target statement with its private high water mark.
+The optional family supplies other targets of trigger programs.
 Model restrictions exclude noncanonical sequence entries, automatic inserts
 that run triggers or occur inside triggers, and automatic inserts with DO UPDATE.
 Trigger programs can introduce more targets and DO UPDATE can change
 a live key independently of the candidate. -/
 def automaticWork (database : Database) (frame : RowFrame) (work : RowWork)
-    (run : KeyState → Except KeyStop KeyState) : Except KeyStop KeyState :=
-  let start : KeyState := { rows := database.rows }
+    (run : KeyState → Except KeyStop KeyState) (images : Option (Schemas Database) := none) : Except KeyStop KeyState :=
+  let start : KeyState := { rows := database.rows, slot := frame.slot, images }
   if frame.programs.any (fun program => program.body.any fun
-      | .insert position .. => (database.catalog.tableAt position).any (·.autoIncrement)
+      | .insert position _ _ _ _ slot => ((start.target database.catalog slot).bind fun db => db.catalog.tableAt position).any (·.autoIncrement)
       | .update .. | .delete .. | .query .. | .raise .. => false) then .error .undescribed
   else match work with
     | .insert target _ _ clauses .. =>

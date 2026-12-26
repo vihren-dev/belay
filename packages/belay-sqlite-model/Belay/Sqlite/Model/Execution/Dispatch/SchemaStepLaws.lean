@@ -59,7 +59,7 @@ theorem publish_rollback {c result : SchemaConnection} {p : SchemaPlan} {localRe
     result.state.database = saved ∧ result.state.snapshot = none := by
   unfold publish at ok
   cases h : c.state.database.replace p.slot localResult.state.database <;>
-    simp [h, before, rollback, closed] at ok
+    simp [h, before, rollback, closed, Resolved.Statement.commits] at ok
   subst result
   exact ⟨rfl, rfl⟩
 

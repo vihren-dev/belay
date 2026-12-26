@@ -63,7 +63,7 @@ theorem Catalog.Valid.createTrigger {limits : Limits} {catalog : Catalog} {name 
     · exact found
     · obtain ⟨_, schema⟩ := Option.isSome_iff_exists.mp schema
       simp [schemaTableName_reserved schema] at tableNotReserved
-  exact valid.appendTrigger notReserved found
+  exact valid.appendTrigger notReserved (.inr found)
 
 /-- For every limits, valid catalog and successful resolution of CREATE TRIGGER, the catalog after
 the resolution is valid. Proof sketch: split every branch of the resolver. A prepare error and a
@@ -72,7 +72,7 @@ statement that does nothing return the catalog. The branch that appends a trigge
 theorem resolveCreateTrigger_valid (limits : Limits) (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (trigger : CatalogTrigger) (statement : Resolved.Statement)
     (valid : catalog.Valid limits)
-    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    {target : Catalog} (ok : resolveCreateTrigger catalog name ifNotExists trigger target = .ok (statement, after)) :
     after.Valid limits := by
   unfold resolveCreateTrigger at ok
   simp only [prepareError] at ok
@@ -82,7 +82,9 @@ theorem resolveCreateTrigger_valid (limits : Limits) (catalog after : Catalog) (
     | (cases ok; exact valid.drop (Catalog.DropClosed.nil catalog))
     | (cases ok; done)
     | (cases ok
-       exact Catalog.Valid.createTrigger valid (by simp_all) (by simp_all) (by simp_all))
+       by_cases temp : trigger.temporary
+       · exact valid.appendTrigger (by simp_all) (.inl temp)
+       · exact Catalog.Valid.createTrigger valid (by simp_all) (by simp_all) (by simp_all))
 
 /-! The resolution laws of CREATE TRIGGER and DROP TRIGGER (ADR 0018, D5): each changes the
 catalog by one {name}`Belay.Sqlite.Model.CatalogStep`, and the catalog after it is the catalog change
@@ -96,7 +98,7 @@ Proof sketch: a prepare error keeps the catalog. For an existing trigger,
 {lit}`IF NOT EXISTS` removes no positions. Fresh creation appends the trigger. -/
 theorem resolveCreateTrigger_step (catalog after : Catalog) (name : Identifier) (ifNotExists : Bool)
     (trigger : CatalogTrigger) (statement : Resolved.Statement)
-    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    {target : Catalog} (ok : resolveCreateTrigger catalog name ifNotExists trigger target = .ok (statement, after)) :
     CatalogStep catalog after := by
   unfold resolveCreateTrigger at ok
   simp only [prepareError] at ok
@@ -126,7 +128,7 @@ transaction control. Proof sketch: every branch returns the input catalog with a
 error, a drop of no positions, or the catalog of {name}`Catalog.createTrigger`. -/
 theorem resolveCreateTrigger_applyCatalog (catalog after : Catalog) (name : Identifier) (ifNotExists : Bool)
     (trigger : CatalogTrigger) (statement : Resolved.Statement)
-    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    {target : Catalog} (ok : resolveCreateTrigger catalog name ifNotExists trigger target = .ok (statement, after)) :
     after = statement.applyCatalog catalog ∧ statement.isControl = false := by
   unfold resolveCreateTrigger at ok
   simp only [prepareError] at ok

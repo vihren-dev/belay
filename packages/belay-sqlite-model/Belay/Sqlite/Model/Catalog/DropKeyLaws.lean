@@ -255,7 +255,7 @@ valid when it keeps the table of every index and of every trigger that it keeps.
 the drop:
 * for every index at a position that the drop keeps, the position of its table
   ({name}`CatalogIndex.table`) is not in the list of positions;
-* for every trigger at a position that the drop keeps, if {name}`Catalog.findTable` finds the table of
+* for every persistent trigger at a position that the drop keeps, if {name}`Catalog.findTable` finds the table of
   the trigger by its name, the position that it finds is not in the list of positions.
 
 The condition does not require that the position of an index names a table, or that a table is
@@ -265,7 +265,7 @@ def Catalog.DropClosed (catalog : Catalog) (positions : List Nat) : Prop :=
   (∀ place object index, catalog[place]? = some object → object.entry = .index index → place ∉ positions →
     index.table ∉ positions) ∧
   (∀ place object trigger, catalog[place]? = some object → object.entry = .trigger trigger → place ∉ positions →
-    ∀ found table, catalog.findTable trigger.table = some (found, table) → found ∉ positions)
+    trigger.temporary = false → ∀ found table, catalog.findTable trigger.table = some (found, table) → found ∉ positions)
 
 /-- For every catalog and positions, {name}`Catalog.DropClosed` gives {name}`Catalog.DropCondition`:
 the first condition is the second for the indexes that are unique. Proof sketch: the definitions. -/
@@ -368,18 +368,21 @@ theorem Catalog.Valid.drop {limits : Limits} {catalog : Catalog} (valid : catalo
   | trigger found =>
     simp only [CatalogEntry.afterDrop, Bool.and_eq_true] at old ⊢
     refine ⟨old.1, ?_⟩
+    cases temp : found.temporary
+    case true => simp
+    simp only [temp, Bool.false_or] at old
     cases hfind : catalog.findTable found.table with
     | none => simp [hfind] at old
     | some pair =>
       obtain ⟨location, table⟩ := pair
       rw [Catalog.findTable_drop_kept hfind (by
-        simpa using closed.2 place _ found atPlace rfl (by simpa using placeKept) location table hfind)]
+        simpa using closed.2 place _ found atPlace rfl (by simpa using placeKept) temp location table hfind)]
       rfl
 
 /-- For every catalog, {name}`Catalog.DropClosed` holds for the empty list of positions: the drop of
 nothing keeps every table of every index and trigger. Proof sketch: no position is in the empty
 list. -/
 theorem Catalog.DropClosed.nil (catalog : Catalog) : catalog.DropClosed [] :=
-  ⟨fun _ _ _ _ _ _ => List.not_mem_nil, fun _ _ _ _ _ _ _ _ _ => List.not_mem_nil⟩
+  ⟨fun _ _ _ _ _ _ => List.not_mem_nil, fun _ _ _ _ _ _ _ _ _ _ => List.not_mem_nil⟩
 
 end Belay.Sqlite.Model

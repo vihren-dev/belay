@@ -4,6 +4,7 @@ public import Belay.Sqlite.Model.Resolution.Ddl.ColumnChanges
 public import Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
 public import Belay.Sqlite.Model.Resolution.Ddl.Drops
 public import Belay.Sqlite.Model.Resolution.Ddl.Pragma
+public import Belay.Sqlite.Model.Resolution.Ddl.PrivateAlter
 public import Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
 public import Belay.Sqlite.Model.Resolution.Ddl.RenameDispatch
 public import Belay.Sqlite.Model.Resolution.Ddl.RenameEdits
