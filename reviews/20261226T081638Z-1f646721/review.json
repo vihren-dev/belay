@@ -1,0 +1,61 @@
+{
+  "caller": "codex",
+  "commit": "1f64672190081de9ee0c4eb4afa7f4b1e042f050",
+  "date": "2026-12-26T08:16:38+00:00",
+  "exit": 1,
+  "files": [
+    "docs/records/adr37-n6.md",
+    "packages/belay-core/Belay/Core/Symbolic.lean",
+    "packages/belay-core/Belay/Core.lean",
+    "packages/belay-core/lakefile.toml",
+    "plans/20261225-adr37.status.md",
+    "reviews/20261226T081042Z-94c17d43/resolution-1-20261226T081051Z.json",
+    "reviews/20261226T081042Z-94c17d43/review.json",
+    "tests/model/Core/SymbolicExamples.lean",
+    "tests/model/lakefile.toml",
+    "tests/test_concept_dag.py"
+  ],
+  "findings": [
+    {
+      "id": "20261226T081638Z-1f646721#1",
+      "line": 30,
+      "path": "packages/belay-core/Belay/Core/Symbolic.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The public propositions `Sound`, `Covers`, `Exact`, `Restricts` and `Observes` use short summaries instead of plain-words restatements with quantifiers, vacuous cases and checked `{name}` references. Fix: Restate each proposition formula in plain words with its quantifiers, vacuous cases and checked `{name}` references."
+    },
+    {
+      "id": "20261226T081638Z-1f646721#2",
+      "line": 171,
+      "path": "plans/20261225-adr37.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The first paragraph under `N6 contract` says that implementation remains open, which contradicts the next paragraph describing the implemented `Belay.Core.Symbolic` module. Fix: Remove the superseded sentence or state that only the SQLite assignment implementation and acceptance remain open."
+    }
+  ],
+  "id": "20261226T081638Z-1f646721",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "883948db02be89cb9265a40227782de43facb62f..1f64672190081de9ee0c4eb4afa7f4b1e042f050",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

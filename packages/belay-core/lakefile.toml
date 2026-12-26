@@ -19,4 +19,5 @@ globs = [
   "Belay.Core.Nondeterminism.Observations",
   "Belay.Core.Nondeterminism.Preconditions",
   "Belay.Core.Nondeterminism.Results",
+  "Belay.Core.Symbolic",
 ]
