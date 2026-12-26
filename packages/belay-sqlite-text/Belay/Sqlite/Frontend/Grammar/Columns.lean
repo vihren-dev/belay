@@ -22,13 +22,13 @@ def defaultConstraint (tree : SqlTree) (node : ParseNode) (value : Located Synta
 
 /-- The refusal of a column constraint that the translation does not map. -/
 def unsupportedConstraint : String :=
-  "Unsupported column constraint; use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal"
+  "Unsupported column constraint; use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal, a time keyword or (datetime('now'))"
 
 /-- A column constraint: NOT NULL, PRIMARY KEY with its sort order and AUTOINCREMENT flag,
 UNIQUE, each with its ON
 CONFLICT algorithm, COLLATE, CHECK with the label of the constraint name in effect, REFERENCES,
-AS for a generated column, and DEFAULT with a literal, a parenthesized literal
-or {lit}`DEFAULT (?)`. Preserve the source text inside the outer parentheses. -/
+AS for a generated column, and DEFAULT with a literal, a parenthesized literal,
+{lit}`DEFAULT (datetime('now'))` or {lit}`DEFAULT (?)`. Preserve the source text inside the outer parentheses. -/
 def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option String) :
     TranslateM (Located Syntax.ColumnConstraint) := do
   let parts := tree.children node
@@ -61,6 +61,9 @@ def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option Strin
     let inner := parts[2]!
     match tree.symbols inner with
     | ["term"] | ["VARIABLE"] => return defaultConstraint tree node (← expression tree inner)
+    | ["ID", "LP", "distinct", "exprlist", "RP"] =>
+      let value ← queryExpression tree inner
+      if (clockDefaultForm value.value).isSome then return defaultConstraint tree node value
     | ["ID"] =>
       let value := identifier tree (tree.children inner)[0]!
       if let .identifier name .none := value.value then

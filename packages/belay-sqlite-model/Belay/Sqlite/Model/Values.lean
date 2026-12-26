@@ -1,6 +1,7 @@
 module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Values.Core.ValueLaws
+public import Belay.Sqlite.Model.Values.DateTime.FunctionLaws
 public import Belay.Sqlite.Model.Values.Exec
 public import Belay.Sqlite.Model.Values.Json.FunctionLaws
 public import Belay.Sqlite.Model.Values.Scalar.FunctionLaws

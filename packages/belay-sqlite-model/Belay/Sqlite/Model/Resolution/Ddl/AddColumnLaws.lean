@@ -226,6 +226,6 @@ theorem readDefaultValue_stored (column : CatalogColumn) (value : Value)
   split at accepted
   · cases accepted; exact Value.store_null _
   · cases accepted; exact Value.store_store _ _
-  · cases accepted
+  all_goals cases accepted
 
 end Belay.Sqlite.Model

@@ -38,7 +38,8 @@ def actionDefault (column : CatalogColumn) : Option Value :=
   if column.generated.isSome then some .null else match column.defaultValue with
   | none => some .null
   | some { form := .literal (.value value) _, .. } => some value
-  | some { form := .literal (.hexLiteralTooBig _) _, .. } | some { form := .clock _, .. } => none
+  | some { form := .literal (.hexLiteralTooBig _) _, .. }
+  | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => none
 
 /-- The cells that an action writes into a child row: the new parent key for {lit}`CASCADE`,
 NULL for {lit}`SET NULL`, the defaults for {lit}`SET DEFAULT` ({name}`actionDefault`).

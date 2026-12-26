@@ -204,7 +204,11 @@ private def columnSql (table : CatalogTable) (column : CatalogColumn) (index : N
   if table.inlineUnique.contains index then
     let algorithm := (table.uniqueKeys.idxOf? [index]).bind (uniqueAlgorithm table)
     parts := parts ++ ["UNIQUE" ++ conflictClause algorithm]
-  if let some d := column.defaultValue then parts := parts ++ ["DEFAULT " ++ d.sourceText]
+  if let some d := column.defaultValue then
+    -- A closing parenthesis or the next constraint must survive a trailing line comment.
+    let source := if d.sourceText.contains "--" then d.sourceText ++ "\n" else d.sourceText
+    let text := if d.form == .datetimeNow then "(" ++ source ++ ")" else source
+    parts := parts ++ ["DEFAULT " ++ text]
   parts := parts ++ ["COLLATE " ++ column.collation.sqlName] ++ (← column.checks.mapM (checkSql table)) ++
     (← column.foreignKeys.mapM referencesSql)
   if let some gen := column.generated then
