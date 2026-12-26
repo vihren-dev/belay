@@ -2,7 +2,9 @@ import Belay
 
 /-! A fixture of `tests/surface_programs_test.py`: the runs of programs (`Belay/Sqlite/Program/Monad.lean`,
 `Belay/Sqlite/Claims/Queries.lean`, `Belay/Sqlite/Program/RunLaws.lean`) and of a clock
-(`Belay/Sqlite/Program/Script.lean`). The kernel checks each example:
+(`Belay/Sqlite/Program/Script.lean`). The fixture also checks Program.Reply,
+Program.Interaction, Claims.ReplyChecks and Claims.InteractionLaws. The kernel checks each example:
+- Concrete reply permission, universal checks over ties, and transaction state after a failed BEGIN.
 - `query` and `single` on each output kind: rows, one row of one column, several rows, no row,
   `done`, `error` and `oneOf`.
 - A statement that reads the clock ends a program without a clock: the rest does not run, and
@@ -122,3 +124,92 @@ example (q : Script)
   Script.run_append two _ q (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) modeledLater
 example : (failsSecond.runUntilError two).outputs = [.done 1, .error 19] := by decide +kernel
+
+namespace ConcreteReplyTests
+open Belay.Sqlite.Model
+
+/-- Two rows in one tie group. -/
+private def tied : Bags.Ranked (List Value) :=
+  [Bags.Bag.ofList [[.integer 1], [.integer 2]]]
+
+example : Reply.Allowed (fun _ => False) (.rows tied) (.rows [[.integer 2], [.integer 1]]) := by
+  unfold Reply.Allowed Output.Permits
+  decide +kernel
+
+example : ¬ Reply.Allowed (fun _ => False) (.rows tied) (.rows [[.integer 1], [.integer 1]]) := by
+  unfold Reply.Allowed Output.Permits
+  decide +kernel
+
+example : Reply.Allowed (fun _ => False) (.oneOf [tied, []]) (.rows []) :=
+  ⟨[], by simp, rfl⟩
+
+example : Reply.Allowed (· = []) (.permitted tied) (.rows []) :=
+  Or.inr ⟨[], rfl, rfl⟩
+
+example : Reply.Allowed (fun _ => False) (.permitted tied) (.rows (sampleRows tied)) :=
+  Or.inl (arrange_sampleRows tied)
+
+example : ¬ ∃ reply, Reply.Allowed (fun _ => True) (.oneOf []) reply :=
+  (Reply.no_sample_iff _ _).mp rfl
+
+example : Reply.sample? (.rows []) = some (.rows []) := rfl
+example : Reply.sample? (.done 2) = some (.done 2) := rfl
+example : Reply.sample? (.error 19) = some (.error 19) := rfl
+example : Reply.sample? (.unmodeled "gap") = none := rfl
+
+
+/-- Only the first listed row order passes this condition. -/
+private def canonicalOnly : Reply → Bool
+  | .rows xs => decide (xs = [[.integer 1], [.integer 2]])
+  | .done _ | .error _ => false
+
+example : ¬ Reply.Checked (fun _ => False) (fun r => canonicalOnly r = true) (.rows tied) :=
+  by decide +kernel
+
+example : Reply.Checked (fun _ => False) (fun r => canonicalOnly r = false) (.oneOf [[]]) :=
+  by decide +kernel
+
+example : ¬ Reply.Checked (fun _ => False) (fun _ => True) (.oneOf []) :=
+  by decide +kernel
+
+open Belay.Sqlite.Interaction
+
+/-- A second BEGIN fails, but the original transaction can still commit. -/
+private def transaction : Belay.Core.Program Interaction.Command (Reply × Reply) := do
+  let _ ← Belay.Core.Program.ask (.issue ⟨.begin .plain, []⟩) .done
+  let second ← Belay.Core.Program.ask (.issue ⟨.begin .plain, []⟩) .done
+  let last ← Belay.Core.Program.ask (.issue ⟨.commit, []⟩) .done
+  pure (second, last)
+
+/-- An idle connection at statement zero. -/
+private def idle : Interaction.State := ⟨none, 0, {state := {database := {}}}⟩
+
+example : (Interaction.run ⟨.pinned, .execution⟩ transaction idle).events =
+    [.request ⟨.begin .plain, []⟩, .response (.done 0),
+     .request ⟨.begin .plain, []⟩, .response (.error 1),
+     .request ⟨.commit, []⟩, .response (.done 0)] := by rfl
+
+example : Belay.Core.Program.wp (specification ⟨.pinned, .execution⟩) transaction
+    (fun replies es t => replies = (.error 1, .done 0) ∧ es.length = 6 ∧ t.index = 3) idle := by
+  change Belay.Core.Program.pre (specification ⟨.pinned, .execution⟩) false (.ask (Interaction.Command.issue _) _) _ _
+  rw [pre_issue]
+  intro first member
+  change first ∈ [_] at member
+  obtain rfl := List.mem_singleton.mp member
+  change Reply.Checked _ _ (.done 0)
+  rw [Reply.Checked]
+  change Belay.Core.Program.pre (specification ⟨.pinned, .execution⟩) false (.ask (Interaction.Command.issue _) _) _ _
+  rw [pre_issue]
+  intro second member
+  change second ∈ [_] at member
+  obtain rfl := List.mem_singleton.mp member
+  change Reply.Checked _ _ (.error 1)
+  rw [Reply.Checked]
+  change Belay.Core.Program.pre (specification ⟨.pinned, .execution⟩) false (.ask (Interaction.Command.issue _) _) _ _
+  rw [pre_issue]
+  intro last member
+  change last ∈ [_] at member
+  obtain rfl := List.mem_singleton.mp member
+  exact ⟨rfl, rfl, rfl⟩
+
+end ConcreteReplyTests
