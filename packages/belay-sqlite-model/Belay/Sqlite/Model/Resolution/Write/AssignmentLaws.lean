@@ -120,10 +120,10 @@ and a full row of cells:
 * For each table column, when its position occurs in the written positions, the
   first occurrence {lit}`k` decides: the column has the {lit}`k`-th written cell, or a NULL
   value when the written row has no {lit}`k`-th cell, stored with the column's affinity
-  ({name}`Resolved.Cell.stored`; an expression cell, which reads the clock, is stored
+  ({name}`Resolved.Cell.stored`; an expression cell is stored
   when the execution evaluates it).
 * Every other table column whose default is a time keyword has that keyword as an
-  expression cell. An omitted {lit}`datetime('now')` default keeps that function call.
+  expression cell. An omitted expression default keeps its resolved expression.
   Every remaining omitted column has the value of its default, as
   {name}`defaultValue` gives it, stored with the column's affinity.
 Written positions outside the table impose nothing. -/
@@ -135,8 +135,7 @@ def RowWidth (columns : List CatalogColumn) (positions : List Nat)
     (positions.idxOf? index = none →
       match columns[index].defaultValue.map ColumnDefault.form with
       | some (.clock keyword) => full[index]? = some (.expression (.now keyword))
-      | some .datetimeNow =>
-        full[index]? = some (.expression (.date .datetime (.cons (.literal (.text nowKeyword)) .nil)))
+      | some (.expression term) => full[index]? = some (.expression term)
       | some (.literal ..) | some (.negatedBoolean _) | none =>
         (defaultValue columns[index]).map (fun value => .value (Value.store columns[index].affinity value)) =
           .ok (full[index]?.getD (.value .null)))
@@ -144,7 +143,7 @@ def RowWidth (columns : List CatalogColumn) (positions : List Nat)
 /-- For all inputs, a successful {name}`fullCells` gives cells that satisfy
 {name}`RowWidth` for the written cells. Proof sketch: {name}`resolveAllFrom_ok` gives the
 length and the cell of each column, which is the stored written cell, the expression of
-a clock default, or the stored default. -/
+an omitted expression default, or the stored default. -/
 theorem fullCells_rowWidth (columns : List CatalogColumn) (positions : List Nat)
     (written cells : List Resolved.Cell) (ok : fullCells columns positions written = .ok cells) :
     RowWidth columns positions written cells := by

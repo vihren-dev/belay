@@ -225,14 +225,14 @@ deriving instance Lean.ToExpr for Syntax.Statement
 
 deriving instance Lean.ToExpr for TimeKeyword
 deriving instance Lean.ToExpr for DefaultInsert
-deriving instance Lean.ToExpr for DefaultForm
-deriving instance Lean.ToExpr for ColumnDefault
 deriving instance Lean.ToExpr for Collation
 
 deriving instance Lean.ToExpr for Resolved.DateFunction
 deriving instance Lean.ToExpr for Resolved.TrimSide
 deriving instance Lean.ToExpr for Resolved.ScalarFunction
 deriving instance Lean.ToExpr for Resolved.Expr, Resolved.Arguments
+deriving instance Lean.ToExpr for DefaultForm
+deriving instance Lean.ToExpr for ColumnDefault
 deriving instance Lean.ToExpr for LabelTarget
 deriving instance Lean.ToExpr for LabelName
 deriving instance Lean.ToExpr for CheckText

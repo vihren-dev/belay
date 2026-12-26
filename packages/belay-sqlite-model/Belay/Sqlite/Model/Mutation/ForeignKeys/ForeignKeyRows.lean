@@ -40,7 +40,7 @@ def actionDefault (column : CatalogColumn) : Option Value :=
   | some { form := .literal (.value value) _, .. } => some value
   | some { form := .negatedBoolean operand, .. } => some (truth (!operand))
   | some { form := .literal (.hexLiteralTooBig _) _, .. }
-  | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => none
+  | some { form := .clock _, .. } | some { form := .expression _, .. } => none
 
 /-- The cells that an action writes into a child row: the new parent key for {lit}`CASCADE`,
 NULL for {lit}`SET NULL`, the defaults for {lit}`SET DEFAULT` ({name}`actionDefault`).
