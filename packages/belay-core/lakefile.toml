@@ -1,0 +1,16 @@
+name = "belayCore"
+version = "0.1.0"
+defaultTargets = ["Belay.Core"]
+
+[[lean_lib]]
+name = "Belay.Core"
+globs = [
+  "Belay.Core",
+  "Belay.Core.Nondeterminism",
+  "Belay.Core.Nondeterminism.Exec",
+  "Belay.Core.Nondeterminism.Execution",
+  "Belay.Core.Nondeterminism.ExecutionLaws",
+  "Belay.Core.Nondeterminism.Laws",
+  "Belay.Core.Nondeterminism.Observations",
+  "Belay.Core.Nondeterminism.Preconditions",
+]

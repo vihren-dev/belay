@@ -52,7 +52,7 @@ def module_setup(runtime_root: Path, directory: Path,
     declaration location of the file into a link. `extra_modules` adds the artifacts of
     fixture modules that the file imports."""
     modules: dict[str, list[list[str]]] = {}
-    for package in ("belay-sqlite-model", "belay-sqlite-text", "belay/.lake/packages/plausible", "belay"):
+    for package in ("belay-core", "belay-sqlite-model", "belay-sqlite-text", "belay/.lake/packages/plausible", "belay"):
         folder = runtime_root / f"packages/{package}/.lake/build/lib/lean"
         for olean in sorted(folder.rglob("*.olean")):
             data = [olean] + [Path(str(olean) + suffix) for suffix in (".server", ".private")]
@@ -63,7 +63,8 @@ def module_setup(runtime_root: Path, directory: Path,
             modules[".".join(olean.relative_to(folder).with_suffix("").parts)] = artifacts
     modules.update(extra_modules or {})
     libraries = runtime_root / "packages/belay/.lake/build/lib"
-    dynlibs = [libraries / f"libbelaySqliteModel_Belay_Sqlite_Model{SUFFIX}",
+    dynlibs = [libraries / f"libbelayCore_Belay_Core{SUFFIX}",
+               libraries / f"libbelaySqliteModel_Belay_Sqlite_Model{SUFFIX}",
                libraries / f"libbelaySqliteModel_Codec{SUFFIX}", libraries / f"libbelayParserLibrary{SUFFIX}",
                libraries / f"libbelaySqliteText_BelaySqliteText{SUFFIX}",
                libraries / f"libplausible_Plausible{SUFFIX}", libraries / f"libbelaySurface_Belay{SUFFIX}"]

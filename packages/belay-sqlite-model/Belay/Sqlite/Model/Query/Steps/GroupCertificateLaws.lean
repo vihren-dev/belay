@@ -1,5 +1,6 @@
 module
 
+import Belay.Core.Nondeterminism
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs

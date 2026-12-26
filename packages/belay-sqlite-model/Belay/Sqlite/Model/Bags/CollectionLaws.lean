@@ -135,46 +135,24 @@ theorem product_eq_flatMap (b : Bag α) (c : Bag β) :
   | of_list l => induction c using induction_on with
     | of_list m => exact (flatMap_ofList_ofList (fun a => m.map (a, ·)) l).symm
 
-/-- For each {lit}`f`, list {lit}`l` and list {lit}`outs`: {lit}`l.mapM f` permits {lit}`outs` if
-and only if a list of pairs has the first parts {lit}`l`, the second parts {lit}`outs`, and {lit}`f`
-permits the second part of each pair for its first part.
-Proof sketch: induction on {lit}`l`, with {name}`List.mapM_cons`. -/
-theorem mapM_apply (f : α → ND β) (l : List α) (outs : List β) :
-    l.mapM f outs ↔ ∃ ps : List (α × β), ps.map Prod.fst = l ∧ ps.map Prod.snd = outs ∧
-      ∀ p ∈ ps, f p.1 p.2 := by
-  induction l generalizing outs with
-  | nil =>
-    simp only [List.mapM_nil, ND.pure_apply, List.map_eq_nil_iff]
-    exact ⟨fun h => ⟨[], rfl, h ▸ rfl, by simp⟩, fun ⟨ps, h₁, h₂, _⟩ => by subst h₁; exact h₂.symm⟩
-  | cons a l ih =>
-    simp only [List.mapM_cons, ND.bind_apply, ND.pure_apply, ih]
-    constructor
-    · rintro ⟨b, hb, _, ⟨ps, rfl, rfl, hps⟩, rfl⟩
-      exact ⟨(a, b) :: ps, rfl, rfl, by simpa [hb] using hps⟩
-    · rintro ⟨_ | ⟨⟨a', b⟩, ps⟩, h₁, rfl, hps⟩
-      · cases h₁
-      · obtain ⟨rfl, rfl⟩ := List.cons.inj h₁
-        exact ⟨b, hps _ (List.mem_cons_self ..), _, ⟨ps, rfl, rfl,
-          fun p hp => hps p (List.mem_cons_of_mem _ hp)⟩, rfl⟩
-
 /-- For each {lit}`f` and list {lit}`l`: {name}`traverse` of the bag of {lit}`l` permits the bags of
 the lists that {lit}`l.mapM f` permits, and no other bag. So the choices of a bag are the choices of
 any list of it, in list order.
 Proof sketch: a bag of pairs has a list whose first parts are a permutation of {lit}`l`; a
 permutation of that list has the first parts {lit}`l` ({name}`exists_perm_of_perm_map`), and its
-second parts are a list of the result ({name}`mapM_apply`). Conversely, the pairs of
-{name}`mapM_apply` give the bag of pairs. -/
+second parts are a list of the result ({name}`ND.mapM_apply`). Conversely, the pairs of
+{name}`ND.mapM_apply` give the bag of pairs. -/
 theorem traverse_ofList (f : α → ND β) (l : List α) :
     (ofList l).traverse f = ofList <$> l.mapM f := by
   refine ND.ext fun out => ⟨?_, ?_⟩
   · rintro ⟨pairs, hfst, rfl, hall⟩
     obtain ⟨lp, rfl⟩ := exists_ofList pairs
     obtain ⟨lp', p, e⟩ := exists_perm_of_perm_map Prod.fst (ofList_eq_iff.mp hfst)
-    refine ⟨lp'.map Prod.snd, (mapM_apply f l _).mpr ⟨lp', e, rfl, fun q hq =>
+    refine ⟨lp'.map Prod.snd, (ND.mapM_apply f l _).mpr ⟨lp', e, rfl, fun q hq =>
       hall q (p.mem_iff.mp hq)⟩, ?_⟩
     exact ofList_eq_iff.mpr (p.map Prod.snd).symm
   · rintro ⟨outs, hm, rfl⟩
-    obtain ⟨ps, h₁, h₂, hps⟩ := (mapM_apply f l outs).mp hm
+    obtain ⟨ps, h₁, h₂, hps⟩ := (ND.mapM_apply f l outs).mp hm
     exact ⟨ofList ps, by simp [h₁], by simp [h₂], hps⟩
 
 /-- For each {lit}`f` and all lists {lit}`l` and {lit}`outs`: if {lit}`l.mapM f` permits
@@ -188,70 +166,6 @@ theorem traverse_sample (f : α → ND β) {l : List α} {outs : List β} (h : l
   exact ⟨outs, h, rfl⟩
 
 end Bag
-
-/-! Order and certainty laws for nondeterministic computations. -/
-
-namespace ND
-variable {α β : Type}
-
-/-- For each {lit}`a`: {lit}`pure a` is certain. -/
-theorem certain_pure (a : α) : Certain (pure a : ND α) := ⟨a, rfl⟩
-
-/-- For each {lit}`m`: {lit}`m` is certain if and only if there is a result {lit}`a` such that
-{lit}`m` permits {lit}`a` and each result that {lit}`m` permits is {lit}`a`.
-Proof sketch: by {name}`ND.ext`, two result sets with the same results are equal. -/
-theorem certain_iff (m : ND α) : Certain m ↔ ∃ a, m a ∧ ∀ b, m b → b = a := by
-  constructor
-  · rintro ⟨a, rfl⟩
-    exact ⟨a, rfl, fun _ h => h⟩
-  · rintro ⟨a, ha, hb⟩
-    exact ⟨a, ext fun b => ⟨hb b, fun e => e ▸ ha⟩⟩
-
-/-- For each {lit}`m` and {lit}`f`: if {lit}`m` is certain and {lit}`f a` is certain for each result
-{lit}`a` of {lit}`m`, then {lit}`m >>= f` is certain.
-Proof sketch: {lit}`pure a >>= f` is {lit}`f a`. -/
-theorem certain_bind {m : ND α} {f : α → ND β} (hm : Certain m)
-    (hf : ∀ a, m a → Certain (f a)) : Certain (m >>= f) := by
-  obtain ⟨a, rfl⟩ := hm
-  rw [pure_bind]
-  exact hf a rfl
-
-/-- For all {lit}`m₁` and {lit}`m₂`: {lit}`m₁ ≤ m₂` if and only if {lit}`m₂` permits each result
-that {lit}`m₁` permits. -/
-theorem le_iff (m₁ m₂ : ND α) : m₁ ≤ m₂ ↔ ∀ a, m₁ a → m₂ a := by rfl
-
-/-- For each computation {lit}`m`: {lit}`m ≤ m`, that is, {lit}`m` permits each result that it
-permits. -/
-theorem le_refl (m : ND α) : m ≤ m := fun _ h => h
-
-/-- For all computations {lit}`m₁`, {lit}`m₂` and {lit}`m₃`: if {lit}`m₂` permits each result that
-{lit}`m₁` permits, and {lit}`m₃` permits each result that {lit}`m₂` permits, then {lit}`m₃` permits
-each result that {lit}`m₁` permits. -/
-theorem le_trans {m₁ m₂ m₃ : ND α} (h₁ : m₁ ≤ m₂) (h₂ : m₂ ≤ m₃) : m₁ ≤ m₃ :=
-  fun a h => h₂ a (h₁ a h)
-
-/-- For all computations {lit}`m₁` and {lit}`m₂`: if each of them permits each result that the
-other permits, then they are equal, that is, they permit the same results. -/
-theorem le_antisymm {m₁ m₂ : ND α} (h₁ : m₁ ≤ m₂) (h₂ : m₂ ≤ m₁) : m₁ = m₂ :=
-  ext fun a => ⟨h₁ a, h₂ a⟩
-
-/-- For all {lit}`m₁`, {lit}`m₂`, {lit}`f₁` and {lit}`f₂`: if {lit}`m₁ ≤ m₂` and {lit}`f₁ a ≤ f₂ a`
-for each {lit}`a`, then {lit}`m₁ >>= f₁ ≤ m₂ >>= f₂`. A composition of steps that each permit fewer
-results permits fewer results.
-Proof sketch: a result of {lit}`m₁ >>= f₁` comes from a result {lit}`a` of {lit}`m₁` and a result of
-{lit}`f₁ a`; the inclusions move both to {lit}`m₂` and {lit}`f₂ a`. -/
-theorem bind_mono {m₁ m₂ : ND α} {f₁ f₂ : α → ND β} (hm : m₁ ≤ m₂) (hf : ∀ a, f₁ a ≤ f₂ a) :
-    m₁ >>= f₁ ≤ m₂ >>= f₂ :=
-  fun _ ⟨a, ha, hb⟩ => ⟨a, hm a ha, hf a _ hb⟩
-
-/-- For all {lit}`m`, {lit}`f`, {lit}`a` and {lit}`b`: if {lit}`m` permits {lit}`a` and {lit}`f a`
-permits {lit}`b`, then {lit}`m >>= f` permits {lit}`b`. A result of each step gives a result of the
-composition. -/
-theorem bind_of_apply {m : ND α} {f : α → ND β} {a : α} {b : β} (ha : m a) (hb : f a b) :
-    (m >>= f) b :=
-  ⟨a, ha, hb⟩
-
-end ND
 
 /-! A projection of unordered rows without a window cut. -/
 

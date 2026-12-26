@@ -76,7 +76,7 @@ def source_files(source: Path) -> set[str]:
 
 
 def outside_lean_packages(files: set[str]) -> set[str]:
-    """The files that are not in the Lean package tree `packages/`. A mutant suite holds the two
+    """The files that are not in the Lean package tree `packages/`. A mutant suite holds the three
     Lean packages that it builds, and the `packages` suite holds the Lean sources of the model
     for its ownership check; the comparison of harness files leaves both out."""
     return {name for name in files if not name.startswith("packages/")}
@@ -88,7 +88,7 @@ def outside_lean_packages(files: set[str]) -> set[str]:
 def test_mutant_suite_sources_hold_only_their_modules_and_the_lean_packages() -> None:
     """The Nix source tree of each mutant suite holds the Python files of the `packages` suite
     (the shared harness files), its own test files and its declared modules, and no judge,
-    corpus or other data file outside the two Lean packages."""
+    corpus or other data file outside the three Lean packages."""
     names = " ".join(json.dumps(name) for name in ["packages", *SUITES])
     expression = ("let builds = import ./build-support/default.nix {}; tests = builds.tests // builds.scheduledTests; in "
                   f"builtins.listToAttrs (map (name: {{ inherit name; value = toString tests.${{name}}.src; }}) [ {names} ])")
@@ -105,4 +105,4 @@ def test_mutant_suite_sources_hold_only_their_modules_and_the_lean_packages() ->
         assert outside == common | set(suite_files(suite)) | modules, (
             suite, sorted(outside ^ (common | set(suite_files(suite)) | modules)))
         lean = {name.split("/")[1] for name in files - outside}
-        assert lean == {"belay-sqlite-model", "verifier-conformance"}, (suite, lean)
+        assert lean == {"belay-core", "belay-sqlite-model", "verifier-conformance"}, (suite, lean)

@@ -18,9 +18,9 @@ the whole inventory step took 58 s on an otherwise idle slot and ran out of a 60
 other build, so the limit is about three times the measured time."""
 
 
-DEFAULT_ENTRIES = ("Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
+DEFAULT_ENTRIES = ("Belay.Core", "Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
                    "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Codec")
-"""Check all four public model entrypoints, including the separate codec library."""
+"""Check the shared core and the public SQLite model entrypoints, including the codec."""
 
 
 def inventory(root: Path, entries: Sequence[str], lean: Path, output: Path,

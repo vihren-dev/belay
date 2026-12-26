@@ -128,6 +128,7 @@ parser-sources:
 # Build the Lean packages incrementally with Lake in the shell of shell.nix: the targets that model work can break.
 # A warning in a package that a consumer project builds fails the build (issue #372).
 dev-build: _dev-shell-warning
+    cd packages/belay-core && lake build --wfail Belay.Core
     cd packages/belay-sqlite-model && lake build --wfail Belay.Sqlite.Model Belay.Sqlite.Model.Codec
     cd packages/belay-sqlite-text && lake build --wfail BelaySqliteText BelaySqliteText:shared parserLibrary:shared belay-sqlite-translate
     cd packages/verifier-conformance && lake build VerifierConformance conformance-runner

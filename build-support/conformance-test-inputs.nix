@@ -7,12 +7,12 @@ let
     (builtins.attrValues (builtins.fromJSON (builtins.readFile claims)).corpora);
   # A mutant suite reads the Python modules that its tests import, which
   # tests/nix_mutant_inputs.json lists and tests/test_mutant_suite_inputs.py checks (#330).
-  # Mutants rebuild changed copies of the two Lean packages, so the suites read their
+  # Mutants rebuild changed copies of the Lean packages, so the suites read their
   # complete sources, without local build outputs in `.lake`.
   mutantModules = builtins.fromJSON (builtins.readFile (root + /tests/nix_mutant_inputs.json));
   mutantInputs = name: map (module: root + "/${builtins.replaceStrings [ "." ] [ "/" ] module}.py") mutantModules.${name}
     ++ map (package: fs.difference (root + "/packages/${package}")
-    (fs.maybeMissing (root + "/packages/${package}/.lake"))) [ "belay-sqlite-model" "verifier-conformance" ];
+    (fs.maybeMissing (root + "/packages/${package}/.lake"))) [ "belay-core" "belay-sqlite-model" "verifier-conformance" ];
   # Inputs shared by the suites of the old single model suite and the suites that read the same modules.
   modelInputs = frontend ++ [
     claims

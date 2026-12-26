@@ -1,6 +1,5 @@
 """The layer rules of the surface and the text package below it (ADR 0016, D2, amended), read
 from the import lines of every Lean package and from the Nix build.
-
 1. Only the optional native reader depends on the surface. Other packages
    do not require or import the reader.
 2. Nothing below the text package imports it: no Lean file of a package other than the surface
@@ -8,8 +7,7 @@ from the import lines of every Lean package and from the Nix build.
    than the surface's requires it.
 3. The surface imports only its own modules, the text package's, the model's roots (the roots of
    the libraries in the model's `lakefile.toml`), Plausible, `Init`, `Std` and `Lean`, and the
-   checker also Lake; the text package
-   imports only its own modules, the model's roots and Lean's libraries.
+   checker also Lake. The text package imports only its own modules, model roots and Lean libraries.
 4. The conformance runtime contains the text package's program but not the surface.
    Surface build references belong to its derivation, reader, tests or standalone dependency
    report; the runtime's derivation names the text package.
@@ -141,8 +139,8 @@ surface package; any line of it may name the surface."""
 SURFACE_BUILD_LINES = frozenset({
     "sources.nix: surface = let folder = root + /packages/belay; in fs.toSource {",
     "default.nix: surfacePackage = let",
-    "default.nix: inherit pkgs root leanPackage sources modelPackage textPackage surfacePackage plausiblePackage;",
-    "native-import.nix: { pkgs, root, leanPackage, sources, modelPackage, textPackage, surfacePackage, plausiblePackage }:",
+    "default.nix: inherit pkgs root leanPackage sources corePackage modelPackage textPackage surfacePackage plausiblePackage;",
+    "native-import.nix: { pkgs, root, leanPackage, sources, corePackage, modelPackage, textPackage, surfacePackage, plausiblePackage }:",
     'native-import.nix: "packages/belay" = surfacePackage;',
     'default.nix: manifest = builtins.fromJSON (builtins.readFile (root + /packages/belay/lake-manifest.json));',
     'default.nix: directory = "packages/belay";',

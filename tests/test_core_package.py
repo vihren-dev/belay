@@ -1,0 +1,59 @@
+"""Check the inventory, engine independence and facade boundaries of the shared Lean library."""
+
+from pathlib import Path
+import tomllib
+
+import pytest
+
+from tests.model_run_imports_test import import_closure
+from tests.test_concept_dag import CORE, PUBLIC_CORE, ROOT, core_problem, imports, tokens
+from tools.sync_model_lakefile import package_modules
+
+PACKAGE = ROOT / "packages/belay-core"
+"""The shared package has no external package requirements."""
+pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(5)]
+
+
+def test_core_package() -> None:
+    """Check packages/belay-core for missing exports and accidental engine dependencies."""
+    config = tomllib.loads((PACKAGE / "lakefile.toml").read_text())
+    assert not config.get("require"), "Keep engine and third-party dependencies out of belay-core."
+    library, = config["lean_lib"]
+    assert library["name"] == CORE
+    modules = package_modules(PACKAGE)
+    assert library["globs"] == sorted(modules)
+    assert PUBLIC_CORE <= modules
+    graph: dict[str, list[str]] = {}
+    exported: dict[str, list[str]] = {}
+    for module in modules:
+        source = (PACKAGE / (module.replace(".", "/") + ".lean")).read_text()
+        assert next(tokens(source), "") == "module", f"{module} must use the Lean module system."
+        graph[module] = []
+        exported[module] = []
+        for dependency, public, _ in imports(source):
+            if dependency == "Init" or dependency.startswith("Init."):
+                continue
+            assert dependency in modules, f"{module} imports {dependency} outside the shared library."
+            graph[module].append(dependency)
+            if public:
+                exported[module].append(dependency)
+    assert set(import_closure(graph, CORE)) == modules
+    assert PUBLIC_CORE <= set(import_closure(exported, CORE))
+
+
+@pytest.mark.parametrize(("consumer", "statement", "error"), [
+    ("belay-sqlite-model/Belay/Sqlite/Model/Bags.lean", "public import Belay.Core.Nondeterminism.Exec", None),
+    ("belay-sqlite-model/Belay/Sqlite/Model/Bags.lean", "import Belay.Core.Nondeterminism.Laws", "facade"),
+    ("belay/Belay/Sqlite.lean", "import all Belay.Core.Nondeterminism.Exec", "remove all"),
+    ("belay-core/Belay/Core/Nondeterminism/Laws.lean", "import all Belay.Core.Nondeterminism.Exec", None),
+    ("belay-core/Belay/Core/Nondeterminism/Laws.lean", "public import all Belay.Core.Nondeterminism.Exec", "remove all"),
+    ("belay-core/Belay/Core/Effects.lean", "import Belay.Core.Nondeterminism.Execution", "facade"),
+])
+def test_core_privacy(consumer: str, statement: str, error: str | None) -> None:
+    """Exercise core_problem to prevent imports that bypass public facades across concepts."""
+    entry, = imports(f"module\n{statement}\n")
+    problem = core_problem(Path("packages", consumer), *entry)
+    if error is None:
+        assert problem is None
+    else:
+        assert problem and error in problem and consumer in problem
