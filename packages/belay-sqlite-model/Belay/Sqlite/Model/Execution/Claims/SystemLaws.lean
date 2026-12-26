@@ -16,6 +16,12 @@ import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
 import all Belay.Sqlite.Model.Expressions.ExprEval
 
+import Belay.Sqlite.Model.Mutation.Writes.InsertProductionLaws
+import all Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+import all Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
+import all Belay.Sqlite.Model.Mutation.Writes.RowEngine
+
 public section
 
 set_option doc.verso true
@@ -117,6 +123,47 @@ private theorem update_empty (state : SqlState) (params : List Value) (x y : Int
         LiteralData.updateMismatch, alias, scan, empty, List.filter_nil, List.map_nil, List.any_nil,
         Bool.and_false, updateJsonReady, checks, noRows, Option.map_none]
 
+/-- For an empty production no cell or row action can read the clock.
+Proof sketch: reduce the empty list of upsert steps and the empty work
+list. Sequence maintenance uses the same initial state in both runs. -/
+private theorem outcome_empty (db : Database) (target : Nat) (t : Table)
+    (cells : List Resolved.SourceCell) (algorithm : Option ConflictAlgorithm)
+    (rules : Option Resolved.WriteRules) (plain : Bool) (x y : Int)
+    (a b : Resolved.EvalContext) :
+    insertSelectOutcome x a db target t cells [] algorithm rules plain ⟨[], none⟩ =
+      insertSelectOutcome y b db target t cells [] algorithm rules plain ⟨[], none⟩ := by
+  cases rules <;>
+    simp only [insertSelectOutcome, insertSelectRows, List.map_nil, LiteralData.upsertSteps,
+      Option.map_none, Option.map_some, insertKeys, rowsKeys, automaticWork, Resolved.WriteRules.frame,
+      runRows, List.foldlM_nil]
+
+/-- Every certified INSERT SELECT gives the same computation at all clock
+values. Proof sketch: each scan gives just the empty production, so neither
+the projections nor the row actions contribute a time. The fixed cells
+have no expressions for the readiness check. -/
+private theorem insert_empty (state : SqlState) (params : List Value) (x y : Int)
+    (target : Nat) (cells : List Resolved.SourceCell) (q : Resolved.Query)
+    (alg : Option ConflictAlgorithm) (subs : List Resolved.Query) (rules : Option Resolved.WriteRules)
+    (safe : emptyWrite state.database (.insertSelect target cells q [] [] alg subs rules)) :
+    state.statementRun x params (.insertSelect target cells q [] [] alg subs rules) =
+      state.statementRun y params (.insertSelect target cells q [] [] alg subs rules) := by
+  simp only [emptyWrite, Bool.and_eq_true, List.isEmpty_iff] at safe
+  obtain ⟨⟨⟨scan, nested⟩, _⟩, fixed⟩ := safe
+  have ready (ctx : Resolved.EvalContext) :
+      Resolved.cellsReady ctx [Resolved.fixedCells cells] = true := by
+    simp only [Resolved.cellsReady, List.flatten_cons, List.flatten_nil, List.append_nil, fixed]
+    rfl
+  cases present : state.database.table target with
+  | none => simp only [SqlState.statementRun, runStatement, insertSelectRun, present]
+  | some t =>
+    have same := outcome_empty state.database target t cells alg rules subs.isEmpty x y
+      (Resolved.statementContext x (state.counters.view
+        (Resolved.Statement.insertSelect target cells q [] [] alg subs rules).counterReads) params state.database subs)
+      (Resolved.statementContext y (state.counters.view
+        (Resolved.Statement.insertSelect target cells q [] [] alg subs rules).counterReads) params state.database subs)
+    simp only [SqlState.statementRun, runStatement, insertSelectRun, present,
+      Resolved.Query.productions_empty state.database q subs scan nested, List.map_nil, ready, same]
+
 /-- Every certified write has the same computation and observations at all
 clock values. Proof sketch: apply the empty write calculation. With no
 RETURNING list, outputs depend only on the transition and counters. -/
@@ -128,6 +175,8 @@ private theorem empty_independent (state : SqlState) (params : List Value) (x y 
   unfold emptyWrite at safe
   split at safe
   · exact ⟨update_empty state params x y _ _ _ safe, fun _ _ => by
+      simp only [Output.ofStep, statementOutput, returnedRows, List.isEmpty_nil, ite_true]⟩
+  · exact ⟨insert_empty state params x y _ _ _ _ _ _ safe, fun _ _ => by
       simp only [Output.ofStep, statementOutput, returnedRows, List.isEmpty_nil, ite_true]⟩
   · contradiction
 

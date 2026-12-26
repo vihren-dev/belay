@@ -109,4 +109,24 @@ private def recordedUpdate : Bool := Id.run do
 
 #guard recordedUpdate
 
+/-- Check recorded INSERT SELECT on a self-copy. A plain empty scan skips its
+projection, but an aggregate can still return a row. A populated scan also
+needs clock evidence. -/
+private def recordedCopy : Bool := Id.run do
+  let ctx : ResolveContext := { profile := Profile.pinned, mode := .execution }
+  let s : SqliteSystem := { handles := [(0, { file := none, current := { state := { database := emptyT, counters := Counters.newConnection } } })] }
+  let copy := fun (e : Syntax.Expr) => Syntax.Statement.insertSelect (name! "t") none
+    { columns := [.expression e none "x", .expression (.call "unixepoch" []) none "unixepoch()"],
+      source := some { table := name! "t", alias := none }, joins := [], filter := none,
+      groupBy := [], orderBy := [], limit := none, offset := none } []
+  let sql := copy (.identifier (name! "a") .none)
+  let .continued (.done 0) next [] := s.runRecorded 0 ctx none 0 sql [] | return false
+  let .ended reason := next.runRecorded 0 ctx none 1 (copy (.callStar "count")) [] | return false
+  let insert := Syntax.Statement.insert (name! "t") none [[.string [120], .numeric "1"]] []
+  let .continued (.done 1) full [] := next.runRecorded 0 ctx none 2 insert [] | return false
+  let .ended missing := full.runRecorded 0 ctx none 3 sql [] | return false
+  return reason == clockUnmodeled && missing == clockUnmodeled
+
+#guard recordedCopy
+
 end Belay.Sqlite.Model.ClockExamples

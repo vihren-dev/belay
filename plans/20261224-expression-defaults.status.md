@@ -1,6 +1,6 @@
 # M5 status
 
-In progress. [Task](20261224-expression-defaults.task.md).
+DONE. [Task](20261224-expression-defaults.task.md).
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 Base 7552a149. CatalogData and TableDefinitions feed RowWrites.
 ScriptRun selects clock evidence for resolved statements.
@@ -33,3 +33,11 @@ ScriptRun selects clock evidence for resolved statements.
   Nix modelExamples passed.
 - Review clarified the theorem statement with checked references to
   canOmitClock, runRecorded and run.
+
+- INSERT SELECT uses Query.productions_empty and the same complete-step
+  theorem. A plain empty scan, a populated scan and an aggregate exercise
+  the boundary. Nix modelExamples passed.
+- The final independent review found no issues. All four PRs passed
+  the Nix PR suites and the locked verdict. The last revision also
+  passed columnDefaults, nativeImport and modelExamples. The frozen
+  claims and the judge stay unchanged.

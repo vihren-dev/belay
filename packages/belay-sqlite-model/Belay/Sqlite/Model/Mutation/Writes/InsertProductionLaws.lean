@@ -14,6 +14,15 @@ import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Query.Exec
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 
+import Belay.Sqlite.Model.Expressions.StructureLaws
+import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
+import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
+import all Belay.Sqlite.Model.Query.Eval.PossibleSources
+import all Belay.Sqlite.Model.Expressions.Operations
+
 public section
 
 set_option doc.verso true
@@ -185,5 +194,89 @@ theorem SourceFailure.toError_eq (failure : SourceFailure) :
       | .integerOverflow => .integerOverflow
       | .functionError => .functionError := by
   cases failure <;> rfl
+
+namespace Resolved
+
+/-- An empty supporting scan has no fault or uncertainty, for every outer row.
+Proof sketch: the scan has no records, so every cut of its window is certain.
+The expressions have neither fallible calls nor subquery references. -/
+private theorem quietInner (db : Database) (q : Query) (safe : q.emptyInner db)
+    (ctx : EvalContext) (outer : List Value) :
+    let run := q.subqueryRun ctx db outer
+    run.fault = .none ∧ run.firstCertain = true ∧ run.rowsCertain = true := by
+  obtain ⟨scan, nested⟩ := Bool.and_eq_true _ _ |>.mp safe
+  unfold Query.emptyScan at scan
+  split at scan <;> try contradiction
+  rename_i p sources
+  cases present : db.table p with
+  | none => simp [present] at scan
+  | some t =>
+    simp only [present, Option.any_some, Bool.and_eq_true, List.isEmpty_iff, Option.isNone_iff_eq_none,
+      Bool.not_eq_true', beq_iff_eq] at scan
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨empty, single⟩, order⟩, group⟩, agg⟩, distinct⟩, lp⟩, op⟩, lim⟩, off⟩, plain⟩ := scan
+    have rows : sourceRows t = [] := by
+      have zero : t.scanRows = [] := by simpa [empty] using t.scanRows_perm.length_eq
+      simp [sourceRows_eq, zero]
+    have source := Query.sourceAfter_first ctx db none q p t outer (by rwa [QuerySource.first_eq]) present
+    simp only [rows, List.map_nil] at source
+    have clean (row : List Value) (e : Expr) (mem : e ∈ q.expressions) :
+        (e.evaluate ctx row).2 = .none := by
+      have a := List.all_eq_true.mp plain e mem
+      have b := List.all_eq_true.mp nested e mem
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at a b
+      exact Expr.fault_without_subqueries ctx row e a b.2
+    have short : (q.uniqueRecords ctx []).length ≤ 1 := by
+      have zero := congrArg List.length (Query.uniqueRecords_outputs_plain ctx single distinct agg [])
+      simp [filtered] at zero
+      simp [zero]
+    rw [Query.subqueryRun_of_faultless ctx db outer none single lp op source rfl plain
+      (fun r _ => clean r) (Query.fails_of_nonaggregate ctx [] agg) (by simp [Query.distinctRowsCertain, distinct])]
+    simp [Query.windowCertain_of_short ctx off short, Query.distinctRecordsCertain_of_none ctx [] distinct]
+
+/-- Every empty base scan accepted by {name}`Query.emptyScan` has exactly one
+production without rows or failures when all its supporting scans pass
+{name}`Query.emptyInner`. This holds for all clocks, counters, parameters
+and both collection policies. Proof sketch: each supporting scan is quiet
+and certain. Every index order permutes an empty list. Apply the single
+order rule and evaluate the projection on that list. -/
+theorem Query.productions_empty (db : Database) (q : Query) (subs : List Query)
+    (scan : q.emptyScan db) (safe : subs.all (Query.emptyInner db)) (clock : Int)
+    (counters : Counters) (params : List Value) (streaming : Bool) :
+    q.productions (statementContext clock counters params db subs) db streaming =
+      some [{ rows := [], failure := none }] := by
+  let ctx := statementContext clock counters params db subs
+  have quiet (idx : Nat) (outer : List Value) :
+      let run := ctx.subqueries idx outer
+      run.fault = .none ∧ run.firstCertain = true ∧ run.rowsCertain = true := by
+    cases subs with
+    | nil => exact ⟨rfl, rfl, rfl⟩
+    | cons hd tl =>
+      simp only [ctx, statementContext, List.length_cons, subqueryContext]
+      cases found : (hd :: tl)[idx]? with
+      | none => exact ⟨rfl, rfl, rfl⟩
+      | some inner =>
+        exact quietInner db inner (List.all_eq_true.mp safe inner (List.mem_of_getElem? found)) _ outer
+  unfold Query.emptyScan at scan
+  split at scan <;> try contradiction
+  rename_i p sources
+  cases present : db.table p with
+  | none => simp [present] at scan
+  | some t =>
+    simp only [present, Option.any_some, Bool.and_eq_true, List.isEmpty_iff, Option.isNone_iff_eq_none,
+      Bool.not_eq_true', beq_iff_eq] at scan
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨empty, single⟩, order⟩, group⟩, agg⟩, distinct⟩, lp⟩, op⟩, lim⟩, off⟩, plain⟩ := scan
+    have zero : t.scanRows = [] := by simpa [empty] using t.scanRows_perm.length_eq
+    have one : Table.accessOrders db.catalog p t = [t.scanRows] := by
+      apply Table.accessOrders_single
+      intro access _
+      rw [zero]
+      have perm := Table.indexOrder_perm [] access.1 access.2 (by simp)
+      simp [List.Perm.eq_nil perm]
+    rw [Query.productions_scan_single ctx q db p t streaming (by rwa [QuerySource.first_eq])
+      single order group agg distinct lp op plain (fun i r => (quiet i r).1) (fun i r => (quiet i r).2)
+      present one, Query.results_plain_unordered ctx single distinct agg order off lim]
+    simp [sourceRows_eq, zero, filtered]
+
+end Resolved
 
 end Belay.Sqlite.Model
