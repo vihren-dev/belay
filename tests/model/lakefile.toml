@@ -30,6 +30,7 @@ globs = [
   "Core.EffectsExamples",
   "Core.ExecutionExamples",
   "Core.SymbolicExamples",
+  "Core.TransferExamples",
   "Frontend.Codecs.StatementExamples",
   "Programs.Claims.InitialSourceExamples",
   "Programs.Claims.InitialSourceGuardExamples",

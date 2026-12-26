@@ -11,8 +11,8 @@ surface), [ADR 0012](adr-0012-query-semantics.md) (queries), [ADR 0014](adr-0014
 (schema features), [ADR 0011](adr-0011-product-trust-and-development-integrity.md) (the judge),
 [ADR 0022](adr-0022-database-validity.md) (the facts of a valid database, which D2 reads).
 
-Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
-takes precedence on approval and merge.
+Amendment accepted 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence.
 In D3 and D5, certainty of the first value or source rows remains sufficient
 for deterministic evaluation. Where choices are modeled, a consumer can also
 use a varying result. Respect sharing across reads and carry each choice

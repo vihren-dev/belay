@@ -17,8 +17,8 @@ retaining REAL bits. Later ordinary affinity can change the storage
 class while preserving numeric equality. Use `Value.Normalized` for the
 ordinary fixed point and `Value.Stored` for admissibility.
 
-Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
-takes precedence on approval and merge.
+Amendment accepted 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence.
 The fixed traversal in “Queries” can supply a sample. It cannot determine
 which tied rows a window selects for a consumer. Apply the ordering choices
 before the window and carry the selected rows into each write execution.

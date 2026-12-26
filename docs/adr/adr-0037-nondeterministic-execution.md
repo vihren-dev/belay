@@ -1,7 +1,7 @@
 # ADR 0037 — Nondeterministic execution
 
-Proposed on 2026-12-25 for owner review. Approval and merge establish the
-architecture and the linked amendments. Implementation follows in N1–N6.
+Accepted by the owner and merged on 2026-12-26 in [PR 607](https://github.com/vihren-dev/belay/pull/607).
+The [implementation record](../../plans/20261225-adr37.status.md) tracks N1–N6.
 The signatures below describe contracts. Each milestone has its own technical
 specification before implementation.
 
@@ -479,7 +479,7 @@ concrete workload or proof need.
 
 ## Earlier decisions
 
-The linked amendments apply on approval and merge. They preserve historical
+The linked amendments took effect with PR 607. They preserve historical
 evidence and scope the changes to the execution contracts above.
 
 - [0006](adr-0006-model-boundary-and-execution-levels.md) and

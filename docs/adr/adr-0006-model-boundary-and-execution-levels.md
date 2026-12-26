@@ -28,8 +28,8 @@ compile-time simp dependencies. They are `Resolution/Scope/ScopeLaws.lean`,
 model also loads the `Lean.Meta` modules that this import pulls in. `tests/test_model_package.py`
 allows exactly this module.
 
-Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
-takes precedence on approval and merge.
+Amendment accepted 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence.
 In the semantic levels below, a statement can have several executions.
 Each execution that returns pairs its reply with its own successor state.
 The connection applies the conflict and transaction rules to that branch.

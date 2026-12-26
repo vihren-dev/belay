@@ -1,7 +1,7 @@
 # N3 — Concrete replies and application executions
 
 Technical specification for [ADR 0037](../adr/adr-0037-nondeterministic-execution.md)
-D2–D5, D8 and D12. Proposed 2026-12-26. The adapter and reply rules land first. The host API migration follows. The initial SQLite adapter uses
+D2–D5, D8 and D12. Implemented 2026-12-26. The adapter and reply rules precede the host API migration. The initial SQLite adapter uses
 the existing step evaluator and query meaning. N4 replaces production for
 query-driven mutations. This specification gives the interface both must meet.
 

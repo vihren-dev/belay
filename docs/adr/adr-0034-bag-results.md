@@ -10,8 +10,8 @@ scripts), [ADR 0017](adr-0017-user-surface.md) D3 (`Output.oneOf`),
 [ADR 0018](adr-0018-surface-sql.md) D6 (the results that SQLite may give), the
 [simplification goal](../development/lean-simplification-goal.md).
 
-Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
-takes precedence on approval and merge.
+Amendment accepted 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence.
 D2 and D3 keep `Bag` and `Ranked` in SQLite and move the generic `ND`
 definitions and laws to `belay-core`. In D5–D7, a sample serves one execution.
 The program rule passes every permitted arrangement to the continuation
