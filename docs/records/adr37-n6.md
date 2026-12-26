@@ -81,3 +81,43 @@ This admission covers a single base table without joins, common tables,
 nested queries, compounds or initial-state references. Other uses retain
 their existing resolution rules. A certificate for a query over declared
 columns alone cannot certify a read of an extra physical cell.
+
+## Session integration
+
+A `RowCandidate` contains a witness for an entire history and at most
+one delayed group. The group records the table name and the exact
+images in which the assignment occurs. A file, a handle's live slot
+and its rollback slot are different images. Lookup uses the current
+catalog because an unrelated DROP can change a table's position.
+
+`RowCandidate.search` handles direct and prepared SQL. A free copy needs
+a settled, listable input without sorting, slicing, aggregation, DISTINCT
+or a compound. An unsupported copy uses the existing session evaluator.
+The symbolic path runs the ordinary conversion, constraint checks,
+statement completion and journal publication on the sample. It describes
+the other layouts with the same converted occurrences and consecutive keys.
+A missing or stale image prevents a successful reconstruction.
+
+A column projection without a window or an unfiltered count can use
+the representative when the query cannot observe the assignment.
+A physical point read considers one complete payload per distinct choice
+before testing the recording. Every retained payload fixes all the
+corresponding images, including saved ones. An absent key leaves the
+assignment intact. Duplicate occurrences consume one probe per distinct
+payload. A caller can limit probes independently of the number
+of compatible successors it retains.
+
+A restore can share the assignment if it scans an unindexed source in
+rowid order, projects every column in order, and inserts into an empty
+ordinary rowid table. Require consecutive source keys, no active foreign
+key checks or trigger programs for the write, and a successful transition
+that stores the identical witness. Reject generated columns, rowid
+aliases, conflict clauses, filters, windows and RETURNING on this path.
+Dropping the TEMP source removes only its live location. Rollback restores
+saved locations with their current pins. Commit publishes new MAIN copies.
+
+Other requests use all concrete assignments when the remaining factorial
+fits the search budget. Otherwise retain the concrete witness and mark
+coverage incomplete. This includes a second independent copy while a
+group is active. The proof about enumerating layouts applies to that
+residual group. It does not assert that every SQL request is supported.

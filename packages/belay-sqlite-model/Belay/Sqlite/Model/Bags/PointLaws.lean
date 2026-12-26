@@ -30,6 +30,32 @@ theorem Realizes.keys_perm (h : s.Realizes entries) :
   obtain ⟨_, p, hk, _⟩ := h
   exact (p.map Prod.fst).trans (by rw [List.map_append]; exact hk.append_left _)
 
+/-- For every assignment and two lists of entries, if the first list
+satisfies {name}`Realizes` and the second permutes the first, the second
+also satisfies {name}`Realizes`. Proof sketch: compose the permutation
+with the decomposition into pins and remaining pairs. -/
+theorem Realizes.perm {other : List (Nat × α)} (h : s.Realizes entries)
+    (reorder : other.Perm entries) : s.Realizes other := by
+  obtain ⟨rest, p, keys, values⟩ := h
+  exact ⟨rest, reorder.trans p, keys, values⟩
+
+/-- For any concrete entries with distinct keys, two replies at the
+same key agree, including absence. Proof sketch: a present entry
+contradicts absence. Two present entries have equal indices by
+distinctness of the projected keys. -/
+theorem Answer.unique {left right : Option α} (distinct : (entries.map Prod.fst).Nodup)
+    (a : Answer entries k left) (b : Answer entries k right) : left = right := by
+  cases left <;> cases right <;> simp only [Answer] at a b
+  · rfl
+  · exact False.elim (a (List.mem_map_of_mem (f := Prod.fst) b))
+  · exact False.elim (b (List.mem_map_of_mem (f := Prod.fst) a))
+  · obtain ⟨i, hi, ha⟩ := List.mem_iff_getElem.mp a
+    obtain ⟨j, hj, hb⟩ := List.mem_iff_getElem.mp b
+    have eq : i = j := distinct.getElem_inj (hi := by simpa) (hj := by simpa) |>.mp
+      (by simp [ha, hb])
+    subst j
+    simp_all
+
 variable [DecidableEq α]
 
 /-- For any group {lit}`s` that satisfies {name}`Valid`, any key {lit}`k`
@@ -77,6 +103,29 @@ theorem Valid.answers_iff (hs : s.Valid) (k : Nat) (o : Option α) :
         split <;> simp [fixed]
       · rw [ite_eq_left (keys.mem_iff.mp (List.mem_map_of_mem (f := Prod.fst) free))]
         exact List.mem_append_left _ (values.mem_iff.mp (List.mem_map_of_mem (f := Prod.snd) free))
+
+/-- For a valid assignment and a possible answer, retaining the group
+on absence or pinning the payload on presence represents exactly the
+layouts with that answer. Proof sketch: every realization has the same
+key set, and {name}`restricts_pin` characterizes all successful pins. -/
+theorem Valid.after_answer {t : Assignment α} (hs : s.Valid) (k : Nat)
+    (answer : Option α) (possible : answer ∈ s.answers k)
+    (ok : (match answer with | none => some s | some a => s.pin k a) = some t)
+    (rows : List (Nat × α)) :
+    t.Realizes rows ↔ s.Realizes rows ∧ Answer rows k answer := by
+  cases answer with
+  | none =>
+    change some s = some t at ok
+    cases ok
+    obtain ⟨_, layout, absent⟩ := (hs.answers_iff k none).mp possible
+    refine ⟨fun h => ⟨h, fun found => ?_⟩, And.left⟩
+    exact absent (layout.keys_perm.mem_iff.mpr (h.keys_perm.mem_iff.mp found))
+  | some value =>
+    change s.pin k value = some t at ok
+    have exactPin := restricts_pin k value s rows
+    change (∃ u, s.pin k value = some u ∧ u.Realizes rows) ↔
+      s.Realizes rows ∧ (k, value) ∈ rows at exactPin
+    simpa [ok, Answer] using exactPin
 
 /-- For every key {lit}`k` and predicate {lit}`accept`, {name}`observe`
 satisfies {name}`Core.Representation.Restricts` for {name}`representation`.
@@ -132,5 +181,26 @@ theorem Valid.observe (hs : s.Valid) (k : Nat) (accept : Option α → Bool)
     · simp only [List.mem_singleton] at member
       exact member.symm ▸ hs
     · contradiction
+
+/-- For any valid assignment, exact observation and surviving group,
+a repeated read at the same key has precisely the observed reply.
+Proof sketch: restriction gives the previous observation in each
+surviving layout. Distinct keys force the next answer to agree.
+The surviving group's sample witnesses existence. -/
+theorem Valid.repeat_iff (hs : s.Valid) (k : Nat) (expected : Option α)
+    {t : Assignment α} (member : t ∈ s.observe k (fun o => decide (o = expected)))
+    (reply : Option α) : reply ∈ t.answers k ↔ reply = expected := by
+  have ht := hs.observe k _ member
+  have prior : ∀ rows, t.Realizes rows → Answer rows k expected := by
+    intro rows matchRows
+    obtain ⟨_, value, answer, accepted⟩ :=
+      (restricts_observe k (fun o => decide (o = expected)) s rows).mp ⟨t, member, matchRows⟩
+    exact of_decide_eq_true accepted ▸ answer
+  rw [ht.answers_iff]
+  constructor
+  · rintro ⟨rows, valid, answer⟩
+    exact Answer.unique (ht.distinct valid) answer (prior rows valid)
+  · rintro rfl
+    exact ⟨_, ht.sample, prior _ ht.sample⟩
 
 end Belay.Sqlite.Model.Bags.Assignment
