@@ -92,20 +92,14 @@ theorem nullReferencePreserved : (runStatement 0 {} [] (.addColumn 1 nullReferen
   · intro table value found added _ key inside row inRows
     simp only [nullReference, plainColumn, List.mem_singleton] at inside
     subst key
-    rcases added with empty | ⟨read, _, _⟩
-    · rw [empty] at inRows
-      cases inRows
-    · have isNull : value = .null := by
-        have stored : readDefaultValue nullReference = .ok Value.null := rfl
-        exact Except.ok.inj (read.symm.trans stored)
-      subst value
-      have all : (input.raw.table 1).all (fun table => table.rows.all fun row =>
-          ((input.raw.catalog.addColumn 1 nullReference).foreignKeyMapping.link 1 reference).satisfied
-            (input.raw.addColumn 1 nullReference .null)
-            (row.appendValues [Value.store nullReference.affinity .null])) = true := by decide +kernel
-      rw [found] at all
-      simp only [Option.all_some, List.all_eq_true] at all
-      exact all row inRows
+    have read : readDefaultValue nullReference = .ok (value row) := added.source row inRows
+    have isNull : value row = .null := Except.ok.inj (read.symm.trans (by rfl))
+    have all : (input.raw.table 1).all (fun table => table.rows.all fun row =>
+        ((input.raw.catalog.addColumn 1 nullReference).foreignKeyMapping.link 1 reference).hasNull
+          (row.appendValues [Value.store nullReference.affinity .null]).values) = true := by decide +kernel
+    rw [found] at all
+    simp only [Option.all_some, List.all_eq_true] at all
+    rw [isNull, ForeignKeyLink.satisfied_eq, all row inRows, Bool.true_or]
 
 /-- With a default 99 and no parent row 99, the new cells break the row atom when the statement
 does not refuse. The parent schema stays compatible. -/

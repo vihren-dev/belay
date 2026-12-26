@@ -113,26 +113,30 @@ and keeps the database. -/
 def Database.runsDropColumn (database : Database) (position index : Nat) (stored : Catalog) : Bool :=
   database.catalog.droppable position index && (database.catalog.dropColumn position index).keepsOutline stored
 
-/-! ADD COLUMN changes the table shape and appends the stored default to each row.
-The caller supplies the value after resolving the column definition. -/
-
-/-- Append each column and its supplied value to every row of the table view. Apply each
-new column's affinity to its value; preserve existing cells, rowids, row order and keys.
-Supply {lean}`Value.null` for a column without a default. An empty list leaves the table
-unchanged. {lit}`Database.addColumn` does this to a stored table. -/
-def Table.appendColumns (table : Table) (columns : List (CatalogColumn × Value)) : Table :=
+/-- Compute trailing cells from the original row, with each new column's affinity applied.
+All old cells, rowids and the order of the rows stay unchanged. -/
+def Table.extendColumns (table : Table) (columns : List (CatalogColumn × (Row → Value))) : Table :=
   { table with
     shape.columns := table.shape.columns ++ columns.map Prod.fst
-    rows := table.rows.map (·.appendValues (columns.map fun (column, value) => Value.store column.affinity value)) }
+    rows := table.rows.map fun row =>
+      row.appendValues (columns.map fun (column, value) => Value.store column.affinity (value row)) }
 
-/-- ADD COLUMN in the database: append the column to the table at the position
-({name}`Catalog.addColumn`) and the value, with the column's affinity applied, to each of
-its rows. Rowids, row order, the other cells and every other position are unchanged.
-Supply {lean}`Value.null` for a column without a default. -/
+/-- Extend every row by the same list of defaults. Use NULL for an absent default. -/
+def Table.appendColumns (table : Table) (columns : List (CatalogColumn × Value)) : Table :=
+  table.extendColumns (columns.map fun (column, value) => (column, fun _ => value))
+
+/-- Install one column and compute its cell from each existing row. The schema operation
+and the row operation leave other tables unchanged. -/
+def Database.extendColumn (database : Database) (position : Nat) (column : CatalogColumn)
+    (value : Row → Value) : Database :=
+  { catalog := database.catalog.addColumn position column,
+    rows := database.rows.modify position fun rows =>
+      rows.map fun row => row.appendValues [Value.store column.affinity (value row)] }
+
+/-- Extend the table at the position with a single ordinary default, using NULL if absent. -/
 def Database.addColumn (database : Database) (position : Nat) (column : CatalogColumn) (value : Value) :
     Database :=
-  { catalog := database.catalog.addColumn position column,
-    rows := database.rows.modify position (·.map (·.appendValues [Value.store column.affinity value])) }
+  database.extendColumn position column fun _ => value
 
 /-- The conditions for CREATE INDEX on this database:
 

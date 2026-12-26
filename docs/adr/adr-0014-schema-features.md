@@ -157,8 +157,14 @@ A table has a `withoutRowid` flag, with these rules:
   error, for example `cannot INSERT into generated column "b"`.
 - **SQLite's rules on definitions** are prepare errors:
   - a generated column may not be part of the primary key;
-  - it may not have a default;
-  - `ADD COLUMN` may not add a `STORED` one.
+  - it may not have a default.
+- **ADD COLUMN, amended 2026-12-24.** SQLite 3.51.0 accepts STORED on an
+  empty table. On a populated table its empty-table guard fails during
+  execution. A VIRTUAL addition computes one cell per old row with
+  the expression evaluator used by INSERT and UPDATE. The extension
+  preserves old cells and rowids. A scan in table order checks the
+  computed cells before publishing the edit. The historical ADD COLUMN
+  restriction in slice 5 below is superseded.
 
 ### D6. `STRICT` tables
 

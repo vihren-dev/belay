@@ -59,7 +59,7 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
     split at success
     · cases success
     · repeat' split at success
-      all_goals first | (cases success; exact ⟨by first | rfl | apply Database.addColumn_catalog, rfl⟩) | cases success
+      all_goals first | (cases success; exact ⟨by first | rfl | apply Database.addColumn_catalog | apply Database.extendColumn_catalog, rfl⟩) | cases success
   | insert target rows returning subqueries foreignKeys =>
     cases foreignKeys with
     | none =>

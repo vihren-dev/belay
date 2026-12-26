@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
@@ -56,7 +57,7 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
       · exact DatabaseExtends.create database name table
     · exact DatabaseExtends.refl database
   | addColumn target column _ =>
-    simp only [step]
+    simp only [step, Database.addColumn_eq]
     cases h : database.table target with
     | none => exact DatabaseExtends.refl database
     | some table =>
@@ -64,8 +65,13 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
       split
       · exact DatabaseExtends.refl database
       split
+      · rename_i how _
+        split
+        · exact DatabaseExtends.refl database
+        · exact DatabaseExtends.add database target table column (addedGeneratedValue how) h
+      split
       · split
-        · exact DatabaseExtends.add database target table column .null h
+        · exact DatabaseExtends.add database target table column (fun _ => .null) h
         · exact DatabaseExtends.refl database
       · cases readDefaultValue column with
         | error _ => exact DatabaseExtends.refl database
@@ -75,7 +81,7 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
           · exact DatabaseExtends.refl database
           · split
             · exact DatabaseExtends.refl database
-            · exact DatabaseExtends.add database target table column value h
+            · exact DatabaseExtends.add database target table column (fun _ => value) h
   | createIndex target name index =>
     simp only [step, Catalog.createIndex_eq]
     split

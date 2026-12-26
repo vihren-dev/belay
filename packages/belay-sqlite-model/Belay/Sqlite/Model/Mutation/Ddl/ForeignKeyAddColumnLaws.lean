@@ -79,7 +79,7 @@ theorem ForeignKeyLink.satisfied_append (database : Database) (link : ForeignKey
     | none => rfl
     | some shape => simp only [parentFound_eq, childValues_append link key row.values extra below]
 
-/-- For every table entry, column, appended cells, parent key, pairs of child and parent positions,
+/-- For every table entry, column, function supplying appended cells, parent key, pairs of child and parent positions,
 child values and row: if the pairs read only parent columns below the width and the row has exactly
 the width, the lookup of a row in the entry with the column appended, over the row with the cells
 appended, gives the same result as over the row. Proof sketch: the pairs read the same column
@@ -98,16 +98,16 @@ theorem indexHolds_appendColumn (shape : CatalogTable) (column : CatalogColumn) 
   simp only [Row.appendValues_eq, List.getElem?_append_left inside,
     getD_append_below row.values extra (wide ▸ inside)]
 
-/-- For every table entry, column, appended cells, parent key, link, child values and rows: if the
+/-- For every table entry, column, function supplying appended cells, parent key, link, child values and rows: if the
 key reads only parent columns below the width and every row has exactly the width, the parent
 search over the rows with the cells appended, in the entry with the column appended, gives the same
 result as over the rows. Proof sketch: a rowid key reads the unchanged rowids, and a key of columns
 is {name}`indexHolds_appendColumn` for each row. -/
-theorem parentFound_appendColumn (shape : CatalogTable) (column : CatalogColumn) (extra : List Value)
+theorem parentFound_appendColumn (shape : CatalogTable) (column : CatalogColumn) (extra : Row → List Value)
     (key : ParentKey) (link : ForeignKeyLink) (values : List Value) (rows : List Row)
     (below : key.ReadsBelow shape.columns.length) (wide : ∀ row ∈ rows, row.values.length = shape.columns.length) :
     parentFound {shape with columns := shape.columns ++ [column]} key link values
-        (rows.map (·.appendValues extra)) none = parentFound shape key link values rows none := by
+        (rows.map (fun row => row.appendValues (extra row))) none = parentFound shape key link values rows none := by
   cases key with
   | rowid => simp [parentFound_eq, List.any_map, Function.comp_def, Row.appendValues_eq]
   | columns pairs =>
@@ -116,21 +116,21 @@ theorem parentFound_appendColumn (shape : CatalogTable) (column : CatalogColumn)
     rw [Bool.eq_iff_iff]
     simp only [List.any_eq_true]
     constructor <;> rintro ⟨row, member, holds⟩ <;> refine ⟨row, member, ?_⟩
-    · rwa [indexHolds_appendColumn shape column extra pairs _ row below (wide row member)] at holds
-    · rwa [indexHolds_appendColumn shape column extra pairs _ row below (wide row member)]
+    · rwa [indexHolds_appendColumn shape column (extra row) pairs _ row below (wide row member)] at holds
+    · rwa [indexHolds_appendColumn shape column (extra row) pairs _ row below (wide row member)]
 
-/-- For every database, target holding a table with wide rows, column, value, link and row: if the
+/-- For every database, target holding a table with wide rows, column, value function, link and row: if the
 link finds its parent in the target only through a key that reads parent columns below the width of
-the table, the link is satisfied by the row after {name}`Database.addColumn` exactly when it is
+the table, the link is satisfied by the row after {name}`Database.extendColumn` exactly when it is
 satisfied before. The row is the same row, so this does not cover a child row of the target, which
 gains a cell ({name}`ForeignKeyLink.satisfied_append`). A link whose parent is another table, a
 missing parent or a mismatch requires nothing. Proof sketch: a parent other than the target keeps
 its definition and rows; for the target, {name}`parentFound_appendColumn`. -/
 theorem ForeignKeyLink.satisfied_addColumn (database : Database) (target : Nat) (column : CatalogColumn)
-    (value : Value) {table : Table} (found : database.table target = some table) (wide : table.RowsWide)
+    (value : Row → Value) {table : Table} (found : database.table target = some table) (wide : table.RowsWide)
     (link : ForeignKeyLink) (row : Row)
     (reads : ∀ key, link.parent = .located target key → key.ReadsBelow table.shape.columns.length) :
-    link.satisfied (database.addColumn target column value) row = link.satisfied database row := by
+    link.satisfied (database.extendColumn target column value) row = link.satisfied database row := by
   simp only [ForeignKeyLink.satisfied_eq]
   cases selected : link.parent with
   | missing | mismatch _ => rfl
@@ -140,21 +140,21 @@ theorem ForeignKeyLink.satisfied_addColumn (database : Database) (target : Nat) 
     · subst here
       have shape : database.catalog.tableAt place = some table.shape := Database.tableAt_of_table found
       have after := Catalog.tableAt_addColumn_same column shape
-      have rows : (database.addColumn place column value).rowsAt place =
-          table.rows.map (·.appendValues [Value.store column.affinity value]) := by
-        simp [Database.rowsAt_eq, Database.table_addColumn column value found, Table.appendColumns]
+      have rows : (database.extendColumn place column value).rowsAt place =
+          table.rows.map (fun row => row.appendValues [Value.store column.affinity (value row)]) := by
+        simp [Database.rowsAt_eq, Database.table_extendColumn column value found, Table.extendColumns]
       have rowsOld : database.rowsAt place = table.rows := by simp [Database.rowsAt_eq, found]
       change (link.hasNull row.values || match (database.catalog.addColumn place column).tableAt place with
-        | some shape' => parentFound shape' key link row.values ((database.addColumn place column value).rowsAt place) none
+        | some shape' => parentFound shape' key link row.values ((database.extendColumn place column value).rowsAt place) none
         | none => false) = _
       rw [after, rows, rowsOld, shape]
-      simp only [parentFound_appendColumn table.shape column [Value.store column.affinity value] key link
+      simp only [parentFound_appendColumn table.shape column (fun r => [Value.store column.affinity (value r)]) key link
         row.values table.rows (reads key selected) (fun _ h => wide.length_eq h)]
     · have tableSame := Catalog.tableAt_addColumn_other database.catalog column here
-      have rowsSame : (database.addColumn target column value).rowsAt place = database.rowsAt place := by
-        simp only [Database.rowsAt_eq, Database.table_addColumn_other database column value here]
+      have rowsSame : (database.extendColumn target column value).rowsAt place = database.rowsAt place := by
+        simp only [Database.rowsAt_eq, Database.table_extendColumn_other database column value here]
       change (link.hasNull row.values || match (database.catalog.addColumn target column).tableAt place with
-        | some shape' => parentFound shape' key link row.values ((database.addColumn target column value).rowsAt place) none
+        | some shape' => parentFound shape' key link row.values ((database.extendColumn target column value).rowsAt place) none
         | none => false) = _
       rw [tableSame, rowsSame]
       rfl
@@ -167,24 +167,24 @@ row of it. -/
 database has row references under the first mapping, the table meets {name}`Database.AddColumnReads`,
 the second mapping agrees with the first on every old declaration, and each new declaration of
 the column is satisfied by each old row with the new cell appended, the database after
-{name}`Database.addColumn` has row references under the second mapping. Rows of other tables are
+{name}`Database.extendColumn` has row references under the second mapping. Rows of other tables are
 unchanged and the parent selection may change. Proof sketch: an old declaration keeps its
 comparison for the old row ({name}`ForeignKeyLink.satisfied_addColumn`) and for the row with the cell
 appended ({name}`ForeignKeyLink.satisfied_append`); the new declarations are the last premise. -/
 theorem Database.RowReferencesHold.addColumn {database : Database} {mapping nextMapping : ForeignKeyMapping}
     (holds : database.RowReferencesHold mapping) {target : Nat} {table : Table}
     (found : database.table target = some table) (reads : database.AddColumnReads mapping target table)
-    (column : CatalogColumn) (value : Value)
+    (column : CatalogColumn) (value : Row → Value)
     (same : ∀ position oldTable, database.table position = some oldTable →
       ∀ key ∈ oldTable.shape.allForeignKeys, nextMapping.parent position key = mapping.parent position key)
     (newKeys : ∀ key ∈ column.foreignKeys, ∀ row ∈ table.rows,
-      (nextMapping.link target key).satisfied (database.addColumn target column value)
-        (row.appendValues [Value.store column.affinity value]) = true) :
-    (database.addColumn target column value).RowReferencesHold nextMapping := by
+      (nextMapping.link target key).satisfied (database.extendColumn target column value)
+        (row.appendValues [Value.store column.affinity (value row)]) = true) :
+    (database.extendColumn target column value).RowReferencesHold nextMapping := by
   simp only [Database.RowReferencesHold_iff, Table.RowReferencesHold_iff] at holds ⊢
   intro position grown present key declared row member
   have unchanged : ∀ oldTable, database.table position = some oldTable → key ∈ oldTable.shape.allForeignKeys →
-      ∀ old ∈ oldTable.rows, (nextMapping.link position key).satisfied (database.addColumn target column value) old =
+      ∀ old ∈ oldTable.rows, (nextMapping.link position key).satisfied (database.extendColumn target column value) old =
         true := by
     intro oldTable oldFound oldDeclared old oldMember
     have link : nextMapping.link position key = mapping.link position key := by
@@ -194,7 +194,7 @@ theorem Database.RowReferencesHold.addColumn {database : Database} {mapping next
     exact holds position oldTable oldFound key oldDeclared old oldMember
   by_cases here : position = target
   · subst here
-    rw [Database.table_addColumn column value found, Option.some.injEq] at present
+    rw [Database.table_extendColumn column value found, Option.some.injEq] at present
     subst present
     obtain ⟨old, oldMember, rfl⟩ := List.mem_map.mp member
     rcases (CatalogTable.mem_allForeignKeys_appendColumn table.shape column key).mp declared with oldDeclared | fresh
@@ -207,7 +207,7 @@ theorem Database.RowReferencesHold.addColumn {database : Database} {mapping next
         exact width ▸ reads.children key oldDeclared place inside)]
       exact unchanged table found oldDeclared old oldMember
     · exact newKeys key fresh old oldMember
-  · rw [Database.table_addColumn_other database column value here] at present
+  · rw [Database.table_extendColumn_other database column value here] at present
     exact unchanged grown present declared row member
 
 end Belay.Sqlite.Model

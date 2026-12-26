@@ -28,7 +28,7 @@ theorem step_addColumn_refused_populated (clock : Int) (counters : Counters) (pa
   simp [step, found, effectDatabase, populated]
 
 /-- For every clock value, counters, parameter list, target, column, flag and database: every success
-or constraint failure of ADD COLUMN gives the database, or {name}`Database.addColumn` of an added
+or constraint failure of ADD COLUMN gives the database, or {name}`Database.extendColumn` of an added
 cell ({name}`AddedCell`) at a target that holds a table, and a table with rows is not the table of
 a refusal. Proof sketch: {name}`step_addColumn_cases` gives the two shapes, and a refusing statement
 on a table with rows keeps the database ({name}`step_addColumn_refused_populated`). -/
@@ -37,7 +37,7 @@ theorem runStatement_addColumn_cases (clock : Int) (counters : Counters) (parame
     (runStatement clock counters parameters (.addColumn target column refuses) database).effect.Satisfies
       (fun after => after = database ∨ ∃ table value, database.table target = some table ∧
         AddedCell table column value ∧ (refuses = true → table.rows = []) ∧
-        after = database.addColumn target column value) := by
+        after = database.extendColumn target column value) := by
   simp only [runStatement]
   apply Effect.satisfies_of_effectDatabase
   rcases step_addColumn_cases clock counters parameters target column refuses database with
@@ -75,7 +75,7 @@ theorem runStatement_addColumn_parentSchemasCompatible (mapping : Catalog → Fo
   rcases runStatement_addColumn_cases clock counters parameters target column refuses database after kept with
     rfl | ⟨table, value, found, _, _, rfl⟩
   · exact holds
-  · rw [Database.addColumn_catalog]
+  · rw [Database.extendColumn_catalog]
     exact Database.ParentSchemasCompatible.addColumn holds found column value same selection (newKeys table found)
 
 /-- For every ADD COLUMN statement and database with compatible parent schemas under the selected

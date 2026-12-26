@@ -155,7 +155,7 @@ theorem constraint_rollback (halted : advance position statement parameters stat
        simp_all [SqlState.finish, Outcome.database, Outcome.persistedDatabase, Option.getD, Outcome.error?] <;>
        subst halted <;> simp_all)
 
-/-- For any position, table position, column with a constant or absent default
+/-- For any position, table position, ordinary column with a constant or absent default
 ({name}`CatalogColumn.nonConstantDefault`), values and states, if ADD COLUMN with the values advances to the next state,
 some table exists at that table position in the original state.
 The next database contains that table with the column appended. This table has
@@ -165,7 +165,7 @@ value returned by {name}`readDefaultValue`.
 The proof follows the successful ADD branch and unfolds column extension
 and its row mapping.
 It holds for either value of the flag {lit}`refuses`: a refused addition is no success. -/
-theorem add_column_shape {refuses : Bool} (constant : column.nonConstantDefault = false)
+theorem add_column_shape {refuses : Bool} (ordinary : column.generated = none) (constant : column.nonConstantDefault = false)
     (success : advance position (.addColumn target column refuses) parameters state = .next next) :
     ∃ table value, state.database.table target = some table ∧
       readDefaultValue column = .ok value ∧
@@ -175,7 +175,7 @@ theorem add_column_shape {refuses : Bool} (constant : column.nonConstantDefault 
       (table.appendColumns [(column, value)]).rows.map Row.values =
         table.rows.map (fun row => row.values ++ [Value.store column.affinity value]) := by
   rw [advance_addColumn] at success
-  simp only [SqlState.statementRun, runStatement, step, SqlState.publish] at success
+  simp only [SqlState.statementRun, runStatement, step, ordinary, SqlState.publish] at success
   repeat (split at * <;> simp_all)
   all_goals subst_vars
   all_goals simp_all [Database.table_addColumn, Table.appendColumn_rows, Row.appendValues_eq, List.map_map]

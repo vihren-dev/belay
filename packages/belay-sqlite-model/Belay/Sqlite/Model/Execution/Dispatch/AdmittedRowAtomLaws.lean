@@ -61,7 +61,7 @@ theorem runStatement_tableAtom {atom : Table → Prop} (tableAtom : TableAtom at
     (counters : Counters) (parameters : List Value) (statement : Resolved.Statement) {database : Database}
     (every : database.EachTable atom)
     (addColumn : ∀ target column refuses table value, statement = .addColumn target column refuses →
-      database.table target = some table → AddedCell table column value → atom (table.appendColumns [(column, value)]))
+      database.table target = some table → AddedCell table column value → atom (table.extendColumns [(column, value)]))
     (selects : (∃ target cells query clauses returning algorithm subqueries,
         statement = .insertSelect target cells query clauses returning algorithm subqueries none) →
       (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom)
@@ -161,7 +161,7 @@ theorem runStatement_rowidsDistinct (clock : Int) (counters : Counters) (paramet
   apply runStatement_tableAtom Table.rowidsDistinctAtom rowidsDistinctFacts.laws
     clock counters parameters statement distinct
   · intro target column refuses table value _ found _
-    exact Table.RowidsDistinct.appendColumns ((database.EveryTable_iff _).mp distinct target table found) [(column, value)]
+    exact Table.RowidsDistinct.extendColumns ((database.EveryTable_iff _).mp distinct target table found) [(column, value)]
   · rintro ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
     exact runStatement_insertSelect_none_satisfies clock counters parameters target cells query clauses
       returning algorithm subqueries distinct fun literals =>
@@ -189,14 +189,14 @@ satisfies "rowids in range" ({name}`Database.RowidsInRange`) and the run of the 
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have a valid rowid ({name}`validRowid`) in every row, and any other error requires nothing.
 It assumes no other atom. Proof sketch: {name}`runStatement_tableAtom` with {name}`rowidsInRangeLaws`, the
-rowids of ADD COLUMN ({name}`Table.RowidsInRange.appendColumns`) and the theorems of the three row forms
+rowids of ADD COLUMN ({name}`Table.RowidsInRange.extendColumns`) and the theorems of the three row forms
 without rules. -/
 theorem runStatement_rowidsInRange (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (inRange : database.RowidsInRange)
     (ready : (runStatement clock counters parameters statement database).ready = true) :
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowidsInRange :=
   runStatement_tableAtom Table.rowidsInRangeAtom rowidsInRangeLaws clock counters parameters statement inRange
-    (fun target _ _ table _ _ found _ => Table.RowidsInRange.appendColumns ((database.EveryTable_iff _).mp inRange target table found) _) (fun selects => by
+    (fun target _ _ table _ _ found _ => Table.RowidsInRange.extendColumns ((database.EveryTable_iff _).mp inRange target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
       exact runStatement_insertSelect_none_satisfies_ready clock counters parameters target cells query clauses returning algorithm subqueries inRange ready fun literals readyUpsert =>
         runStatement_upsert_rowidsInRange clock counters parameters target literals clauses returning algorithm subqueries inRange readyUpsert)
@@ -215,14 +215,14 @@ satisfies "rows wide" ({name}`Database.RowsWide`) and the run of the statement i
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have a cell for each column in every row, and any other error
 requires nothing. It assumes no other atom. Proof sketch: {name}`runStatement_tableAtom` with
-{name}`rowsWideLaws`, the rows of ADD COLUMN ({name}`Table.RowsWide.appendColumns`) and the theorems of the
+{name}`rowsWideLaws`, the rows of ADD COLUMN ({name}`Table.RowsWide.extendColumns`) and the theorems of the
 three row forms without rules. -/
 theorem runStatement_rowsWide (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (wide : database.RowsWide)
     (ready : (runStatement clock counters parameters statement database).ready = true) :
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsWide :=
   runStatement_tableAtom Table.rowsWideAtom rowsWideLaws clock counters parameters statement wide
-    (fun target _ _ table _ _ found _ => Table.RowsWide.appendColumns ((database.EveryTable_iff _).mp wide target table found) _) (fun selects => by
+    (fun target _ _ table _ _ found _ => Table.RowsWide.extendColumns ((database.EveryTable_iff _).mp wide target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
       exact runStatement_insertSelect_none_satisfies_ready clock counters parameters target cells query clauses returning algorithm subqueries wide ready fun literals readyUpsert =>
         runStatement_upsert_rowsWide clock counters parameters target literals clauses returning algorithm subqueries wide readyUpsert)
@@ -246,14 +246,14 @@ run of the statement is ready ({name}`StatementRun.ready`), the effect of {name}
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have every cell stored for its column, and any other error
 requires nothing. It assumes no other atom. Proof sketch: {name}`runStatement_tableAtom` with
-{name}`rowsStoredLaws`, the rows of ADD COLUMN ({name}`Table.RowsStored.appendColumns`, which reads the
+{name}`rowsStoredLaws`, the rows of ADD COLUMN ({name}`Table.RowsStored.extendColumns`, which reads the
 width) and the theorems of the three row forms without rules. -/
 theorem runStatement_rowsStored (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (stored : database.RowsStored) (wide : database.RowsWide)
     (ready : (runStatement clock counters parameters statement database).ready = true) :
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsStored :=
   runStatement_tableAtom Table.rowsStoredAtom rowsStoredLaws clock counters parameters statement stored
-    (fun target _ _ table _ _ found _ => Table.RowsStored.appendColumns ((database.EveryTable_iff _).mp wide target table found)
+    (fun target _ _ table _ _ found _ => Table.RowsStored.extendColumns ((database.EveryTable_iff _).mp wide target table found)
       ((database.EveryTable_iff _).mp stored target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
       exact runStatement_insertSelect_none_satisfies_ready clock counters parameters target cells query clauses returning algorithm subqueries stored ready fun literals readyUpsert =>
@@ -272,7 +272,7 @@ database satisfies "rows aliased" ({name}`Database.RowsAliased`), its catalog is
 aliased" ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have the rowid in the alias cell of every row of a table with a
 rowid alias, and any other error requires nothing. Proof sketch: {name}`runStatement_tableAtom` with
-{name}`rowsAliasedLaws`, the rows of ADD COLUMN ({name}`Table.RowsAliased.appendColumns`) and the theorems
+{name}`rowsAliasedLaws`, the rows of ADD COLUMN ({name}`Table.RowsAliased.extendColumns`) and the theorems
 of the three row forms without rules, which read the alias column from the valid catalog. -/
 theorem runStatement_rowsAliased (limits : Limits) (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (aliased : database.RowsAliased)
@@ -280,7 +280,7 @@ theorem runStatement_rowsAliased (limits : Limits) (clock : Int) (counters : Cou
     (ready : (runStatement clock counters parameters statement database).ready = true) :
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsAliased :=
   runStatement_tableAtom Table.rowsAliasedAtom rowsAliasedLaws clock counters parameters statement aliased
-    (fun target _ _ table _ _ found _ => Table.RowsAliased.appendColumns ((database.EveryTable_iff _).mp aliased target table found) _) (fun selects => by
+    (fun target _ _ table _ _ found _ => Table.RowsAliased.extendColumns ((database.EveryTable_iff _).mp aliased target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
       exact runStatement_insertSelect_none_satisfies_ready clock counters parameters target cells query clauses returning algorithm subqueries aliased ready fun literals readyUpsert =>
         runStatement_upsert_rowsAliased limits clock counters parameters target literals clauses returning algorithm subqueries aliased valid readyUpsert)
@@ -318,7 +318,7 @@ theorem runStatement_rowLocal {atom : Table → Prop} (rowLocal : RowLocalAtom a
     (every : database.EachTable atom)
     (appended : ∀ target column refuses, statement = .addColumn target column refuses → ∀ table value,
       database.table target = some table → AddedCell table column value →
-        atom (table.appendColumns [(column, value)])) :
+        atom (table.extendColumns [(column, value)])) :
     (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom := by
   apply runStatement_tableAtom rowLocal.toTableAtom rowLocal.facts.laws
     clock counters parameters statement every

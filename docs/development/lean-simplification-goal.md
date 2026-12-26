@@ -330,6 +330,13 @@ and no change in tests. The new comparison and proofs keep both
 foreign-key guarantees while allowing parent columns to shift.
 See the [status](../../plans/20261224-schema-evolution.status.md).
 
+### Generated columns in ADD COLUMN, 2026-12-24
+
+From `d6267f41`, scc 3.7.0 counts 169 more Lean code lines in packages
+and 33 more in tests. Row-dependent extension covers ordinary and
+generated cells with the same preservation proofs. No baseline capability
+was removed. See the [status](../../plans/20261224-schema-evolution.status.md).
+
 ### ADR 0025 and ADR 0026 acceptance evidence
 
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same
