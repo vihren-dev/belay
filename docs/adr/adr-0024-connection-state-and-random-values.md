@@ -4,6 +4,15 @@ Date: 2026-10-23. Status: ACCEPTED (2026-10-23).
 Implementation: two slices (D6), each with its own task file, as local commits, after the owner
 accepts this ADR.
 Audience: designers and reviewers.
+
+Amendment for review, 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+D4, D5B and D11 govern input identity and replay. Random values remain
+external inputs. Scope each demand according to its own consumption rules.
+The clock shares a reading within a native step. Its original statement
+scope below changes in S2. Hold supplied inputs fixed when checking
+engine choices. Missing readings follow D11. Rollback of database state
+does not recycle request identities. Counters remain engine state.
+
 Related: [ADR 0017](adr-0017-user-surface.md) ("Deferred, with their triggers": the row that this
 ADR picks up; S3 gave `Env` its clock), [ADR 0012](adr-0012-query-semantics.md) (amendment 5:
 the clock, owner decisions 2 and 8), [ADR 0013](adr-0013-model-structure.md) (D6: the clock is an

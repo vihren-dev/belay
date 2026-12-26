@@ -441,6 +441,25 @@ the SQLite surface. Each engine keeps its language and its concrete symbolic
 algorithms with the concepts that define their meaning. Share database semantics
 only when the engines have an established common contract.
 
+Amendment for review, 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+S0–S6 keeps the package and import directions above. Extend the existing
+concepts without a new package.
+
+| Owner | Responsibility |
+| --- | --- |
+| Core Effects | Typed requests, identity, origin, domains, handlers and simulation laws |
+| Core Symbolic | Denotations, components, candidates, frontiers, generic frame and evidence laws |
+| SQLite Bags | Permutations of occurrences, listed alternatives and assignment operations |
+| SQLite Query | Production choices, read dependencies and frame laws |
+| SQLite Mutation and Schema | Read and write dependencies, transformations and frame laws of their operations |
+| SQLite Execution | System versions, component locations, transactions, dispatch, regrouping and proofs through history transitions |
+| SQLite surface | Public exploration and verdict interface separate from application claims |
+
+Keep engine policies beside their semantics. Combine the two Core
+interfaces in their consumers. Retain the separation of executable and
+proof code. The external checker selects work and manages recording
+storage and recovery. Belay determines what the supplied evidence proves.
+
 Apply D4 and D5 to core. Engine packages use public core facades. Extend
 `tests/test_concept_dag.py` to check core dependencies and private boundaries
 across packages. Extend the executable import and compiled proof checks through

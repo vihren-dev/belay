@@ -222,6 +222,13 @@ registry. The scope keeps an offset per source instead of recomputing offsets by
 
 ### D6. The clock is an evaluation parameter
 
+Amendment for review, 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+S2 retains the clock as an evaluation parameter. The statement indexing
+below describes the original implementation. Use a scoped request when
+evaluation needs time, with sharing per native step as specified by
+[ADR 0012](adr-0012-query-semantics.md#the-clock-slice-6e). Preserve
+evaluation reuse and check the laws for all admissible input histories.
+
 `Expr.eval`, `Query.run`, `step` and `literalStep` take the statement's clock value;
 `runSqlAt` passes `clock position` to each step; `CURRENT_TIME`, `CURRENT_DATE` and
 `CURRENT_TIMESTAMP` are `DateFunction.value clock []` of `time`, `date` and `datetime`.

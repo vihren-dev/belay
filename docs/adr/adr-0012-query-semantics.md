@@ -915,13 +915,22 @@ All facts below were checked on native SQLite 3.51.0.
 
 ### The clock (slice 6e)
 
-- **Input.** The recorder supplies one clock value to each statement and stores it
-  (ADR 0005, section 3.2); within a statement, `now` does not change. The execution
-  semantics takes the clock value of each statement as an input, and a migration must be
-  correct for every clock value: the verification target quantifies over the clock value
-  of each statement (owner decision 2).
-- **Forms.** The keywords `CURRENT_TIME`, `CURRENT_DATE` and `CURRENT_TIMESTAMP`, and a
-  `CURRENT_TIMESTAMP` default, which give the statement's clock value as text. The
+Amendment for review, 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+S2 changes the scope in decisions 2 and 8 below. Those decisions record
+the original statement model. Keep their domain and universal guarantee.
+
+- **Input.** [SQLite's time-value contract](https://www.sqlite.org/lang_datefunc.html)
+  fixes `now` within one `sqlite3_step()` call. Different steps of a
+  streaming statement can see different times. Quantify over all admissible
+  assignments to demanded steps. Record and replay them under ADR 0005.
+- **Demand.** Request time when the expression is evaluated. Reuse an
+  already computed result where SQLite does. A skipped branch or an empty
+  projection loop needs no reading for that expression. Test a row-dependent
+  time expression across steps, repeated calls within one step, a cached
+  expression and a one-step copy. The current single input per statement
+  cannot establish behavior for differing step readings.
+- **Keywords.** The forms `CURRENT_TIME`, `CURRENT_DATE` and `CURRENT_TIMESTAMP` and the
+  `CURRENT_TIMESTAMP` default give the reading at evaluation as text. The
   restriction `time-value` leaves the registry.
 - **Defaults.** Column defaults come from draft #130, which slice 6e1 integrates first
   (owner decision 9); slice 6e2 adds the clock, the keywords and the default.

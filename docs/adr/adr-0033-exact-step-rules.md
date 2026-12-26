@@ -52,6 +52,13 @@ law of the old form is left.
 
 ### The step function
 
+Amendment for review, 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+S2 replaces the statement clock premise in the implementation described
+below with the readings actually demanded. An exact statement rule must
+account for sharing and reuse across evaluation, including expressions
+that never request time. A statement step can span several native
+`sqlite3_step()` calls. Check the rules again under that input domain.
+
 `runScriptStep` (`Programs/Scripts/ScriptRun.lean` of the model package) runs one statement on a
 connection and gives a `RunStep`: `.continued output next others` or `.ended reason`. It makes
 these checks in this order:
