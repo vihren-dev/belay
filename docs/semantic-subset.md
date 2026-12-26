@@ -101,8 +101,12 @@ The frontend maps these statements, and refuses every other statement as
   A certificate can select a different tie order.
   Repeated reads of one subquery at the same enclosing key share its choice. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
   `WHERE` of `DELETE` may have subqueries too, which read the database before the write.
-  A top-level UPDATE can read its target in a single membership test such as
-  `UPDATE t SET e=e+1 WHERE a IN (SELECT a FROM t)`. Use a single ordinary rowid table,
+  A top-level UPDATE can read its target when the entire WHERE clause is
+  one IN or EXISTS test. NOT EXISTS and combinations with AND or OR
+  keep the self-read restriction. For example,
+  `UPDATE t SET e=e+1 WHERE a IN (SELECT a FROM t)` tests membership.
+  `UPDATE t AS x SET e=e+1 WHERE EXISTS(SELECT 1 FROM t WHERE t.a<x.a)`
+  updates each row that has a smaller peer. Use a single ordinary rowid table,
   an unchanged projection and an optional filter on unchanged cells. A fixed outer
   row can supply values to the filter. The query must have no joins, grouping,
   ordering, window functions, nested queries, function calls, compound terms,

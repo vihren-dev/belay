@@ -1,6 +1,6 @@
 # SQLite write aliases
 
-In progress. The alias change covers update-11.3. The next change covers update-11.4.
+DONE.
 
 Top-level UPDATE and DELETE accept AS. The alias hides the physical name in
 expressions, including correlated subqueries. RETURNING sees the original

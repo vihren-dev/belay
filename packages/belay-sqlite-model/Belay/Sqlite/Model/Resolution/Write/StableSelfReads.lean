@@ -36,14 +36,16 @@ def Resolved.Query.readsUnchanged (query : Resolved.Query) (changed : List Nat) 
   query.expressions.all fun value =>
     changed.all fun index => !value.readsColumn (query.outer + index)
 
-/-- Whether the only subquery of an update reads the target through membership in a
-single projection. Neither the order of the rows nor the first row matters for {lit}`IN`.
+/-- Whether the only subquery of an update reads the target through {lit}`IN` or
+{lit}`EXISTS` with a single projection. Both tests ignore the order of the rows.
+For example, {lit}`EXISTS(SELECT 1 FROM t WHERE t.a < x.a)` can test an unchanged key.
 The equality with {name}`Resolved.Query.simple` excludes windows, joins and grouping. -/
 def Resolved.Query.stableUpdateRead (query : Resolved.Query) (position : Nat) (changed : List Nat)
     (filter : Option Resolved.Expr) : Bool :=
   let base := Resolved.Query.simple [.first position] query.filter query.columns query.names
   query.readsUnchanged changed && query.expressions.all (·.simpleRead) &&
-    (filter matches some (.inQuery _ 0 ..)) && (query.columns matches [.scalar _]) &&
+    (filter matches some (.inQuery _ 0 ..) | some (.exists 0)) &&
+    (query.columns matches [.scalar _]) &&
     query == { base with outer := query.outer }
 
 /-- Whether a node needs something other than arithmetic on the count, literals

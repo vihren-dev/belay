@@ -54,8 +54,8 @@ def test_wrong_rows_disagree(runtime_root: Path) -> None:
     assert compiled(case, runtime_root)["verdict"] == "DISAGREE"
 
 
-def test_update_membership_reads_unchanged_columns(runtime_root: Path) -> None:
-    """Check Belay's writes and reads against SQLite update-11.1 through update-11.3.
+def test_update_filter_reads_unchanged_columns(runtime_root: Path) -> None:
+    """Check Belay's writes and reads against SQLite update-11.1 through update-11.4.
 
     Start with the schema from update-10.1 and the rows from update-10.10. A wrong value in
     the first result must disagree even when the final state matches.
@@ -65,10 +65,12 @@ def test_update_membership_reads_unchanged_columns(runtime_root: Path) -> None:
         "INSERT INTO t1 VALUES(1,2,3,4,13,6),(2,3,4,4,6,7);",
         "UPDATE t1 SET e=e+1 WHERE b IN (SELECT b FROM t1); SELECT b,e FROM t1;"
         "UPDATE t1 SET e=e+1 WHERE a IN (SELECT a FROM t1); SELECT a,e FROM t1;"
-        "UPDATE t1 AS xyz SET e=e+1 WHERE xyz.a IN (SELECT a FROM t1); SELECT a,e FROM t1;",
+        "UPDATE t1 AS xyz SET e=e+1 WHERE xyz.a IN (SELECT a FROM t1); SELECT a,e FROM t1;"
+        "UPDATE t1 AS xyz SET e=e+1 WHERE EXISTS(SELECT 1 FROM t1 WHERE t1.a<xyz.a); SELECT a,e FROM t1;",
         name="update-11", outputs=True,
     )
-    for index, pairs in [(1, [(2, 14), (3, 7)]), (3, [(1, 15), (2, 8)]), (5, [(1, 16), (2, 9)])]:
+    expected = [[(2, 14), (3, 7)], [(1, 15), (2, 8)], [(1, 16), (2, 9)], [(1, 16), (2, 10)]]
+    for index, pairs in zip((1, 3, 5, 7), expected, strict=True):
         assert record["trace"][index]["rows"] == [[{"integer": {"value": n}} for n in pair] for pair in pairs]
     translator = runtime_translator(runtime_root)
     case, answer = prepare(record, translator)
@@ -99,6 +101,9 @@ def test_correlated_update_membership(runtime_root: Path) -> None:
 @pytest.mark.parametrize(("schema", "statement"), [
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT b FROM t);"),
     (TABLE, "UPDATE t AS x SET b=1 WHERE x.a IN (SELECT b FROM t);"),
+    (TABLE, "UPDATE t AS x SET b=b+1 WHERE EXISTS(SELECT 1 FROM t WHERE t.b<x.b);"),
+    (TABLE, "UPDATE t AS x SET b=1 WHERE EXISTS(SELECT 1 FROM t WHERE t.a<x.a LIMIT 1);"),
+    (TABLE, "DELETE FROM t AS x WHERE EXISTS(SELECT 1 FROM t WHERE t.a<x.a);"),
     (TABLE, "DELETE FROM t AS x WHERE x.a IN (SELECT a FROM t);"),
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t AS u WHERE u.b=t.id);"),
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t WHERE b IS NULL);"),
