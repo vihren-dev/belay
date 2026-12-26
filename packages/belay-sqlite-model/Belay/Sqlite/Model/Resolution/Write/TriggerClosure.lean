@@ -8,6 +8,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
 public import Belay.Sqlite.Model.Resolution.Scope.Traced
 public import Belay.Sqlite.Model.Resolution.Write.Assignments
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
+public import Belay.Sqlite.Model.Resolution.Write.StableSelfReads
 public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Resolution.Write.ConflictPolicy
@@ -155,12 +156,6 @@ def Resolved.Statement.fireRequest (keys : Bool) : Resolved.Statement → Option
   | .drop (table :: _) _ => if keys then some { table, event := .delete, fire := false } else none
   | .drop [] _ | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit
   | .rollback | .prepareError _ | .query .. | .setting .. => none
-
-/-- Whether the catalog has a trigger on the table at the position. -/
-def Catalog.triggersOn (catalog : Catalog) (table : Nat) : Bool :=
-  catalog.any fun object => match object.entry with
-    | .trigger trigger => (catalog.findTable trigger.table).any (·.1 == table)
-    | .table _ | .view _ | .index _ => false
 
 /-- The tables that the requests write, with the writes that they cause through the programs
 that they fire and their {name}`FireRequest.followUps`, each request once; none when requests

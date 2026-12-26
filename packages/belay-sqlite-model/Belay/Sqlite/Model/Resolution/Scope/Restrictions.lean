@@ -143,7 +143,7 @@ inductive RestrictionKind where
   /-- A query without {lit}`FROM` that has both a subquery and a call that can fail is not modeled: the model reports a
   certain failure that the value of the subquery of SQLite's plan could avoid (ADR 0018, slice 1). -/
   | subqueryFallibleCall
-  /-- A subquery of a write that reads the written table is not modeled: SQLite evaluates an uncorrelated subquery
+  /-- A self-read outside the stable UPDATE forms is restricted. SQLite can evaluate an uncorrelated subquery
   once, but a correlated one over the rows that the statement has already changed, in the order in which it writes them
   (ADR 0018, slice 1). -/
   | subqueryReadsTarget
@@ -369,7 +369,7 @@ def RestrictionKind.message : RestrictionKind → String
   | .subqueryHere => "a subquery is modeled only in a SELECT statement, outside ON conditions and json_each arguments; rewrite the statement without it"
   | .outerAggregate => "an aggregate in a subquery whose argument reads a column of an outer query is not modeled, because SQLite computes it in the outer query; aggregate only columns of the subquery's own tables"
   | .subqueryFallibleCall => "a SELECT without FROM that has both a subquery and a function that can fail is not modeled; select from a table or remove the function"
-  | .subqueryReadsTarget => "a subquery of INSERT, UPDATE or DELETE that reads the written table is not modeled, because SQLite evaluates it while the statement changes the table; read the table in a separate statement"
+  | .subqueryReadsTarget => "the subquery reads the written table and the model cannot establish that the result stays the same during the write. Read the table in a separate statement"
   | .distinctOrderBy => "an ORDER BY expression of SELECT DISTINCT that is no result column is not modeled; order by a result column"
   | .deferredForeignKey => "with foreign keys on, a write that checks a DEFERRABLE INITIALLY DEFERRED foreign key is not modeled, because SQLite checks such keys at COMMIT; declare the key without INITIALLY DEFERRED"
   | .foreignKeyUpsert => "with foreign keys on, INSERT with ON CONFLICT DO UPDATE on a table with foreign keys to check is not modeled; write the UPDATE as a separate statement"

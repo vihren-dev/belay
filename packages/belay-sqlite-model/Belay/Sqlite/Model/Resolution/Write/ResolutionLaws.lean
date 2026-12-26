@@ -8,6 +8,7 @@ public import Belay.Sqlite.Model.Resolution.Write.Assignments
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 public import Belay.Sqlite.Model.Resolution.Write.InsertQueries
 public import Belay.Sqlite.Model.Resolution.Write.RowWrites
+public import Belay.Sqlite.Model.Resolution.Write.StableSelfReads
 public import Belay.Sqlite.Model.Resolution.Write.TriggerClosure
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
@@ -30,6 +31,16 @@ set_option doc.verso true
 /-! A write with common tables preserves the catalog. -/
 
 namespace Belay.Sqlite.Model
+
+/-- A successful guarded resolution must be the callback's result when rejection
+gives a restriction. Proof sketch: the rejected branch cannot give success. -/
+theorem successfulWriteOfGuard {condition : Prop} [Decidable condition] {issue : NodeRestriction}
+    {write : TracedResolution} {value : Resolved.Statement × Catalog}
+    (ok : (if condition then Traced.lift (.error issue) else write).drop = .ok value) :
+    write.drop = .ok value := by
+  split at ok
+  · cases ok
+  · exact ok
 
 /-- For every write callback whose successful resolution keeps the catalog for every
 query-index mapping, subquery list and shape: every successful resolution through
@@ -57,6 +68,9 @@ theorem resolveCommonTableWrite_same (context : ResolveContext) (catalog after :
   all_goals
     rename_i found
     repeat' split at found
+    all_goals try
+      replace found := successfulWriteOfGuard found
+      repeat' split at found
     all_goals first
       | (cases found; exact ⟨rfl, rfl, rfl⟩)
       | (cases found)
@@ -239,7 +253,7 @@ sides; the view case is the same, and the expansion and the subquery step are eq
 
 /-- For every write over subqueries: {name}`resolveWriteSubqueries` is a view write
 ({name}`resolveViewTarget`) for a view target; else it resolves the subqueries around the scope of the
-table, and the write with them, as the function did before the name trace. Proof sketch: unfold the
+table, checking {name}`stableUpdateRead` on writes that read their own target. Proof sketch: unfold the
 traced form and split on the view test and on the result of the subqueries; both sides are equal by
 definition. -/
 theorem resolveWriteSubqueries_arm (context : ResolveContext) (catalog : Catalog) (field : Nat)
@@ -255,9 +269,13 @@ theorem resolveWriteSubqueries_arm (context : ResolveContext) (catalog : Catalog
       | .error (.noSuchTable name) => prepareError catalog (.noSuchTable name)
       | .error (.value issue) => issueResolution catalog [] issue
       | .ok (resolved, shapes) =>
-        if (catalog.findTable tableName).any fun (position, _) => resolved.any (·.readsTable position) then
+        let written := resolveWrite resolved { later := shapes }
+        if (catalog.findTable tableName).any fun (position, table) =>
+            resolved.any (·.readsTable position) && !stableUpdateRead catalog tableName
+              (((catalog.findTable tableName).map fun (i, t) => (scopeOf t).withTablePosition i).getD [])
+              position table written then
           restrict [field] .subqueryReadsTarget
-        else resolveWrite resolved { later := shapes } := by
+        else written := by
   unfold resolveWriteSubqueries resolveWriteSubqueriesTraced resolveViewTargetTraced
   split
   · simp only [traced_drop]

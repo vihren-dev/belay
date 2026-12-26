@@ -27,6 +27,7 @@ public import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
 public import Belay.Sqlite.Model.Query.Eval.SourceLaws
+public import Belay.Sqlite.Model.Query.Eval.StableReadLaws
 public import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 public import Belay.Sqlite.Model.Query.Eval.SumOrderLaws

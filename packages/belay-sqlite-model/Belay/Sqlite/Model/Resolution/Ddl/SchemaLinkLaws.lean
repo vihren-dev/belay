@@ -208,6 +208,9 @@ theorem resolveCommonTableWrite_schemaLinkFor (context : ResolveContext) (catalo
   all_goals
     rename_i found
     repeat' split at found
+    all_goals try
+      replace found := successfulWriteOfGuard found
+      repeat' split at found
     all_goals try simp only [traced_drop] at found
     all_goals first
       | (cases found; trivial)
