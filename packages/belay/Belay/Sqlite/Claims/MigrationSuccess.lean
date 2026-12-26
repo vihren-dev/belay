@@ -80,7 +80,8 @@ theorem Sql.View.project_quiet_of_allOk {α : Type} {program : Sql α} {clock in
     (quiet program).projectReplies result.replies = [] := by
   induction branch with
   | pure | stopped => rfl
-  | @continued _ _ _ _ _ _ _ _ _ found selected result _ _ choice _ hypothesis =>
+  | @continued _ _ _ _ _ _ _ _ _ found selected result _ _ choice _ hypothesis
+  | @covered _ _ _ _ _ _ _ found selected result _ _ choice _ hypothesis =>
     have parts : found.output.isError = false ∧ found.output.endsRun = false ∧ result.outputs.allOk = true := by
       simpa [List.allOk, ResponseStatus.ok, and_assoc] using ok
     cases selected with

@@ -17,6 +17,9 @@ theorem Sql.Branch.bind_stopped {α β : Type} {program : Sql α} {clock index c
   | @continued statement values rest clock index connection actual state others found selected result step member choice _ later =>
     exact Sql.Branch.continued (rest := fun output => (rest output).bind next)
       (result := { result with value := none }) step member choice (later stopped)
+  | @covered statement values rest clock index connection reason found selected result step member choice _ later =>
+    exact Sql.Branch.covered (rest := fun output => (rest output).bind next)
+      (result := { result with value := none }) step member choice (later stopped)
 
 /-- For every returning prefix branch and continuation branch from its exact reached
 connection and next index, bind permits their concatenated result. The same clock is used
@@ -32,6 +35,10 @@ theorem Sql.Branch.bind_return {α β : Type} {program : Sql α} {clock index co
   | stopped => cases returned
   | @continued statement values rest clock index connection actual state others found selected result step member choice _ hypothesis =>
     exact Sql.Branch.continued (rest := fun output => (rest output).bind next)
+      (result := { last with outputs := result.outputs ++ last.outputs, replies := result.replies ++ last.replies }) step member choice
+      (hypothesis returned (by simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using later))
+  | @covered statement values rest clock index connection reason found selected result step member choice _ hypothesis =>
+    exact Sql.Branch.covered (rest := fun output => (rest output).bind next)
       (result := { last with outputs := result.outputs ++ last.outputs, replies := result.replies ++ last.replies }) step member choice
       (hypothesis returned (by simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using later))
 
@@ -57,8 +64,19 @@ theorem Sql.branch_bind_iff {α β : Type} (program : Sql α) (next : α → Sql
     · intro branch
       cases step : runScriptStep runContext clock index connection statement values with
       | ended reason =>
-        have same := (Sql.branch_stopped_iff step result).mp branch
-        exact ⟨_, .stopped step, same⟩
+        rcases (Sql.branch_stopped_iff step result).mp branch with
+          same | ⟨found, member, selected, after, choice, tail, rfl⟩
+        · exact ⟨_, .stopped step, same⟩
+        obtain ⟨first, before, continuation⟩ := (hypothesis selected clock (index + 1) found.next after).mp tail
+        refine ⟨{ first with outputs := found.output :: first.outputs, replies := selected :: first.replies }, .covered step member choice before, ?_⟩
+        cases returned : first.value with
+        | none =>
+          simp only [returned] at continuation ⊢
+          cases continuation; rfl
+        | some value =>
+          simp only [returned] at continuation ⊢
+          obtain ⟨last, nextBranch, rfl⟩ := continuation
+          exact ⟨last, by simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using nextBranch, rfl⟩
       | continued actual state others =>
         obtain ⟨found, member, selected, after, choice, tail, rfl⟩ :=
           (Sql.branch_continued_executions_iff step result).mp branch

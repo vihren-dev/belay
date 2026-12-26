@@ -246,3 +246,28 @@ example : Belay.Core.Program.wp (specification ⟨.pinned, .execution⟩) transa
   exact ⟨rfl, rfl, rfl⟩
 
 end ConcreteReplyTests
+
+/-- The scan inserts the maximum rowid first. The index puts NULL first. -/
+private def mixedSource : Database := db! r"
+  CREATE TABLE s(id INTEGER PRIMARY KEY, x INTEGER);
+  CREATE INDEX sx ON s(x);
+  CREATE TABLE t(id INTEGER PRIMARY KEY);
+  INSERT INTO s(x) VALUES(9223372036854775807),(NULL);"
+
+/-- Observe the write, then read the rowids from its own successor. -/
+private def mixedWrite := send (sql r"
+  INSERT INTO t(id) SELECT x FROM s;
+  SELECT id FROM t ORDER BY id;")
+
+-- The index order is a witness even though the scan needs random allocation.
+set_option maxHeartbeats 2400000 in
+set_option maxRecDepth 8192 in
+example : ∃ result, mixedWrite.Branch none 0 mixedSource.raw.connection result ∧
+    result.replies = [.done 2, .rows [[1], [9223372036854775807]]] := by
+  refine ⟨_, Sql.Branch.covered (selected := .done 2) (by rfl)
+    (by exact List.mem_cons_self) (by rfl) (Sql.Branch.actual _ _ _ _), by rfl⟩
+
+-- The uncovered scan prevents a uniqueness or total correctness claim.
+#guard !mixedWrite.hasOneBranch none 0 mixedSource.raw.connection
+example : ¬ mixedWrite.check (fun _ _ => True) (ExecutionContext.initial mixedSource Env.default) := by
+  decide +kernel

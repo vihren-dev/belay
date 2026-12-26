@@ -136,13 +136,13 @@ theorem ReadCertificate.commutesOn_send (script : Script) {certificate : ReadCer
   refine ReadCertificate.commutesOn (send script) valid statement values admitted ?_ ?_ constant admittedKept
   · intro state domain one other oneBranch otherBranch
     obtain ⟨oneConnection, oneLength⟩ := sendStatements_branch_shape _ _ _ _ _
-      (ScriptConditionsWith.of_not_insertSelect runContext _ _ _ _ single) oneBranch
+      single oneBranch
     obtain ⟨otherConnection, otherLength⟩ := sendStatements_branch_shape _ _ _ _ _
-      (ScriptConditionsWith.of_not_insertSelect runContext _ _ _ _ single) otherBranch
+      single otherBranch
     exact ⟨oneConnection.trans otherConnection.symm, oneLength.trans otherLength.symm⟩
   · intro state domain ran branch
     rw [(sendStatements_branch_shape _ _ _ _ _
-      (ScriptConditionsWith.of_not_insertSelect runContext _ _ _ _ single) branch).1, independent state domain]
+      single branch).1, independent state domain]
     exact obligations state domain
 
 end Belay.Sqlite

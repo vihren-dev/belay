@@ -245,6 +245,16 @@ structure StatementExecution.Traced where
   /-- The transition of that run on the connection before the statement. -/
   transition : SqlTransition
 
+/-- Resolve one alternative on its own. A missing output is local to this
+branch. The trace retains the run and transition of the same execution. -/
+def StatementExecution.traceAlternative (index : Nat) (parameters : List Value)
+    (connection : Connection) (resolved : Resolved.Statement) (after : ResolveState)
+    (value : Int) (alternative : StatementRun.Alternative) : Except String StatementExecution.Traced :=
+    let alternativeRun := alternative.toRun
+    let transition := advanceRun index resolved connection.state alternativeRun
+    (StatementExecution.ofRun parameters connection resolved after value alternativeRun transition).map
+      fun execution => { execution, run := alternativeRun, transition }
+
 /-- The further executions of a statement at an index, from the values bound to its parameters, the
 connection before the statement, the resolved statement, the resolution state {lit}`after` it, its
 clock value and its run: for each alternative of the run ({name}`StatementRun.alternatives`), the
@@ -254,11 +264,7 @@ no output. For a run without alternatives it is the empty list. -/
 def StatementExecution.ofAlternatives (index : Nat) (parameters : List Value) (connection : Connection)
     (resolved : Resolved.Statement) (after : ResolveState) (value : Int) (run : StatementRun) :
     Except String (List StatementExecution.Traced) :=
-  run.alternatives.mapM fun alternative =>
-    let alternativeRun := alternative.toRun
-    let transition := advanceRun index resolved connection.state alternativeRun
-    (StatementExecution.ofRun parameters connection resolved after value alternativeRun transition).map
-      fun execution => { execution, run := alternativeRun, transition }
+  run.alternatives.mapM (fun alt => traceAlternative index parameters connection resolved after value alt)
 
 /-- The executions that an execution with several permitted results stands for: for the output
 {name}`Output.oneOf`, one execution with {name}`Output.rows` for each listed result, all with the

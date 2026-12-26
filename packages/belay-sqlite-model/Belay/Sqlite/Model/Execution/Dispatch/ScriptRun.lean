@@ -44,8 +44,8 @@ def statementClock (clock : Option Clock) (index : Nat) (statement : Resolved.St
 
 /-- What one statement of a run gives: its possible executions, or the reason why the run ends at
 it. The first execution is the one that the model's own traversal takes, given as its output and
-connection; the others are the further executions that the model admits ({lit}`others`, none for
-every statement that the model describes today). -/
+connection; the others are the further executions that the model admits ({lit}`others`). A gap ends the complete listing.
+The partial execution API retains any covered orders separately. -/
 inductive RunStep where
   /-- The statement ran, with the output and connection of the model's own execution, which is
   not {name}`Output.unmodeled`, and the other possible executions. -/
@@ -97,11 +97,14 @@ output, such as its transition, gives its own values and takes the same steps:
 * take the first counter that the statement reads and the connection does not know
   ({name}`Counters.firstUnknown`); the run ends with {name}`counterUnknownReason`;
 * run it with the values at the clock value ({name}`SqlState.statementRun`); a statement that fails
-  the support check ends the run with {name}`unmodeledHere`;
+  the support check calls {lit}`incomplete` with the resolved statement, resolution state
+  and clock value. By default this ends the run with {name}`unmodeledHere`;
 * otherwise give {lit}`ran` of the transition of {name}`advanceRun` at the index. -/
 def runScriptStepWith {α : Type} (ended : String → α) (ran : Resolved.Statement → ResolveState → Int → StatementRun → SqlTransition → α)
     (context : ResolveContext) (clock : Option Clock) (index : Nat) (connection : Connection)
-    (statement : Syntax.Statement) (parameters : List Value) : α :=
+    (statement : Syntax.Statement) (parameters : List Value)
+    (incomplete : Resolved.Statement → ResolveState → Int → α :=
+      fun _ _ _ => ended unmodeledHere) : α :=
   match resolveStatement context connection.resolveState statement with
   | .error restriction => ended restriction.reason
   | .ok (resolved, after) =>
@@ -111,7 +114,7 @@ def runScriptStepWith {α : Type} (ended : String → α) (ran : Resolved.Statem
       | some kind => ended (counterUnknownReason kind)
       | none =>
         let run := connection.state.statementRun value parameters resolved
-        if !run.ready then ended unmodeledHere
+        if !run.ready then incomplete resolved after value
         else ran resolved after value run (advanceRun index resolved connection.state run)
 
 /-- Run one statement with the values bound to its parameters at its zero-based index on the

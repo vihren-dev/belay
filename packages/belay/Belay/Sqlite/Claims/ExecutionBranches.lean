@@ -6,6 +6,20 @@ set_option doc.verso true
 namespace Belay.Sqlite
 open Model
 
+/-- For a clock, index, connection, statement and bound values, an execution
+is witnessed if either of these conditions holds.
+
+* There are an output, a successor and further executions such that
+  {name}`runScriptStep` with {name}`runContext` continues with those values
+  and {name}`RunStep.executions` contains the execution.
+* The execution belongs to {name}`partialExecutions` at the same inputs.
+  A coverage gap remains possible. -/
+def Sql.Witnessed (clock : Option Clock) (index : Nat) (connection : Connection)
+    (statement : Syntax.Statement) (values : List Value) (found : StatementExecution) : Prop :=
+  (∃ output next others, runScriptStep runContext clock index connection statement values =
+    .continued output next others ∧ found ∈ (RunStep.continued output next others).executions) ∨
+    found ∈ partialExecutions runContext clock index connection statement values
+
 /-- A complete execution branch from the supplied clock, index and full connection.
 Pure returns immediately. A stopping model step retains its reason and connection and
 returns no value. A continued step chooses one of the executions of its statement
@@ -13,7 +27,8 @@ returns no value. A continued step chooses one of the executions of its statemen
 ({name}`Reply.Allowed` with {name}`runScriptPermits` of the step), passes the
 observation to the continuation, which runs from the connection of that execution, and records the
 observation in the trace. SQL errors continue in the same way as other modeled outputs. Every step
-uses {name}`runScriptStep`; this relation adds no evaluator. -/
+uses {name}`runScriptStep`. If that listing ends, {name}`partialExecutions`
+can supply additional branches, each with its own successor. -/
 inductive Sql.Branch {α : Type} : Sql α → Option Clock → Nat → Connection → SqlRun α → Prop where
   /-- Pure returns its value without changing the connection or producing an output. -/
   | pure (value : α) (clock : Option Clock) (index : Nat) (connection : Connection) :
@@ -29,6 +44,15 @@ inductive Sql.Branch {α : Type} : Sql α → Option Clock → Nat → Connectio
   | continued {statement values rest clock index connection actual next others found selected result}
       (step : runScriptStep runContext clock index connection statement values = .continued actual next others)
       (member : found ∈ (RunStep.continued actual next others).executions)
+      (choice : Reply.Allowed (runScriptPermits runContext clock index connection statement values)
+        found.output selected)
+      (later : Branch (rest selected) clock (index + 1) found.next result) :
+      Branch (.exec statement values rest) clock index connection
+        { result with outputs := found.output :: result.outputs, replies := selected :: result.replies }
+  /-- A covered order can return its reply and successor even when a sibling stops. -/
+  | covered {statement values rest clock index connection reason found selected result}
+      (step : runScriptStep runContext clock index connection statement values = .ended reason)
+      (member : found ∈ partialExecutions runContext clock index connection statement values)
       (choice : Reply.Allowed (runScriptPermits runContext clock index connection statement values)
         found.output selected)
       (later : Branch (rest selected) clock (index + 1) found.next result) :
@@ -77,20 +101,28 @@ theorem Sql.branch_pure_iff {α : Type} (value : α) (clock : Option Clock) (ind
   · intro branch; cases branch; rfl
   · rintro rfl; exact .pure value clock index connection
 
-/-- For a step that stops with the stated reason, a proposed branch is exactly its stopped
-result. It keeps the input connection, records one unmodeled output and has no value.
-Proof sketch: invert the branch constructors and rule out a continuing step. -/
+/-- For every incomplete step, a branch either records the stated gap or selects
+a member of {name}`partialExecutions`, an allowed reply and a continuation at its
+successor. Proof sketch: invert the branch constructors and exclude a complete step. -/
 theorem Sql.branch_stopped_iff {α : Type} {statement values} {rest : Reply → Sql α}
     {clock index connection reason} (step :
       runScriptStep runContext clock index connection statement values = .ended reason)
     (result : SqlRun α) : (.exec statement values rest : Sql α).Branch clock index connection result ↔
-      result = { outputs := [.unmodeled reason], connection, value := none } := by
+      result = { outputs := [.unmodeled reason], connection, value := none } ∨
+      ∃ found ∈ partialExecutions runContext clock index connection statement values, ∃ selected later,
+        Reply.Allowed (runScriptPermits runContext clock index connection statement values)
+          found.output selected ∧
+        (rest selected).Branch clock (index + 1) found.next later ∧
+        result = { later with outputs := found.output :: later.outputs, replies := selected :: later.replies } := by
   constructor
   · intro branch
     cases branch with
-    | stopped other => cases step.symm.trans other; rfl
+    | stopped other => cases step.symm.trans other; exact .inl rfl
+    | covered _ member choice later => exact .inr ⟨_, member, _, _, choice, later, rfl⟩
     | continued other _ _ _ => cases step.symm.trans other
-  · rintro rfl; exact .stopped step
+  · rintro (rfl | ⟨found, member, selected, later, choice, branch, rfl⟩)
+    · exact .stopped step
+    · exact .covered step member choice branch
 
 /-- For a continuing step with no further execution ({lit}`others = []`, as for every statement that is no
 INSERT from a query), the chosen execution of a branch is the step's own. Proof sketch: the only
@@ -119,6 +151,7 @@ theorem Sql.branch_continued_executions_iff {α : Type} {statement values} {rest
   · intro branch
     cases branch with
     | stopped other => cases step.symm.trans other
+    | covered other _ _ _ => cases step.symm.trans other
     | continued other member choice later =>
       cases step.symm.trans other
       exact ⟨_, member, _, _, choice, later, rfl⟩
@@ -154,6 +187,8 @@ theorem Sql.Branch.valid {α : Type} {program : Sql α} {clock index connection 
   induction branch with
   | pure => exact valid
   | stopped => exact valid
+  | covered _ member _ _ ih =>
+    exact ih (partialExecutions_valid runContext _ _ _ _ valid _ member)
   | continued step member _ _ ih =>
     exact ih (runScriptStep_valid runContext _ _ _ _ rfl rfl valid _ (by rw [step]; exact member))
 

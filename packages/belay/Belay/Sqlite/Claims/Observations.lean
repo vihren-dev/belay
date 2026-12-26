@@ -185,12 +185,15 @@ theorem sendStatements_single_actual (statement : Syntax.Statement) (values : Li
     change Reply.sample? output = some r at h
     simp [sendStatements, Sql.runFrom, step, SqlRun.observation, singleObservation, RunStep.output, h, Sql.map]
 
-/-- With one execution, a statement either stops or delivers any allowed
+/-- With no partial executions at a stop and one execution on continuation,
+a statement either stops or delivers any allowed
 reply. Proof sketch: invert the branch and its pure continuation. -/
 theorem sendStatements_single_branch (statement : Syntax.Statement) (values : List Value)
     (clock : Option Clock) (index : Nat) (connection : Connection) (observation : Option (List Reply) × List Reply)
     (single : ∀ output next others, runScriptStep runContext clock index connection statement values =
-      .continued output next others → others = []) :
+      .continued output next others → others = [])
+    (empty : ∀ reason, runScriptStep runContext clock index connection statement values = .ended reason →
+      partialExecutions runContext clock index connection statement values = []) :
     (∃ result, (sendStatements [(statement, values)]).Branch clock index connection result ∧
         result.observation = observation) ↔
       let out := (runScriptStep runContext clock index connection statement values).output
@@ -204,10 +207,12 @@ theorem sendStatements_single_branch (statement : Syntax.Statement) (values : Li
     simp only [RunStep.output, Output.endsRun, ite_true]
     constructor
     · rintro ⟨result, branch, rfl⟩
-      rw [(Sql.branch_stopped_iff step result).mp branch]
-      rfl
+      rcases (Sql.branch_stopped_iff step result).mp branch with rfl | ⟨_, member, _⟩
+      · rfl
+      · rw [empty _ step] at member
+        contradiction
     · rintro rfl
-      exact ⟨_, (Sql.branch_stopped_iff step _).mpr rfl, rfl⟩
+      exact ⟨_, (Sql.branch_stopped_iff step _).mpr (.inl rfl), rfl⟩
   | continued output next others =>
     have quiet := (runScriptStep_continued step).2
     simp only [RunStep.output, quiet, Bool.false_eq_true, ite_false]
@@ -221,8 +226,8 @@ theorem sendStatements_single_branch (statement : Syntax.Statement) (values : Li
       exact ⟨_, (Sql.branch_continued_iff step _ (single _ _ _ step)).mpr
         ⟨selected, { outputs := [], connection := next, value := some [selected] }, choice, .pure _ _ _ _, rfl⟩, rfl⟩
 
-/-- For two programs that each send one statement, at any inputs, when each continuing step has no
-further execution, if the steps have equal outputs and equal predicates of permitted results
+/-- For two programs that each send one statement, at any inputs, when neither step has
+partial executions at a stop or further executions on continuation, if the steps have equal outputs and equal predicates of permitted results
 ({name}`runScriptPermits`, ADR 0035 D9) then the actual observations are equal and the sets of
 branch observations are equal. When the output of the first step is not
 {name}`Output.permitted`, equal outputs give the second premise
@@ -237,6 +242,10 @@ theorem sendStatements_single_observations (first second : Syntax.Statement) (fi
       .continued output next others → others = [])
     (secondSingle : ∀ output next others, runScriptStep runContext secondClock secondIndex secondConnection second secondValues =
       .continued output next others → others = [])
+    (firstEmpty : ∀ reason, runScriptStep runContext firstClock firstIndex firstConnection first firstValues = .ended reason →
+      partialExecutions runContext firstClock firstIndex firstConnection first firstValues = [])
+    (secondEmpty : ∀ reason, runScriptStep runContext secondClock secondIndex secondConnection second secondValues = .ended reason →
+      partialExecutions runContext secondClock secondIndex secondConnection second secondValues = [])
     (same : (runScriptStep runContext firstClock firstIndex firstConnection first firstValues).output =
       (runScriptStep runContext secondClock secondIndex secondConnection second
           secondValues).output)
@@ -254,8 +263,8 @@ theorem sendStatements_single_observations (first second : Syntax.Statement) (fi
   refine ⟨?_, fun observation => ?_⟩
   · rw [sendStatements_single_actual, sendStatements_single_actual, same]
   · have equal := funext fun result => propext (samePermits result)
-    rw [sendStatements_single_branch _ _ _ _ _ _ firstSingle,
-      sendStatements_single_branch _ _ _ _ _ _ secondSingle, same, equal]
+    rw [sendStatements_single_branch _ _ _ _ _ _ firstSingle firstEmpty,
+      sendStatements_single_branch _ _ _ _ _ _ secondSingle secondEmpty, same, equal]
 
 /-! The read-only observation of a query over two explicit databases (ADR 0017, S6): the current
 database of a connection and a fixed initial database, which the query names with the schema
