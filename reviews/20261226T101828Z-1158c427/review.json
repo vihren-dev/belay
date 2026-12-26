@@ -1,0 +1,38 @@
+{
+  "caller": "codex",
+  "commit": "1158c4278d04ef8677912caf712f608bbf46c0e9",
+  "date": "2026-12-26T10:18:28+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/Production.lean",
+    "plans/20261225-adr37.status.md",
+    "tests/conformance_insert_queries_test.py",
+    "tests/surface_editor_insert_order_test.py"
+  ],
+  "findings": [],
+  "id": "20261226T101828Z-1158c427",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "99258b0aec70663282f34a2da6f465c851708d72..1158c4278d04ef8677912caf712f608bbf46c0e9",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

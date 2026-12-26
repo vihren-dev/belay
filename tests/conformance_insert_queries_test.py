@@ -17,11 +17,11 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kern
               pytest.mark.requires_lean, pytest.mark.requires_native("translation-program", "sqlite3")]
 ROOT = Path(__file__).resolve().parents[1]
 """The repository root, from which the test reads conformance/requirements-3.51.0.json."""
-UNMODELED = {"insert-query-compound", "insert-query-sorted-without-index",
+UNMODELED = {"insert-query-sorted-without-index",
              "insert-query-sorted-with-index", "insert-query-transfer-with-rowid-gap",
              "insert-query-transfer-column-list", "insert-query-trigger-two-orders"}
-"""The cases whose source the model does not describe: compounds give rows in an order
-that the model does not know, an ORDER BY over a source that may fail has no known failing row, and
+"""The cases whose source the model does not describe. For example,
+an ORDER BY over a source that may fail has no known failing row, and
 SQLite's transfer optimization copies rows under the rowids of the source. A trigger with a source
 that SQLite may read in two orders has no description either: its log depends on the order."""
 ORDER_CASES = {"insert-query-index-order", "insert-query-index-order-keeps-other-rows"}

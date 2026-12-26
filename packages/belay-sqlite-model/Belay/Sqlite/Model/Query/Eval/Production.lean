@@ -148,10 +148,14 @@ def Query.windowProductions (context : EvalContext) (query : Query) (source : So
   let bound ← query.bindWindow context.parameters
   if bound.limit == some 0 then return [sample]
   guard ((query.settledRun context source.rows).fault == .none)
-  if query.compound.isSome then
-    guard (query.totallyOrdered context source.rows || (bound.uniqueRecords context source.rows).length ≤ 1)
-    return [sample]
-  guard (query.listableOn context source.rows)
+  if let some compound := query.compound then
+    -- A settled compound has fixed representatives. Each term must
+    -- also supply a fixed bag before we permute the outer ties.
+    guard (compound.terms.all fun index =>
+      let run := context.subqueries index (source.rows.headD [])
+      run.rowsCertain && run.ending == .done)
+  else
+    guard (query.listableOn context source.rows)
   if query.totallyOrdered context source.rows then return [sample]
   guard (visibleOrdersFit expressionListingBudget bound.offset bound.limit
     (bound.tieGroupRows context source.rows))
