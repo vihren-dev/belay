@@ -160,7 +160,19 @@ def filterAndReturning (tree : SqlTree) (whereNode : ParseNode) (statement : Str
     parts.extract (parts.size - 2) parts.size else #[]
   return (filter, returned)
 
-/-- {lit}`UPDATE table SET assignments [WHERE expression] [RETURNING columns]`,
+/-- The table and optional alias of an UPDATE or DELETE. Each name has its own source span.
+A schema prefix still falls outside the supported forms. -/
+private def writeTarget (tree : SqlTree) (node : ParseNode) :
+    TranslateM (Located Identifier × Located (Option Identifier)) := do
+  let parts := tree.children node
+  let named : Located (Option Identifier) ← match tree.symbols node with
+    | ["nm"] => pure (missing node.stop node.stop)
+    | ["nm", "AS", "nm"] => Located.present <$> identifierName tree parts[2]!
+    | _ => unsupportedForm node
+  let table ← identifierName tree parts[0]!
+  return (table, named)
+
+/-- {lit}`UPDATE table [AS name] SET assignments [WHERE expression] [RETURNING columns]`,
 with an optional ordinary WITH prefix. -/
 def update (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts ← require tree command ["with", "UPDATE", "orconf", "xfullname", "indexed_opt", "SET", "setlist", "from",
@@ -168,31 +180,29 @@ def update (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.S
   absent parts[2]! "An OR conflict clause"
   absent parts[4]! "INDEXED BY"
   absent parts[7]! "UPDATE FROM"
-  let table := (← require tree parts[3]! ["nm"])[0]!
+  let (tableName, named) ← writeTarget tree parts[3]!
   let ((mapped, filter, returned), items) ← statementSubqueries do
     withDefinitions queryMappers tree parts[0]!
     let mapped ← assignmentList tree parts[6]!
     let (filter, returned) ← filterAndReturning tree parts[8]! "UPDATE"
     return (mapped, filter, returned)
-  let tableName ← identifierName tree table
   let results ← returning tree command returned
   let subqueries := subqueryList items command
-  return composite (.update tableName.value mapped.value filter.value results.value subqueries.value) command.start
-    command.stop #[tableName.span, mapped.span, filter.span, results.span, subqueries.span]
+  return composite (.update tableName.value mapped.value filter.value results.value subqueries.value named.value)
+    command.start command.stop #[tableName.span, mapped.span, filter.span, results.span, subqueries.span, named.span]
 
-/-- {lit}`DELETE FROM table [WHERE expression] [RETURNING columns]`,
+/-- {lit}`DELETE FROM table [AS name] [WHERE expression] [RETURNING columns]`,
 with an optional ordinary WITH prefix. -/
 def delete (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts ← require tree command ["with", "DELETE", "FROM", "xfullname", "indexed_opt", "where_opt_ret"]
   absent parts[4]! "INDEXED BY"
-  let table := (← require tree parts[3]! ["nm"])[0]!
+  let (tableName, named) ← writeTarget tree parts[3]!
   let ((filter, returned), items) ← statementSubqueries do
     withDefinitions queryMappers tree parts[0]!
     filterAndReturning tree parts[5]! "DELETE"
-  let tableName ← identifierName tree table
   let results ← returning tree command returned
   let subqueries := subqueryList items command
-  return composite (.delete tableName.value filter.value results.value subqueries.value) command.start command.stop
-    #[tableName.span, filter.span, results.span, subqueries.span]
+  return composite (.delete tableName.value filter.value results.value subqueries.value named.value)
+    command.start command.stop #[tableName.span, filter.span, results.span, subqueries.span, named.span]
 
 end Belay.Sqlite.Translation

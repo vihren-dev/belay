@@ -114,18 +114,18 @@ def resolveStatementRun (context : ResolveContext) (state : ResolveState) :
   | .insertSelect table columns body conflicts algorithm returning =>
     state.withWriteTraced context
       (resolveInsertQueryTraced context state.catalog table columns body conflicts algorithm returning)
-  | .update table assignments filter returning subqueries =>
-    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 4 table (writtenScope table)
-      subqueries (fun index => resolveUpdateTraced context state.catalog table
+  | .update table assignments filter returning subqueries alias =>
+    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 4 table (writtenScope table alias none)
+      subqueries (fun index => resolveUpdateTraced context state.catalog table alias
         (assignments.map fun (name, value) => (name, value.reindex index))
         (filter.map (Syntax.Expr.reindex index)) returning))
   | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound =>
     state.withCatalogTraced (resolveSelectTraced context state.catalog
       { columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound }
       subqueries)
-  | .delete table filter returning subqueries =>
-    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 3 table (writtenScope table)
-      subqueries (fun index => resolveDeleteTraced context state.catalog table
+  | .delete table filter returning subqueries alias =>
+    state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 3 table (writtenScope table alias none)
+      subqueries (fun index => resolveDeleteTraced context state.catalog table alias
         (filter.map (Syntax.Expr.reindex index)) returning))
 
 /-- Resolve one statement against the state and give the names that the resolver decided: the result

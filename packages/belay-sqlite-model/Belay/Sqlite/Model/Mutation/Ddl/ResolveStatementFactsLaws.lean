@@ -154,24 +154,24 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
     intro limits valid
     obtain ⟨_, ⟨_, rfl⟩ | ⟨_, _, _, _, _, _, _, rfl⟩⟩ := resolveInsertQuery_form _ _ _ _ _ _ _ _ _ _ found <;>
       trivial
-  case update table assignments filter returning subqueries =>
+  case update table assignments filter returning subqueries alias =>
     apply certificate_withWrite ok
     intro statement after found
     obtain ⟨same, unchanged, control⟩ := resolveCommonTableWrite_same _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveUpdate_same _ _ _ _ _ _ _ _ _ _ h) found
+      (fun _ _ _ _ _ h => resolveUpdate_same _ _ _ _ _ _ _ _ _ _ _ h) found
     refine ⟨same.trans unchanged.symm, control, ?_, fun _ valid => same ▸ valid⟩
     intro limits valid
     exact resolveCommonTableWrite_schemaLink _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveUpdate_schemaLink _ _ _ _ _ _ _ _ _ _ h) found
-  case delete table filter returning subqueries =>
+      (fun _ _ _ _ _ h => resolveUpdate_schemaLink _ _ _ _ _ _ _ _ _ _ _ h) found
+  case delete table filter returning subqueries alias =>
     apply certificate_withWrite ok
     intro statement after found
     obtain ⟨same, unchanged, control⟩ := resolveCommonTableWrite_same _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveDelete_same _ _ _ _ _ _ _ _ _ h) found
+      (fun _ _ _ _ _ h => resolveDelete_same _ _ _ _ _ _ _ _ _ _ h) found
     refine ⟨same.trans unchanged.symm, control, ?_, fun _ valid => same ▸ valid⟩
     intro limits valid
     exact resolveCommonTableWrite_schemaLink _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveDelete_schemaLink _ _ _ _ _ _ _ _ _ h) found
+      (fun _ _ _ _ _ h => resolveDelete_schemaLink _ _ _ _ _ _ _ _ _ _ h) found
   case pragma pragma =>
     have link := resolveStatementPragma_schemaLink ok
     rcases resolveStatementPragma_cases ok with ⟨setting, on, rfl, rfl⟩ | ⟨rfl, unchanged, control⟩

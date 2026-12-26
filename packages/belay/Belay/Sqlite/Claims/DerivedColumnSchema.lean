@@ -15,11 +15,11 @@ open Belay.Sqlite.Model
 /-- The parts of a derived-column migration without triggers, from its statements: the table name, the
 column definition, the written value and the values bound to the two statements. The script must have
 exactly two statements, {lit}`ALTER TABLE t ADD COLUMN c …` and {lit}`UPDATE t SET c = value`, with no
-filter, RETURNING clause or subquery. None for any other script. -/
+target alias, filter, RETURNING clause or subquery. None for any other script. -/
 def migrationParts (script : Script) :
     Option (Identifier × Syntax.ColumnDefinition × Syntax.Expr × List Value × List Value) :=
   match script.statements with
-  | [(.addColumn tableName definition, addValues), (.update updated [(name, value)] none [] [], updateValues)] =>
+  | [(.addColumn tableName definition, addValues), (.update updated [(name, value)] none [] [] none, updateValues)] =>
     if updated = tableName ∧ name = definition.name then some (tableName, definition, value, addValues, updateValues)
     else none
   | _ => none

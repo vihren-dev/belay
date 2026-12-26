@@ -128,12 +128,14 @@ def SchemaHints.schema (hints : SchemaHints) : Option Database :=
 the same database and value generators used by explicit-schema and Plausible callers. -/
 
 /-- Hints for a write target and its expressions. Named write columns suggest columns even
-when they do not occur in an expression, as in an INSERT column list. -/
+when they do not occur in an expression, as in an INSERT column list. Keep the alias so
+that a reference such as {lit}`x.id` in {lit}`DELETE FROM t AS x WHERE x.id=1` suggests a
+column of {lit}`t`. -/
 private def writeHints (table : Identifier) (columns : List Identifier)
     (expressions : List Syntax.Expr) (returning : List Syntax.ResultColumn)
-    (subqueries : List Syntax.Subquery) : SchemaHints :=
+    (subqueries : List Syntax.Subquery) (alias : Option Identifier := none) : SchemaHints :=
   let current : SchemaHints :=
-    { sources := [{ table, alias := none }]
+    { sources := [{ table, alias }]
       expressions := ((expressionListHints expressions).append (resultHints returning)).append
         { columns := columns.map (fun column => (some table, column)) } }
   subqueries.foldl (fun hints query => hints.append (subqueryHints query)) current
@@ -167,9 +169,9 @@ def statementHints : Syntax.Statement → SchemaHints
         body.having)
     let hints := written.append query
     { hints with expressions := hints.expressions.append (conflictHints conflicts) }
-  | .update table assignments filter returning subqueries =>
-    writeHints table (assignments.map (·.1)) (assignments.map (·.2) ++ filter.toList) returning subqueries
-  | .delete table filter returning subqueries => writeHints table [] filter.toList returning subqueries
+  | .update table assignments filter returning subqueries alias =>
+    writeHints table (assignments.map (·.1)) (assignments.map (·.2) ++ filter.toList) returning subqueries alias
+  | .delete table filter returning subqueries alias => writeHints table [] filter.toList returning subqueries alias
   | .createIndex _ _ table terms filter _ =>
     writeHints table [] (terms.map (·.expression) ++ filter.toList) [] []
   | .createTable .. | .createView .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback

@@ -86,6 +86,25 @@ def test_writes_map_query_expressions_and_returning(parse_sql: Callable[..., Tra
     assert write["returning"] == [{"expression": {"value": column("a"), "alias": None, "text": "a"}}]
 
 
+def test_write_aliases(parse_sql: Callable[..., Translation]) -> None:
+    """Writes.lean keeps the original table and the decoded alias as separate names."""
+    update, delete = parse_sql('UPDATE t AS "my row" SET x=0; DELETE FROM u AS [other row];').statements()
+    for write, table, alias in [(update.value["update"], "t", "my row"), (delete.value["delete"], "u", "other row")]:
+        assert (write["table"], write["alias"]) == (table, alias)
+
+
+@pytest.mark.parametrize("sql", [
+    "UPDATE t x SET y=1;", "UPDATE t AS x SET x.y=1;", "DELETE FROM t x;",
+    "CREATE TRIGGER tr AFTER INSERT ON t BEGIN UPDATE t AS x SET y=1; END;",
+    "CREATE TRIGGER tr AFTER INSERT ON t BEGIN DELETE FROM t AS x; END;",
+])
+def test_invalid_write_aliases(parse_sql: Callable[..., Translation], sql: str) -> None:
+    """Belay reports missing AS, qualified destinations and aliases in trigger steps as input errors."""
+    with pytest.raises(SqlError) as raised:
+        parse_sql(sql).statements()
+    assert raised.value.status == "INPUT_ERROR"
+
+
 def test_delete_maps_filter_and_returning(parse_sql: Callable[..., Translation]) -> None:
     """`delete` (`Writes.lean`): DELETE keeps its table, its optional WHERE expression and its
     RETURNING result columns, empty without the clause, as for UPDATE (slice 3c)."""

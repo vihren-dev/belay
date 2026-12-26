@@ -168,6 +168,18 @@ condition, both resolved as in {lit}`SELECT`. A value that names no column folds
 the literal of its stored value. A value that reads the row may not assign a column of
 a unique key: that is a model restriction. -/
 
+/-- The expression scope of an UPDATE or DELETE. For {lit}`t AS x`, use the alias
+for assignments, the filter and their subqueries. Use {lean}`none` for {lit}`RETURNING`,
+where SQLite sees {lit}`t`. A subquery gets its catalog position from the write resolver. -/
+def writtenScope (tableName : Identifier) (alias : Option Identifier) (position : Option Nat)
+    (table : CatalogTable) : Scope :=
+  Scope.singleAt position (alias.getD tableName) table.columns (!table.withoutRowid) alias.isSome
+
+/-- A write declares its alias in a separate field of the statement. -/
+def writeAliasTrace (field : Nat) (alias : Option Identifier) : NameTrace :=
+  alias.toList.map fun name =>
+    { path := [field], role := .aliasDeclaration, name := some name, result := .declares }
+
 /-- Resolve UPDATE. Path 1 is the assignment list, path 2 the filter and path 3 the
 {lit}`RETURNING` columns, which resolve last. The assignments resolve in order, then
 the filter as a condition; then a column assigned twice is a model restriction. A
@@ -177,9 +189,9 @@ algorithm other than ABORT is {name}`RestrictionKind.constraintAlgorithmUpdate`,
 every other check. The values and the filter may name the statement's resolved subqueries,
 whose shapes are {lit}`shapes`. In a trigger's body, the values and the filter also see the
 trigger's rows {lit}`trigger`, after the table's cells (ADR 0018, D5). A view target is {name}`resolveViewModify`.
-The trace holds the table at path 0, then the names of the assignments, the filter and the
+The trace holds the table at path 0, the optional alias at path 5, then the names of the assignments, the filter and the
 {lit}`RETURNING` columns, in the order in which the resolver reaches them. -/
-def resolveUpdateTraced (context : ResolveContext) (catalog : Catalog) (tableName : Identifier)
+def resolveUpdateTraced (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (trigger : Option TriggerRow := none) : TracedResolution :=
@@ -187,7 +199,8 @@ def resolveUpdateTraced (context : ResolveContext) (catalog : Catalog) (tableNam
   Traced.withTarget catalog tableName false (Traced.lift (resolveViewModify catalog tableName))
     (Traced.lift (prepareError catalog (.noSuchTable tableName))) fun position table =>
   let keys := catalog.uniqueKeys position table
-  let scope := Scope.singleAt (some position) tableName table.columns !table.withoutRowid
+  Traced.recordAll (writeAliasTrace 5 alias) >>= fun _ =>
+  let scope := writtenScope tableName alias (some position) table
   let around := (trigger.map (·.scope table.columns.length)).getD []
   Traced.stage catalog [1] (resolveAllTraced (fun item => resolveAssignmentTraced dqs scope shapes
       (keys.flatMap (·.reads table.columns.length)) (fun name => .prepare (.updateGenerated name))
@@ -195,18 +208,19 @@ def resolveUpdateTraced (context : ResolveContext) (catalog : Catalog) (tableNam
   Traced.stage catalog [2] (resolveWriteFilterTraced dqs (scope ++ around) shapes filter) fun resolvedFilter =>
   let positions := resolved.map Prod.fst
   if positions.eraseDups.length != positions.length then Traced.lift (restrict [1] .updateColumnTwice)
-  else Traced.stage catalog [updateReturningField] (resolveReturningTraced dqs scope returning) fun columns =>
+  else Traced.stage catalog [updateReturningField] (resolveReturningTraced dqs
+      (writtenScope tableName none (some position) table) returning) fun columns =>
     if (catalog.keyAlgorithms position table).all (· == .abort) &&
         table.columns.all (·.notNullAlgorithm == .abort) then
       Traced.ok (.update position resolved resolvedFilter columns subqueries, catalog)
     else Traced.lift (restrict [] .constraintAlgorithmUpdate)
 
 /-- The resolution of an UPDATE: {name}`resolveUpdateTraced` without its trace. -/
-def resolveUpdate (context : ResolveContext) (catalog : Catalog) (tableName : Identifier)
+def resolveUpdate (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (trigger : Option TriggerRow := none) : StatementResolution :=
-  (resolveUpdateTraced context catalog tableName assignments filter returning subqueries shapes trigger).drop
+  (resolveUpdateTraced context catalog tableName alias assignments filter returning subqueries shapes trigger).drop
 
 /-! Resolution of DELETE (ADR 0012, amendment 1, slice 3c): the {lit}`WHERE` filter is a
 condition, resolved as in {lit}`SELECT`, and the {lit}`RETURNING` columns are resolved
@@ -217,25 +231,27 @@ over the table's columns. -/
 {lit}`SELECT`. The filter may name the statement's resolved subqueries, whose shapes are
 {lit}`shapes`. In a trigger's body, the filter also sees the trigger's rows {lit}`trigger`,
 after the table's cells (ADR 0018, D5). A view target is {name}`resolveViewModify`. The trace holds
-the table at path 0, then the names of the filter and of the {lit}`RETURNING` columns. -/
-def resolveDeleteTraced (context : ResolveContext) (catalog : Catalog) (tableName : Identifier)
+the table at path 0, the optional alias at path 4, then the names of the filter and of the {lit}`RETURNING` columns. -/
+def resolveDeleteTraced (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query)
     (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) : TracedResolution :=
   let dqs := context.profile.dqsDml
   Traced.withTarget catalog tableName true (Traced.lift (resolveViewModify catalog tableName))
     (if reservedName tableName then Traced.lift (restrict [0] .systemTable)
       else Traced.lift (prepareError catalog (.noSuchTable tableName))) fun position table =>
-  let scope := Scope.singleAt (some position) tableName table.columns !table.withoutRowid
+  Traced.recordAll (writeAliasTrace 4 alias) >>= fun _ =>
+  let scope := writtenScope tableName alias (some position) table
   Traced.stage catalog [1] (resolveWriteFilterTraced dqs
       (scope ++ (trigger.map (·.scope table.columns.length)).getD []) shapes filter) fun resolvedFilter =>
-  Traced.stage catalog [deleteReturningField] (resolveReturningTraced dqs scope returning) fun columns =>
+  Traced.stage catalog [deleteReturningField] (resolveReturningTraced dqs
+      (writtenScope tableName none (some position) table) returning) fun columns =>
   Traced.ok (.delete position resolvedFilter columns subqueries, catalog)
 
 /-- The resolution of a DELETE: {name}`resolveDeleteTraced` without its trace. -/
-def resolveDelete (context : ResolveContext) (catalog : Catalog) (tableName : Identifier)
+def resolveDelete (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query)
     (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) : StatementResolution :=
-  (resolveDeleteTraced context catalog tableName filter returning subqueries shapes trigger).drop
+  (resolveDeleteTraced context catalog tableName alias filter returning subqueries shapes trigger).drop
 
 /-! Name resolution of INSERT and UPDATE. The checks follow the order of SQLite
 3.51.0's {lit}`sqlite3MultiValues`, {lit}`sqlite3Insert` and {lit}`sqlite3Update`.

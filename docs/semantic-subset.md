@@ -39,9 +39,13 @@ The frontend maps these statements, and refuses every other statement as
   run. The statement is not described when the model cannot state the order of the rows of the
   query or its failure, when a trigger or a foreign key to check applies and the query has more
   than one order, or when SQLite may copy the rows under rowids that the model does not assign;
-- `UPDATE table SET column = value, … [WHERE expression]`;
-- `DELETE FROM table [WHERE expression]`, which removes each row for which the
-  expression is true (slice 3c);
+- `UPDATE table [AS alias] SET column = value, … [WHERE expression]`;
+- `DELETE FROM table [AS alias] [WHERE expression]`, which removes each row for which the
+  expression is true (slice 3c). For a top-level UPDATE or DELETE on `t AS x`,
+  use `x` to qualify columns in expressions and correlated subqueries. An inner
+  source can hide that alias. Write the destination column without a qualifier,
+  as in `UPDATE t AS x SET b=x.b+1 RETURNING t.b`. In `RETURNING`, only the
+  original table name qualifies the columns. Trigger steps do not allow AS.
 - `RETURNING columns` after `INSERT … VALUES`, `INSERT … DEFAULT VALUES`, `UPDATE` and `DELETE`, with result
   columns as in `SELECT`, over each written or deleted row (slices 3a and 3c); an
   aggregate and `source.*` are SQLite's prepare errors, and a rowid name in
