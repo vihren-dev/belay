@@ -29,6 +29,10 @@ MODEL_PACKAGE = "belaySqliteModel"
 """The producer whose native facets text and surface builds consume; other packages supply binaries."""
 
 
+NATIVE_PRODUCERS = ("belayCore", MODEL_PACKAGE)
+"""Packages with explicit module inventories whose shared libraries must replay."""
+
+
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     """One check for each package folder of the runtime under test, so a new package needs no new test."""
     if "package" in metafunc.fixturenames:
@@ -45,7 +49,7 @@ def replay_targets(lakefile: dict[str, object]) -> list[str]:
     their root-module replay does not request another executable link.
     """
     libraries = [f"{lakefile['name']}/{library['name']}" for library in lakefile.get("lean_lib", [])]
-    native = [f"{library}:shared" for library in libraries] if lakefile["name"] == MODEL_PACKAGE else []
+    native = [f"{library}:shared" for library in libraries] if lakefile["name"] in NATIVE_PRODUCERS else []
     executables = [f"+{executable.get('root', executable['name'])}" for executable in lakefile.get("lean_exe", [])]
     return [*libraries, *native, *executables]
 
@@ -59,7 +63,7 @@ def test_package_output_compiles_nothing(package: str, runtime_root: Path, tmp_p
     """
     folder = runtime_root / "packages" / package
     lakefile = tomllib.loads((folder / "lakefile.toml").read_text())
-    if lakefile["name"] == MODEL_PACKAGE:
+    if lakefile["name"] in NATIVE_PRODUCERS:
         assert all(not pattern.endswith((".*", ".+")) for library in lakefile["lean_lib"]
                    for pattern in library.get("globs", [])), (
             "Model native libraries need explicit module selections: filesystem glob order changes their link traces")

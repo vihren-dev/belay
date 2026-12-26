@@ -6,6 +6,7 @@ import tomllib
 
 import pytest
 
+from tests.test_concept_dag import PUBLIC_CORE
 from tests.model_finder_imports_test import FINDER_ROOT, compiler_imports, finder_import_problems, is_finder_module
 
 from tools.sync_model_lakefile import model_globs, package_modules
@@ -26,10 +27,9 @@ core."""
 CODEC_LIBRARY: str = "Belay.Sqlite.Model.Codec"
 """The Lake library of `lakefile.toml` that contains the transport codecs and error messages."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS: set[str] = {"Init"}
-"""The core uses only Lean's prelude; `Std` and the Lean compiler API add import cost it does not need."""
-ALLOWED_EXTERNAL_IMPORT_MODULES: set[str] = {"Lean.Meta.Tactic.Simp.RegisterCommand"}
-"""The one module outside the prelude that the core may import (ADR 0006, amendment of 2026-10-26): it gives
-`register_simp_attr`, for the named simp sets of the name-trace proofs. Any other `Lean` or `Std` import fails."""
+"""Allow Init and its children. The named exceptions below apply to exact module names."""
+ALLOWED_EXTERNAL_IMPORT_MODULES: set[str] = {"Lean.Meta.Tactic.Simp.RegisterCommand", *PUBLIC_CORE}
+"""Public shared facades and the `register_simp_attr` command for name-trace proofs (ADR 0006)."""
 
 
 def module_path(module: str) -> Path:
@@ -150,7 +150,7 @@ def test_root_imports_the_core_and_only_the_prelude() -> None:
     outside_prelude = [(module, dependency) for module, dependency in external
                        if dependency.split(".")[0] not in ALLOWED_EXTERNAL_IMPORT_ROOTS
                        and dependency not in ALLOWED_EXTERNAL_IMPORT_MODULES]
-    assert not outside_prelude, f"core modules import more than Lean's prelude: {outside_prelude}"
+    assert not outside_prelude, f"model modules import unexpected dependencies: {outside_prelude}"
     examples = sorted(module for module in reached if is_example_module(module))
     assert not examples, f"the root imports compiled examples: {examples}"
     codec = sorted(name for name in reached if name == CODEC_LIBRARY or name.startswith(CODEC_LIBRARY + "."))

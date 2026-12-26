@@ -333,7 +333,7 @@ theorem Output.equivalent_rows_iff (left right : Bags.Ranked (List Value) → Pr
     (first second : Bags.Ranked (List Value)) :
     (Output.rows first).Equivalent left right (.rows second) ↔ first.canon = second.canon := by
   rw [← Bags.Ranked.arrange_eq_iff_canon]
-  exact ⟨fun same => Bags.ND.ext same.2, fun same =>
+  exact ⟨fun same => ND.ext same.2, fun same =>
     ⟨rfl, fun list => iff_of_eq (congrFun same list)⟩⟩
 
 /-- An unordered pair and a choice of its two orders permit the same lists, although the

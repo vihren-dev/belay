@@ -1,6 +1,6 @@
 """Test of the warning policy of the Lean packages that a consumer project builds (issue #372).
 
-A consumer project replays the warnings of each module of `belay-sqlite-model`, `belay-sqlite-text` and
+A consumer project replays the warnings of each module of `belay-core`, `belay-sqlite-model`, `belay-sqlite-text` and
 `belay` in each of its own lake commands. The local build loop (`just dev-build`) and the Nix package
 builds (`build-support/lean-package.nix`) run `lake build --wfail` for these packages, so a new warning
 fails the build before it reaches a consumer.
@@ -13,7 +13,8 @@ import subprocess
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-CONSUMER_PACKAGES = {"belay-sqlite-model": "modelPackage", "belay-sqlite-text": "textPackage", "belay": "surfacePackage"}
+CONSUMER_PACKAGES = {"belay-core": "corePackage", "belay-sqlite-model": "modelPackage",
+                     "belay-sqlite-text": "textPackage", "belay": "surfacePackage"}
 """The package folders under `packages/` that a consumer project builds, and their Nix attributes."""
 
 

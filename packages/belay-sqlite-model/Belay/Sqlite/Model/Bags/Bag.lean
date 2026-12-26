@@ -1,5 +1,7 @@
 module
 
+public import Belay.Core.Nondeterminism.Exec
+
 public section
 
 set_option doc.verso true
@@ -8,7 +10,7 @@ set_option doc.verso true
 # Bags of rows
 
 SQLite does not promise an order for the rows of a query without ORDER BY. Such rows form a
-bag: a list up to permutation. This module defines bags, nondeterministic results, and the
+bag: a list up to permutation. This module defines bags and the
 operations relational algebra applies to them.
 -/
 
@@ -17,45 +19,6 @@ namespace Belay.Sqlite.Model.Bags
 /-- Rows whose order SQLite does not promise: lists up to permutation. For example, the bags of
 {lit}`[1, 2]` and {lit}`[2, 1]` are equal, and the bags of {lit}`[1, 1]` and {lit}`[1]` are not. -/
 @[expose] def Bag (α : Type) : Type := Quotient (List.isSetoid α)
-
-/-!
-# Nondeterministic results
-
-A query denotes the set of results that SQLite may give. {lit}`ND α` is that set, given as a
-predicate on {lit}`α`. The monad structure composes the steps of a query plan: a later step may
-depend on the result that an earlier step gave.
--/
-
-/-- The results that a computation may give. SQLite may return any of them. -/
-@[expose] def ND (α : Type) : Type := α → Prop
-
-/-- The monad of result sets. {lit}`pure a` permits only {lit}`a`. {lit}`m >>= f` permits each result of
-{lit}`f a`, for each result {lit}`a` that {lit}`m` permits. -/
-instance : Monad ND where
-  pure a := fun b => b = a
-  bind m f := fun b => ∃ a, m a ∧ f a b
-
-/-!
-# Certain results and inclusion of result sets
-
-A computation is certain when it permits exactly one result. One result set is included in
-another when the second permits each result of the first. {lit}`bind` keeps inclusion, so a step
-that permits fewer results gives a composition that permits fewer results. The sample lemmas
-build one permitted result of a composition from one result of each step.
--/
-
-namespace ND
-variable {α β : Type}
-
-/-- {lit}`m` is certain: it is {lit}`pure a` for a result {lit}`a`, so it permits exactly one
-result. For example, {lit}`pure 1` is certain. -/
-@[expose] def Certain (m : ND α) : Prop := ∃ a, m = pure a
-
-/-- Inclusion of result sets: {lit}`m₁ ≤ m₂` when {lit}`m₂` permits each result that {lit}`m₁`
-permits. -/
-instance : LE (ND α) := ⟨fun m₁ m₂ => ∀ a, m₁ a → m₂ a⟩
-
-end ND
 
 namespace Bag
 variable {α β γ : Type}
