@@ -43,7 +43,8 @@ def test_catalog_keeps_legacy_sql_and_complete_outputs(authored: dict[str, dict[
     """Check the retained SQL, complete outputs and modeled verdicts of the authored catalog.
     Agreement covers the CREATE INDEX, COLLATE NOCASE, CHECK and DROP INDEX cases of ADR 0014,
     index-if-not-exists (ADR 0030), and the bound parameters of ADR 0019. The two IMMEDIATE
-    cases cover a successful BEGIN and a foreign-key error. Four cases have model restrictions."""
+    cases cover a successful BEGIN and a foreign-key error. The typed values case
+    now reads the physical rowid next to each value and its SQLite storage class."""
     for name, setup, sql, tags in requirement_definitions():
         record = authored[name]
         assert (record["setupSql"], record["migrationSql"], record["requirements"]) == (setup, sql, tags)
@@ -56,8 +57,12 @@ def test_catalog_keeps_legacy_sql_and_complete_outputs(authored: dict[str, dict[
             output_wire(event)
             assert event["columnCount"] == len(event["columns"])
     result = replay(list(authored.values()), runtime_root)
-    assert result["counts"] == {"MODEL_UNSUPPORTED": 4, "AGREE": 39}
+    assert result["counts"] == {"MODEL_UNSUPPORTED": 3, "AGREE": 40}
     verdicts = {case["name"]: case["verdict"] for case in result["cases"]}
+    assert verdicts["typed-values-edges"] == "AGREE"
+    assert {name for name, verdict in verdicts.items() if verdict == "MODEL_UNSUPPORTED"} == {
+        "transaction-trigger-cascade-counts", "savepoint-rollback", "index-subquery",
+    }
     assert verdicts["clock-format-default-trigger"] == "AGREE"
     assert verdicts["begin-immediate"] == verdicts["foreign-key-failure"] == "AGREE"
 
