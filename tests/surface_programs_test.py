@@ -30,7 +30,8 @@ def test_program_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
     `Belay/Sqlite/Program/Monad.lean`, `query` and `single` of `Belay/Sqlite/Claims/Queries.lean`, the
     laws of `Belay/Sqlite/Program/RunLaws.lean` and `Belay/Sqlite/Program/RunLaws.lean`, the clock of
     `Belay/Sqlite/Program/Script.lean`): `query` and `single` on each output kind; a clock read that ends a
-    program; a tied read that determines a write and its readback; the run of `send s` as the model's run
+    program; a tied read that determines a write and its readback;
+    a mixed INSERT with a covered order and a gap in Sql.Branch (Claims/ExecutionBranches.lean); the run of `send s` as the model's run
     of `s`; the clock's text under `clockAt` and `Output.unmodeled` without a clock; the counters
     of `Env` (`Env.newConnection`, a write that sets a counter under `Env.default`, and a read of an
     unknown counter); and the concrete replies and transaction traces

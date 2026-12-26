@@ -29,22 +29,22 @@ private theorem sample_only {out : Output} (unique : out.choosesResults = false)
 
 /-- Whether the program has one branch from the clock, index and connection: every continued step
 along the actual run has no further execution ({name}`RunStep.executions` is the one execution of the
-step) and gives an output that is not a choice between results. A stopped step has one
-branch by itself. The check follows the actual run only; it reads no other branch, because it
+step) and gives an output that is not a choice between results. An incomplete step cannot certify
+uniqueness. The check follows the actual run only; it reads no other branch, because it
 shows that there is none. -/
 def Sql.hasOneBranch {α : Type} (clock : Option Clock) : Sql α → Nat → Connection → Bool
   | .pure _, _, _ => true
   | .exec statement values rest, index, connection =>
     match runScriptStep runContext clock index connection statement values with
-    | .ended _ => true
+    | .ended _ => false
     | .continued output next others =>
       others.isEmpty && !Model.Output.choosesResults output && (match Reply.sample? output with
         | none => false
         | some x => (rest x).hasOneBranch clock (index + 1) next)
 
 /-- For every program that has one branch from a context, a result is a branch of the program exactly
-when it is the actual run. Proof sketch: induction on the program. A pure program and a stopped step
-have only their own result. A continued step has no further executions and its output is not a choice
+when it is the actual run. Proof sketch: induction on the program. A pure program has a single result.
+An incomplete step fails the premise. A continued step has no further executions and its output is not a choice
 between results, so the only permitted output is the actual one, and the claim for the rest applies. -/
 theorem Sql.branch_iff_actual {α : Type} (program : Sql α) :
     ∀ (clock : Option Clock) (index : Nat) (connection : Connection) (result : SqlRun α),
@@ -59,8 +59,7 @@ theorem Sql.branch_iff_actual {α : Type} (program : Sql α) :
     intro clock index connection result one
     cases step : runScriptStep runContext clock index connection statement values with
     | ended reason =>
-      rw [Sql.branch_stopped_iff step]
-      simp [Sql.runFrom, step]
+      simp [Sql.hasOneBranch, step] at one
     | continued output next others =>
       simp only [Sql.hasOneBranch, step, Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_iff] at one
       obtain ⟨⟨rfl, notChoice⟩, restOne⟩ := one

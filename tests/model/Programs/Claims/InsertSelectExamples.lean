@@ -163,4 +163,32 @@ def overflowWindow : Resolved.Query :=
   { rows := [[.integer (-9223372036854775808)], [.integer 1]], width := 1,
     fault := .none } true).isNone
 
+/-- Check {name}`partialExecutions` and {name}`runScriptStep` on an incomplete INSERT SELECT.
+Scanning the maximum integer before NULL needs random rowid allocation.
+Use both index directions so either access path can be the one that reads
+NULL first and writes rowids 1 and the maximum. -/
+def mixedCopy (maximumFirst : Bool) : Bool :=
+  let maxId := Value.integer 9223372036854775807
+  let values := if maximumFirst then [[maxId], [.null]] else [[.null], [maxId]]
+  let source := indexedSource.map fun stmt => match stmt with
+    | .createIndex name unique table keys filter =>
+      .createIndex name unique table (keys.map fun key => { key with descending := !maximumFirst }) filter
+    | other => other
+  let setup := source ++ [createIdTarget, insertParameter, insertParameter]
+  let c := (runScriptFrom context none 0 start (bindValues setup ([[], [], []] ++ values))).connection
+  let copy := Syntax.Statement.insertSelect (name! "t") (some [name! "id"])
+    { columns := [.expression (.identifier (name! "x") .none) none "x"],
+      source := some { table := name! "s", alias := none }, joins := [], filter := none,
+      groupBy := [], orderBy := [], limit := none, offset := none } []
+  let step := runScriptStep context none 5 c copy []
+  let known := partialExecutions context none 5 c copy []
+  let outputs := known.map fun execution =>
+    (execution.output, (execution.next.state.database.table 2).map fun t => t.scanRows.map Row.values)
+  match step with
+  | .ended _ => outputs == [(.done 2, some [[.integer 1], [maxId]])]
+  | .continued .. => false
+
+#guard mixedCopy true
+#guard mixedCopy false
+
 end Belay.Sqlite.Model.InsertSelectExamples

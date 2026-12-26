@@ -32,7 +32,19 @@ theorem Sql.branch_index_iff {α : Type} (program : Sql α) (clock : Option Cloc
       (fun assignment member => constant assignment member _ _)
     cases step : runScriptStep runContext clock first connection statement values with
     | ended reason =>
-      rw [Sql.branch_stopped_iff step, Sql.branch_stopped_iff (same.symm.trans step)]
+      rw [Sql.branch_stopped_iff step, Sql.branch_stopped_iff (same.symm.trans step),
+        partialExecutions_index runContext clock first second connection statement values
+          (fun assignment member => constant assignment member _ _)]
+      apply or_congr_right
+      have permits := runScriptPermits_index runContext clock first second connection statement
+        values (fun assignment member => constant assignment member _ _)
+      constructor
+      · rintro ⟨found, member, selected, tail, choice, branch, rfl⟩
+        exact ⟨found, member, selected, tail, permits ▸ choice,
+          (later selected (first + 1) (second + 1) found.next tail).1 branch, rfl⟩
+      · rintro ⟨found, member, selected, tail, choice, branch, rfl⟩
+        exact ⟨found, member, selected, tail, permits ▸ choice,
+          (later selected (first + 1) (second + 1) found.next tail).2 branch, rfl⟩
     | continued output next others =>
       rw [Sql.branch_continued_executions_iff step, Sql.branch_continued_executions_iff (same.symm.trans step)]
       have permits := runScriptPermits_index runContext clock first second connection statement

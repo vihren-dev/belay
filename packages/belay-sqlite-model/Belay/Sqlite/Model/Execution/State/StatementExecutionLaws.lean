@@ -81,7 +81,7 @@ theorem StatementExecution.ofAlternatives_mem {index : Nat} {parameters : List V
   intro traced member
   obtain ⟨alternative, inAlternatives, built⟩ := List.mapM_except_mem _ _ _ listed traced member
   refine ⟨alternative, inAlternatives, ?_⟩
-  simp only [StatementExecution.ofRun] at built
+  simp only [StatementExecution.traceAlternative, StatementExecution.ofRun] at built
   cases produced : Output.ofStep value parameters resolved connection.state alternative.toRun
       (advanceRun index resolved connection.state alternative.toRun) with
   | unmodeled reason => simp [produced, Except.map] at built
@@ -104,7 +104,7 @@ theorem StatementExecution.ofAlternatives_continues {index : Nat} {parameters : 
     ∀ traced ∈ further, traced.execution.output.endsRun = false := by
   intro traced member
   obtain ⟨alternative, _, built⟩ := List.mapM_except_mem _ _ _ listed traced member
-  simp only [StatementExecution.ofRun] at built
+  simp only [StatementExecution.traceAlternative, StatementExecution.ofRun] at built
   cases produced : Output.ofStep value parameters resolved connection.state alternative.toRun
       (advanceRun index resolved connection.state alternative.toRun) with
   | unmodeled reason => simp [produced, Except.map] at built

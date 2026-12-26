@@ -18,16 +18,16 @@ if
 * the property holds at position 0 for the connection where the branch starts, and that connection is valid,
 * and, for every position {lit}`n` in the list, every index and every connection where the property holds at
   {lit}`n` and the state holds {name}`SqlState.Holds` for {lean}`Database.Valid Profile.pinned`: the next
-  connection of every execution of the step of statement {lit}`n` that has an output that is no error
-  satisfies the property at {lit}`n + 1`,
+  connection of every {name}`Sql.Witnessed` execution of statement {lit}`n` with a nonerror output
+  satisfies the property at {lit}`n + 1`. This includes covered orders of incomplete steps,
 
 then the property holds at the length of the list for the connection where the branch ends. In plain words, a
 fact that each step keeps, whichever of its executions the branch takes, holds at the end of every branch that
 succeeds. The statement says nothing about a branch that stops or has an error output, and nothing about the
 index or the counters (the step premise holds for every index). Proof sketch: induction on the statements. A
 stopping step has no value. After a continuing step, the branch takes an execution
-({name}`Sql.branch_continued_executions_iff`) whose output is no error
-by the trace hypothesis, the next connection is valid ({name}`runScriptStep_valid`) and the rest of
+whose output is no error by the trace hypothesis. Both kinds of witness give a valid
+next connection ({name}`runScriptStep_valid` and {name}`partialExecutions_valid`) and the rest of
 the branch is a branch of the remaining statements ({name}`Sql.branch_map_iff`), to which the induction
 hypothesis applies with the property shifted by one position. -/
 theorem sendStatements_branch_invariant (statements : List (Syntax.Statement × List Value)) :
@@ -38,8 +38,7 @@ theorem sendStatements_branch_invariant (statements : List (Syntax.Statement × 
       connection.state.Holds (Database.Valid Profile.pinned) → Inv 0 connection →
       (∀ (n : Nat) (inList : n < statements.length) (index : Nat) (connection : Connection),
         connection.state.Holds (Database.Valid Profile.pinned) → Inv n connection →
-        ∀ output next others, runScriptStep runContext clock index connection statements[n].1 statements[n].2 =
-          .continued output next others → ∀ found ∈ (RunStep.continued output next others).executions,
+        ∀ found, Sql.Witnessed clock index connection statements[n].1 statements[n].2 found →
           found.output.isError = false → Inv (n + 1) found.next) →
       Inv statements.length result.connection := by
   induction statements with
@@ -50,25 +49,26 @@ theorem sendStatements_branch_invariant (statements : List (Syntax.Statement × 
   | cons head rest later =>
     rcases head with ⟨statement, values⟩
     intro Inv clock index connection result branch returned ok valid start advance
-    cases step : runScriptStep runContext clock index connection statement values with
-    | ended reason =>
-      obtain rfl := (Sql.branch_stopped_iff (rest := fun output => (sendStatements rest).map (output :: ·)) step _).mp
-        branch
-      simp at returned
-    | continued output next others =>
-      obtain ⟨found, member, selected, tail, choice, tailBranch, rfl⟩ :=
-        (Sql.branch_continued_executions_iff (rest := fun output => (sendStatements rest).map (output :: ·)) step _).mp
-          branch
+    change (Sql.exec statement values fun output => (sendStatements rest).map (output :: ·)).Branch _ _ _ _ at branch
+    cases branch with
+    | stopped => contradiction
+    | @continued _ _ _ _ _ _ _ _ _ found _ _ step member _ tailBranch
+    | @covered _ _ _ _ _ _ _ found _ _ step member _ tailBranch =>
       obtain ⟨first, firstBranch, rfl⟩ := (Sql.branch_map_iff _ _ _ _ _ _).mp tailBranch
       simp only [List.allOk, ResponseStatus.ok, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at ok
       have noError : found.output.isError = false := ok.1.1
-      have reached := advance 0 (Nat.succ_pos _) index connection valid start output next others step found member noError
-      have foundValid := runScriptStep_valid (profile := Profile.pinned) runContext clock index statement values rfl rfl
-        valid found (by rw [step]; exact member)
+      have witnessed : Sql.Witnessed clock index connection statement values found := by
+        first | exact .inl ⟨_, _, _, step, member⟩ | exact .inr member
+      have reached := advance 0 (Nat.succ_pos _) index connection valid start found witnessed noError
+      have foundValid : found.next.state.Holds (Database.Valid Profile.pinned) := by
+        rcases witnessed with ⟨_, _, _, continued, mem⟩ | mem
+        · exact runScriptStep_valid runContext clock index statement values rfl rfl valid found
+            (by rw [continued]; exact mem)
+        · exact partialExecutions_valid _ _ _ _ _ valid _ mem
       exact later (fun n => Inv (n + 1)) clock (index + 1) found.next first firstBranch
         (by simpa using returned) ok.2 foundValid reached
-        (fun n inList index' connection' valid' holds output' next' others' step' found' member' noError' =>
-          advance (n + 1) (Nat.succ_lt_succ inList) index' connection' valid' holds output' next' others' step' found'
+        (fun n inList index' connection' valid' holds found' member' noError' =>
+          advance (n + 1) (Nat.succ_lt_succ inList) index' connection' valid' holds found'
             member' noError')
 
 /-! Success of a sent script along a property of its steps (ADR 0017, S6). A script with an INSERT from a query
@@ -240,11 +240,13 @@ theorem sendStatements_branch_resolveState {statements : List (Syntax.Statement 
   have reached := sendStatements_branch_invariant statements
     (fun n connection => connection.resolveState = initial.atPrefix resolved n)
     clock index c result branch returned ok valid start (by
-      intro n bound i conn _ same output next others step execution member good
+      intro n bound i conn _ same execution witnessed good
       have atStmt : (statements.map Prod.fst)[n]? = some statements[n].1 := by simp [bound]
       obtain ⟨r, _, resolution⟩ := resolveFrom_atPrefix checked atStmt
       rw [← same] at resolution
-      exact runScriptStep_resolveState resolution step member good)
+      rcases witnessed with ⟨_, _, _, step, member⟩ | member
+      · exact runScriptStep_resolveState resolution step member good
+      · exact (partialExecutions_frame resolution member good).1)
   obtain ⟨ended, length⟩ := resolveFrom_final checked
   rw [List.length_map] at length
   simpa [ResolveState.atPrefix, ← length, ended] using reached
@@ -269,12 +271,19 @@ theorem sendStatements_branch_keepsTable {statements : List (Syntax.Statement ×
     (fun n conn => conn.resolveState = initial.atPrefix resolved n ∧
       initial.TableAtPrefix resolved n position table conn.state.database)
     clock index c result branch returned ok valid ⟨start, ResolveState.tableAtPrefix_zero present⟩ (by
-      intro n bound i conn _ held output next others step execution member good
+      intro n bound i conn _ held execution witnessed good
       have atStmt : (statements.map Prod.fst)[n]? = some statements[n].1 := by simp [bound]
-      obtain ⟨r, _, resolution⟩ := resolveFrom_atPrefix checked atStmt
+      obtain ⟨r, atR, resolution⟩ := resolveFrom_atPrefix checked atStmt
       rw [← held.1] at resolution
-      exact ⟨runScriptStep_resolveState resolution step member good,
-        runScriptStep_tableAtPrefix checked atStmt held.1 held.2 step member good⟩)
+      rcases witnessed with ⟨_, _, _, step, member⟩ | member
+      · exact ⟨runScriptStep_resolveState resolution step member good,
+          runScriptStep_tableAtPrefix checked atStmt held.1 held.2 step member good⟩
+      · obtain ⟨same, keep⟩ := partialExecutions_frame resolution member good
+        refine ⟨same, fun p check => ?_⟩
+        rw [ResolveState.tablePosition_succ atR] at check
+        obtain ⟨old, previous, moved⟩ := Option.bind_eq_some_iff.mp check
+        rw [← held.1] at moved
+        exact keep _ _ _ moved (held.2 old previous))
   exact reached.2 destination kept
 
 end Belay.Sqlite

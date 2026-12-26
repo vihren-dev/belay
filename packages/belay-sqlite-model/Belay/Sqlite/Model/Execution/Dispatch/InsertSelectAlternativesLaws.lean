@@ -144,7 +144,7 @@ theorem StatementExecution.ofAlternatives_ok_of_ready (index : Nat) (parameters 
     intro alternative member
     have output := Output.ofStep_insertSelect_ne_unmodeled value parameters target cells source clauses returning algorithm
       subqueries none connection.state index alternative.toRun (modeled alternative member)
-    unfold StatementExecution.ofRun
+    unfold StatementExecution.traceAlternative StatementExecution.ofRun
     dsimp only
     split
     · rename_i reason same

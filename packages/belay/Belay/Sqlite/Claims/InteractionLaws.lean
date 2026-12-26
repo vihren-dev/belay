@@ -34,7 +34,7 @@ theorem pre_issue {A : Type} (ctx : ResolveContext) (allow : Bool)
   cases h : runScriptStep ctx s.clock s.index s.connection q.statement q.values with
   | ended =>
     constructor
-    · exact fun all => all (stopped q) rfl
+    · exact fun all => all (stopped q) (.inl rfl)
     · exact False.elim
   | continued output next others =>
     constructor

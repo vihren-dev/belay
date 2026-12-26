@@ -113,6 +113,18 @@ private theorem last_choice {statements : List (Syntax.Statement × List Value)}
           .continued (rest := fun picked => Sql.pure (xs ++ [picked]))
             step member ok (.pure _ _ _ _)
         exact ⟨_, prior.bind_return hv finish later, rfl, by simp⟩
+      | @covered _ _ _ _ _ _ _ found selected result step member choice pureBranch =>
+        cases pureBranch
+        simp at last
+        subst out
+        refine ⟨_, ⟨selected, by simp, choice⟩, ?_⟩
+        intro reply ok
+        have later : (finish xs).Branch clock (index + first.outputs.length) first.connection
+            { outputs := [found.output], replies := [reply], connection := found.next,
+              value := some (xs ++ [reply]) } :=
+          .covered (rest := fun picked => Sql.pure (xs ++ [picked]))
+            step member ok (.pure _ _ _ _)
+        exact ⟨_, prior.bind_return hv finish later, rfl, by simp⟩
 
 /-- A plan using a listed descriptor permits each of its concrete replies.
 Every observation describes a returned run with a final reply. -/

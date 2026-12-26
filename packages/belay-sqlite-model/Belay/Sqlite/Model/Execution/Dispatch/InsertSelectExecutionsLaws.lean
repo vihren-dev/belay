@@ -106,7 +106,7 @@ theorem StatementExecution.insertSelect_others {index target : Nat} {value : Int
     ⟨ofWriteEffect connection index other.counts (insertSelectSuccessOutput eval returning other.counts other.keyRows)
       other.effect, other.toRun, advanceRun index stmt connection.state other.toRun⟩
   rw [mapM_known _ traced run.alternatives (fun other mem => by
-    dsimp only
+    dsimp only [traceAlternative]
     rw [ofRun_insertSelect other.toRun (modeled other mem)]
     rfl)]
   simp [Except.map, List.map_map, traced, Function.comp_def, eval, stmt]

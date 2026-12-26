@@ -73,6 +73,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStepLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaValidityLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunAppendLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.CoverageLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptStructureLaws
@@ -100,6 +101,7 @@ public import Belay.Sqlite.Model.Execution.Frame.PlainWriteFrameLaws
 public import Belay.Sqlite.Model.Execution.Frame.ReadOnlyShelterLaws
 public import Belay.Sqlite.Model.Execution.Frame.RunStates
 public import Belay.Sqlite.Model.Execution.Frame.SchemaTablePathLaws
+public import Belay.Sqlite.Model.Execution.Frame.CoverageFrameLaws
 public import Belay.Sqlite.Model.Execution.Frame.ScriptRunClockLaws
 public import Belay.Sqlite.Model.Execution.Frame.ScriptRunPositionsLaws
 public import Belay.Sqlite.Model.Execution.Frame.StatementKeepsLaws

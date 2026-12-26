@@ -266,7 +266,7 @@ theorem StatementExecution.ofAlternatives_counters (index : Nat) (parameters : L
   | cons alternative rest ih =>
     have head := StatementExecution.ofRun_counters parameters same resolved after value alternative.toRun known
       (advanceRun_counters index resolved alternative.toRun same.1)
-    simp only [StatementExecution.ofAlternatives, List.mapM_cons] at ih ⊢
+    simp only [StatementExecution.ofAlternatives, List.mapM_cons, StatementExecution.traceAlternative] at ih ⊢
     revert head ih
     generalize StatementExecution.ofRun parameters first resolved after value alternative.toRun
       (advanceRun index resolved first.state alternative.toRun) = firstHead
