@@ -1,6 +1,7 @@
 module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Bags.ArrangeLaws
+public import Belay.Sqlite.Model.Bags.AssignmentLaws
 public import Belay.Sqlite.Model.Bags.BagLaws
 public import Belay.Sqlite.Model.Bags.CanonicalLaws
 public import Belay.Sqlite.Model.Bags.ChoiceLaws

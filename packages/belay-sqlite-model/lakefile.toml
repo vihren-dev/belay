@@ -14,6 +14,8 @@ globs = [
   "Belay.Sqlite.Model",
   "Belay.Sqlite.Model.Bags",
   "Belay.Sqlite.Model.Bags.ArrangeLaws",
+  "Belay.Sqlite.Model.Bags.Assignment",
+  "Belay.Sqlite.Model.Bags.AssignmentLaws",
   "Belay.Sqlite.Model.Bags.Bag",
   "Belay.Sqlite.Model.Bags.BagLaws",
   "Belay.Sqlite.Model.Bags.Canonical",
