@@ -26,7 +26,7 @@ def test_program_laws_preserve_connection_and_next_index(runtime_root: Path, tmp
 
 def test_success_checks_actual_and_alternative_continuations(runtime_root: Path, tmp_path: Path) -> None:
     """Succeeds rejects both a failing LIMIT alternative and a raw continuation that fails only
-    on the actual oneOf wrapper; the fixtures also cover clock inputs, random and generic laws."""
+    on the sampled row; the fixtures also cover clock inputs, random and generic laws."""
     result = run_command(surface_command(runtime_root, fixture_file("SuccessBranches.lean"), tmp_path),
                          cwd=tmp_path, timeout=60)
     assert result.returncode == 0, result.diagnostic()

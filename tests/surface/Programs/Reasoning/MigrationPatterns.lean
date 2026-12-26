@@ -1,3 +1,4 @@
+import Belay.Sqlite.Claims.Determinism
 import ExecutionViewComparisons
 import Belay.Sqlite.Claims.Migration
 
@@ -9,7 +10,7 @@ namespace MigrationPatternExamples
 open Belay.Sqlite Belay.Sqlite.Model ExecutionViewComparisonExamples
 
 /-- The migration succeeds initially but collides after the application inserts its key. -/
-def migration : Sql (List Output) := send (sql r"INSERT INTO t VALUES (3, 30)")
+def migration : Sql (List Reply) := send (sql r"INSERT INTO t VALUES (3, 30)")
 
 /-- The application returns a structured value after inserting the migration's future key. -/
 def application : Sql (Nat × String) :=
@@ -28,8 +29,8 @@ theorem returned_application :
     let left := (Migration.before application migration).runFrom initial.clock initial.index initial.connection
     let right := (Migration.after migration application).runFrom initial.clock initial.index initial.connection
     left.value = some (7, "application") ∧ right.value = some (7, "application") ∧
-    (Migration.beforeView application migration).project left.outputs = [.done 1, .error 19] ∧
-    (Migration.afterView migration application).project right.outputs = [.error 19] := by decide +kernel
+    (Migration.beforeView application migration).project left.outputs left.replies = [.done 1, .error 19] ∧
+    (Migration.afterView migration application).project right.outputs right.replies = [.error 19] := by decide +kernel
 
 /-- The moved migration fails, but the original success domain remains inhabited;
 the claimed full commutation is false. Proof sketch: instantiate the original domain
@@ -43,10 +44,10 @@ theorem moved_failure_not_hidden : ¬ Migration.CommutesAt migration (fun _ => T
       (Migration.afterView migration application).fullObservation initial
         ((Migration.after migration application).runFrom initial.clock initial.index initial.connection) := by
     intro equal
-    have outputs := congrArg (fun observed => observed.2.outputs.length) equal
+    have outputs := congrArg (fun observed => observed.2.replies.length) equal
     have impossible : (3 : Nat) = 2 := outputs
     cases impossible
-  exact unequal (observationProfile_actual same)
+  exact unequal (Sql.profile_samples (s := initial) same (by decide +kernel))
 
 /-- A migration that already fails at the original context lies outside the convenient
 domain. This is a vacuous comparison, not a proof that either program succeeds. -/
@@ -72,7 +73,7 @@ theorem counters_remain_visible :
     ¬ (Sql.View.quiet one).EquivAt (Sql.View.quiet write) initial := by
   dsimp only
   intro same
-  have count := congrArg (fun observed => observed.2.connection.state.counters.totalChanges) (observationProfile_actual same)
+  have count := congrArg (fun observed => observed.2.connection.state.counters.totalChanges) (Sql.profile_samples (s := initial) same (by decide +kernel))
   have impossible : (some 0 : Option Nat) = some 1 := count
   cases impossible
 

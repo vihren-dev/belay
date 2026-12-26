@@ -116,8 +116,8 @@ theorem FreshEnsures.ifOkWith_iff {α : Type} (program : Sql α) (pre : Database
 
 /-- For every script or program and database predicate, success over all admitted databases and
 complete environments ({name}`Succeeds`) is the fresh run with {lit}`andOk ⌜True⌝`. Both sides
-quantify the same databases and complete environments, and keep the raw and every concrete
-{name}`Output.oneOf` continuation. Proof sketch: {name}`Sql.andOk_complete_iff`. -/
+quantify the same databases and complete environments, and keep every concrete
+reply continuation. Proof sketch: {name}`Sql.andOk_complete_iff`. -/
 theorem Succeeds.iff_ensures {σ α : Type} [Runnable σ α] (program : σ) (pre : Database → Prop) :
     Succeeds program pre ↔ FreshEnsures (Runnable.toSql program) pre (andOk ⌜True⌝) :=
   (show Succeeds program pre ↔ Succeeds (Runnable.toSql program) pre from Iff.rfl).trans
@@ -244,7 +244,7 @@ observation in the context of that clock, index zero and that connection. Proof 
 definitions match the script in the same way and pass index zero. -/
 theorem Script.observeTwoState_eq_in (script : Script) (initial : Database.Raw) (connection : Connection)
     (clock : Option Clock) :
-    script.observeTwoState initial connection clock = script.observeTwoStateIn initial ⟨clock, 0, connection, []⟩ := by
+    script.observeTwoState initial connection clock = script.observeTwoStateIn initial ⟨clock, 0, connection, [], []⟩ := by
   unfold Script.observeTwoState Script.observeTwoStateIn
   rfl
 

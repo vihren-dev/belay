@@ -211,11 +211,9 @@ A premise goes through its compiled test: through {name}`TestOutcome.implies` wh
 not use its proof, else through {name}`screenPremise`, so that later binders can use the proof.
 An input comes from the selector. A conclusion gives the outcome of its compiled test
 ({name}`SufficientTest.outcome`). The compiled tests replace the decisions of programs, which
-are not compiled ({name}`SufficientTest.check`). An equivalence of programs compares its actual
-runs ({name}`refuteByActualRun?`): fails when they differ, else holds. Holds here means that
-the screen proposes nothing: the actual runs are its only test of such a relation, with a
-decided premise too, and equal actual runs alone give no evidence that a step has permitted
-results. The fuel bounds the binders. -/
+are not compiled ({name}`SufficientTest.check`). For equivalence, a differing sample
+proposes a counterexample only if one side certifies a single execution.
+All other comparisons are undecided. The fuel bounds the binders. -/
 def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM Expr
   | 0, _ => throwError "the claim has more binders than the screen follows"
   | fuel + 1, proposition => do
@@ -223,13 +221,17 @@ def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM 
       try return ← outcomeTerm proposition catch _ => pure ()
       if programRelationNames.any proposition.getAppFn.isConstOf then
         return ← withLocalDeclD `claimed proposition fun claimed => do
-          let actual ← mkAppM ``observationProfile_actual #[claimed]
-          let some (_, left, right) := (← inferType actual).eq?
+          let comparison ← sampleComparison claimed
+          let type ← inferType comparison
+          let some (_, unique, _) := type.bindingDomain!.eq?
+            | throwError "expected a Boolean singleton test"
+          let some (_, left, right) := type.bindingBody!.eq?
             | throwError "the actual runs of this relation cannot be compared"
           if left.containsFVar claimed.fvarId! || right.containsFVar claimed.fvarId! then
             throwError "the actual runs of this relation cannot be compared"
           let differ ← differenceTerm actualRunNesting left right
-          mkAppM ``cond #[differ, mkConst ``TestOutcome.fails, mkConst ``TestOutcome.holds]
+          mkAppM ``cond #[mkApp2 (mkConst ``Bool.and) unique differ,
+            mkConst ``TestOutcome.fails, mkConst ``TestOutcome.undecided]
     match ← whnf proposition with
     | .forallE name domain body _ =>
       if ← isProp domain then

@@ -1,4 +1,5 @@
-import Belay.Sqlite.Claims.ExecutionObservations
+import Belay.Sqlite.Program.EnvironmentLaws
+import Belay.Sqlite.Claims.FreshExecution
 
 set_option doc.verso true
 
@@ -6,29 +7,19 @@ set_option doc.verso true
 
 namespace Belay.Sqlite
 
-/-- The last output of the actual execution of {name}`send` and the predicate of last
-outputs permitted by its execution branches. An empty script produces {lean}`(none : Option Output)`.
-Only outputs produced by the script contribute to the profile. -/
-def Script.lastOutputProfile (s : Script) (start : ExecutionContext) :
-    Option Output × (Option Output → Prop) :=
-  observationProfile ((send s).runFrom start.clock start.index start.connection)
-    ((send s).Branch start.clock start.index start.connection)
-    (fun run => run.outputs.getLast?)
+/-- The permitted final replies of a script. A stopped branch gives
+{lit}`none`. A returning branch gives {lit}`some none` for an empty script
+or {lit}`some (some reply)` for the final reply. Earlier replies are hidden. -/
+def Script.lastOutputProfile (s : Script) (start : ExecutionContext) : Option (Option Reply) → Prop :=
+  observationProfile ((send s).Branch start.clock start.index start.connection)
+    (fun run => if run.value.isSome then some run.replies.getLast? else none)
 
-/-- For every database with the given catalog and every complete environment, the two scripts
-permit the same last outputs from the same fresh connection, and their actual last outputs are
-equal: neither script gives an output, or both give an output and the two outputs are equal.
-Two outputs are equal when they are of the same kind, and
-
-* for rows, the tie groups in their order and the rows of each group, with their duplicates and
-  without their order, are the same;
-* for a statement without rows, the number of changed rows is the same;
-* for an error, the result code is the same;
-* for a choice of results, the lists of ranked results are the same;
-* for a statement that the model does not describe, the reason is the same.
-
-Earlier errors can precede another output.
-Use {name}`Script.lastOutputProfile` to compare scripts at a supplied context. -/
+/-- For every database with the given catalog and every complete
+environment, the scripts admit exactly the same final observations
+from a fresh connection. Each reply includes the ordered row list,
+completion count or error code. A stop differs from an empty script.
+Earlier errors can precede another reply.
+Use {name}`Script.lastOutputProfile` for a supplied context. -/
 def Script.SameLastOn (a b : Script) (catalog : Database) : Prop :=
   ∀ db : Database, db.HasCatalog catalog → ∀ env : Env, env.Complete →
     a.lastOutputProfile (ExecutionContext.initial db env) = b.lastOutputProfile (ExecutionContext.initial db env)
@@ -47,13 +38,12 @@ macro_rules
 
 end LastOutput
 
-/-- A last-output plan maps a starting database and environment to an actual last output
-and a predicate describing all permitted last outputs. Use {lean}`(none : Option Output)` for
-an execution that produces no output. -/
-abbrev LastOutputPlan := Database → Env → Option Output × (Option Output → Prop)
+/-- A plan maps a starting database and environment to the set of
+last observations. Use {name}`Script.lastOutputProfile` for their meaning. -/
+abbrev LastOutputPlan := Database → Env → Option (Option Reply) → Prop
 
-/-- For every database with the given catalog and every complete environment, the plan
-gives exactly the actual and permitted last outputs of the script at the fresh connection. -/
+/-- For every database with the given catalog and every complete environment,
+the plan gives exactly the permitted last observations at a fresh connection. -/
 def LastOutputPlan.Correct (plan : LastOutputPlan) (script : Script) (catalog : Database) : Prop :=
   ∀ db : Database, db.HasCatalog catalog → ∀ env : Env, env.Complete →
     script.lastOutputProfile (.initial db env) = plan db env
@@ -73,36 +63,110 @@ theorem LastOutputPlan.sameLastOn_iff {p q : LastOutputPlan} {a b : Script} {cat
   · rw [left db schema env complete, right db schema env complete]
     exact same db schema env complete
 
-/-- If every branch of a send from a fresh connection ends with the given output, its
-profile has that actual output and permits precisely that output. Proof sketch: the actual
-run is one branch. Every witness of a permitted output therefore gives the same value. -/
-theorem Script.lastOutputProfile_of_check (p : Script) (db : Database) (env : Env) (out : Output)
-    (h : (send p).check (fun _ final => final.outputs.getLast? = some out) (.initial db env)) :
-    p.lastOutputProfile (.initial db env) = (some out, fun o => some out = o) := by
-  let s := ExecutionContext.initial db env
-  have every (run : SqlRun (List Output)) (branch : (send p).Branch s.clock s.index s.connection run) :
-      run.outputs.getLast? = some out := by
-    have h' := h _ branch
-    cases val : run.value <;> simp [val, ExecutionContext.finish, ExecutionContext.initial] at h' <;> exact h'
-  have actual := Sql.Branch.actual (send p) s.clock s.index s.connection
-  exact Prod.ext (every _ actual) (funext fun o => propext
-    ⟨fun ⟨run, branch, eq⟩ => (every run branch).symm.trans eq,
-     fun eq => ⟨_, actual, (every _ actual).trans eq⟩⟩)
+open Model
 
-/-- At a fresh connection, if both sends establish the same final output on every
-branch, their last-output profiles agree. Proof sketch: each actual run is a branch,
-so both profiles contain exactly the supplied output. -/
+/-- For every script branch that returns with the specified descriptor,
+its last reply satisfies the final step's predicate. Every other reply
+allowed there can replace it on another branch.
+Proof sketch: split off the last request. Keep the same prefix and final
+execution, and change only the choice passed to the pure continuation. -/
+private theorem last_choice {statements : List (Syntax.Statement × List Value)}
+    {clock index connection} {run : SqlRun (List Reply)} {out : Output}
+    (branch : (sendStatements statements).Branch clock index connection run)
+    (returned : run.value.isSome = true) (last : run.outputs.getLast? = some out) :
+    ∃ permits, (∃ reply, run.replies.getLast? = some reply ∧ Reply.Allowed permits out reply) ∧
+      ∀ reply, Reply.Allowed permits out reply →
+        ∃ other, (sendStatements statements).Branch clock index connection other ∧
+          other.value.isSome = true ∧ other.replies.getLast? = some reply := by
+  have reversed := statements.reverse_reverse
+  generalize statements.reverse = rev at reversed
+  cases rev with
+  | nil =>
+    simp at reversed
+    subst statements
+    obtain rfl := (Sql.branch_pure_iff _ _ _ _ _).mp branch
+    contradiction
+  | cons entry items =>
+    simp only [List.reverse_cons] at reversed
+    subst statements
+    rcases entry with ⟨stmt, params⟩
+    rw [sendStatements_append] at branch ⊢
+    let finish := fun xs : List Reply => Sql.exec stmt params fun reply => Sql.pure (xs ++ [reply])
+    obtain ⟨first, prior, rest⟩ := (Sql.branch_bind_iff _ finish _ _ _ _).mp branch
+    cases hv : first.value with
+    | none => simp [hv] at rest; subst run; contradiction
+    | some xs =>
+      simp only [hv] at rest
+      obtain ⟨tail, tailBranch, rfl⟩ := rest
+      change (Sql.exec stmt params fun reply => Sql.pure (xs ++ [reply])).Branch _ _ _ _ at tailBranch
+      cases tailBranch with
+      | stopped => contradiction
+      | @continued _ _ _ _ _ _ _ _ _ found selected result step member choice pureBranch =>
+        cases pureBranch
+        simp at last
+        subst out
+        refine ⟨_, ⟨selected, by simp, choice⟩, ?_⟩
+        intro reply ok
+        have later : (finish xs).Branch clock (index + first.outputs.length) first.connection
+            { outputs := [found.output], replies := [reply], connection := found.next,
+              value := some (xs ++ [reply]) } :=
+          .continued (rest := fun picked => Sql.pure (xs ++ [picked]))
+            step member ok (.pure _ _ _ _)
+        exact ⟨_, prior.bind_return hv finish later, rfl, by simp⟩
+
+/-- A plan using a listed descriptor permits each of its concrete replies.
+Every observation describes a returned run with a final reply. -/
+def LastOutputPlan.listed (out : Output) (observed : Option (Option Reply)) : Prop :=
+  ∃ reply, Reply.Allowed (fun _ => False) out reply ∧ some (some reply) = observed
+
+/-- At a fresh connection, if every branch of a script returns with the same
+listed descriptor, its last replies are exactly the replies of that descriptor.
+A predicate descriptor requires the query meaning and is excluded here.
+Proof sketch: every branch satisfies the check. Conversely, use the sample
+branch as a witness and vary the last reply with the same prefix. -/
+theorem Script.lastOutputProfile_of_check (p : Script) (db : Database) (env : Env) (out : Output)
+    (listed : ∀ r, out ≠ .permitted r)
+    (h : (send p).check (fun _ final => final.outputs.getLast? = some out) (.initial db env)) :
+    p.lastOutputProfile (.initial db env) = LastOutputPlan.listed out := by
+  let s := ExecutionContext.initial db env
+  have every (run : SqlRun (List Reply)) (branch : (send p).Branch s.clock s.index s.connection run) :
+      run.value.isSome = true ∧ run.outputs.getLast? = some out := by
+    have h' := h _ branch
+    cases val : run.value <;> simp [val, ExecutionContext.finish, ExecutionContext.initial] at h' ⊢
+    exact h'
+  have independent (permits : Bags.Ranked (List Value) → Prop) (reply : Reply) :
+      Reply.Allowed permits out reply ↔ Reply.Allowed (fun _ => False) out reply := by
+    cases out <;> cases reply <;> first | exact Iff.rfl | exact absurd rfl (listed _)
+  funext observed
+  apply propext
+  constructor
+  · rintro ⟨run, branch, rfl⟩
+    obtain ⟨ok, last⟩ := every run branch
+    obtain ⟨permits, ⟨reply, receives, allowed⟩, _⟩ := last_choice branch ok last
+    exact ⟨reply, (independent permits reply).mp allowed, by simp [ok, receives]⟩
+  · rintro ⟨reply, allowed, rfl⟩
+    have actual := Sql.Branch.actual (send p) s.clock s.index s.connection
+    obtain ⟨ok, last⟩ := every _ actual
+    obtain ⟨permits, _, choose⟩ := last_choice actual ok last
+    obtain ⟨run, branch, returned, receives⟩ := choose reply ((independent permits reply).mpr allowed)
+    exact ⟨run, branch, by simp [returned, receives]⟩
+
+/-- At a fresh connection, if both sends always return the same listed
+descriptor, their last-reply profiles agree.
+Proof sketch: both profiles allow exactly its replies. -/
 theorem Script.lastOutputProfile_eq_of_check (a b : Script) (db : Database) (env : Env) (out : Output)
+    (listed : ∀ r, out ≠ .permitted r)
     (left : (send a).check (fun _ final => final.outputs.getLast? = some out) (ExecutionContext.initial db env))
     (right : (send b).check (fun _ final => final.outputs.getLast? = some out) (ExecutionContext.initial db env)) :
     a.lastOutputProfile (ExecutionContext.initial db env) = b.lastOutputProfile (ExecutionContext.initial db env) := by
-  exact (a.lastOutputProfile_of_check db env out left).trans (b.lastOutputProfile_of_check db env out right).symm
+  exact (a.lastOutputProfile_of_check db env out listed left).trans
+    (b.lastOutputProfile_of_check db env out listed right).symm
 
 end Belay.Sqlite
 
 /-! Laws that change one result claim of a run ({name}`Belay.Sqlite.Run.returnsResult`) into
 another: a claim on each list that a ranked result permits ({name}`Belay.Sqlite.Run.returnsLists`)
-gives the claim on the rows that a program gets ({name}`Belay.Sqlite.Model.sampleRows`), and a
+gives the claim on the sample rows ({name}`Belay.Sqlite.Model.sampleRows`), and a
 claim on each row of the bag ({name}`Belay.Sqlite.Run.returnsRows`) is a claim on each row of
 each permitted list. -/
 
@@ -112,8 +176,7 @@ open Belay.Sqlite.Model
 
 /-- For every run and property {lit}`P` of a list of rows: if each list of rows that a result of
 the run permits has {lit}`P` ({name}`Run.returnsLists`), then the run returns a result whose rows
-in the order of its sample ({name}`sampleRows`) have {lit}`P`. The sample is the list that a
-program of a check gets for the result. Proof sketch: the sample is a list that the result
+in the order of its sample ({name}`sampleRows`) have {lit}`P`. Proof sketch: the sample is a list that the result
 permits ({name}`arrange_sampleRows`). -/
 theorem Run.returnsLists.sample {α : Type} {run : Run α} {property : List (List Value) → Prop}
     (holds : run.returnsLists property) : run.returnsResult fun result => property (sampleRows result) :=
@@ -160,8 +223,10 @@ theorem Run.query_returnsResult_iff {script : Script} (one : script.statements.l
   obtain ⟨statement, values⟩ := entry
   cases step : runScriptStep runContext env.clock 0 (db.raw.connection env.counters) statement values with
   | ended reason => simp [Run.returnsResult, Sql.runFrom, step, RunStep.output, Output.returnsResult]
-  | continued actual next others => simp [Run.returnsResult, Sql.runFrom, Sql.firstPermits, step,
-      RunStep.output]
+  | continued actual next others =>
+    obtain ⟨reply, hs⟩ := Reply.continued_sample step {output := actual, next} List.mem_cons_self
+    change Reply.sample? actual = some reply at hs
+    simp [Run.returnsResult, Sql.runFrom, Sql.firstPermits, step, hs, RunStep.output]
 
 /-- For every script of one statement, database, environment and property {lit}`E` of a result code:
 the run of the program {name}`query` of the script returns an error with {lit}`E`
@@ -179,7 +244,10 @@ theorem Run.query_returnsError_iff {script : Script} (one : script.statements.le
   obtain ⟨statement, values⟩ := entry
   cases step : runScriptStep runContext env.clock 0 (db.raw.connection env.counters) statement values with
   | ended reason => simp [Run.returnsError, Sql.runFrom, step, RunStep.output, Output.returnsError]
-  | continued actual next others => simp [Run.returnsError, Sql.runFrom, step, RunStep.output]
+  | continued actual next others =>
+    obtain ⟨reply, hs⟩ := Reply.continued_sample step {output := actual, next} List.mem_cons_self
+    change Reply.sample? actual = some reply at hs
+    simp [Run.returnsError, Sql.runFrom, step, hs, RunStep.output]
 
 /-- For every script of one statement, database, environment and property {lit}`Q` of a result: the
 run of the script ({name}`send`) returns a result with {lit}`Q` exactly when the output of the step of

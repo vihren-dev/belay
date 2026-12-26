@@ -18,9 +18,9 @@ theorem insertReturningWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.S
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.insert target rows (head :: tail) subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms insertReturningWithRules_trace
 
@@ -35,7 +35,7 @@ theorem upsertWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.Statement)
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.upsert target rows clauses [] algorithm subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
@@ -53,9 +53,9 @@ theorem upsertReturningWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.S
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.upsert target rows clauses (head :: tail) algorithm subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms upsertReturningWithRules_trace
 
@@ -69,7 +69,7 @@ theorem updateWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.Statement)
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.update target assignments filter [] subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
@@ -86,9 +86,9 @@ theorem updateReturningWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.S
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.update target assignments filter (head :: tail) subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms updateReturningWithRules_trace
 
@@ -102,7 +102,7 @@ theorem deleteWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.Statement)
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.delete target filter [] subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
@@ -119,9 +119,9 @@ theorem deleteReturningWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.S
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.delete target filter (head :: tail) subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms deleteReturningWithRules_trace
 

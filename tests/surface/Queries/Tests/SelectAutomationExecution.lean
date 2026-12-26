@@ -30,7 +30,7 @@ instance (result : Except Nat (List (List Value))) : Decidable (successfulOne re
   cases result <;> simp only [successfulOne] <;> infer_instance
 
 /-- Every branch of the actual SELECT succeeds with one non-NULL row. This includes
-the raw alternatives wrapper and every listed concrete output, by {name}`Sql.check`. -/
+every concrete reply from the listed alternatives, by {name}`Sql.check`. -/
 theorem all_choices_succeed :
     readOne.check (fun result _ => successfulOne result) (ExecutionContext.initial sample {}) := by
   decide +kernel
@@ -85,7 +85,7 @@ def prior : ExecutionContext :=
       foreignKeys := true
       recursiveTriggers := true
       state := { database := sample.raw, snapshot := some sample.raw, counters := { changes := some 7 } } }
-    outputs := [.done 3] }
+    outputs := [.done 3], replies := [.done 3] }
 
 /-- Every selected result reads the existing counter and statement clock. The next
 context retains the prefix, settings and open transaction, advances the index once,
@@ -93,19 +93,19 @@ and retains the same clock at the next index. This is not a fresh-run claim. -/
 theorem continuing_context :
     (query (sql r"SELECT changes(), CURRENT_TIMESTAMP FROM items LIMIT 1")).check
       (fun result final => result = .ok [[.integer 7, ("2025-01-08 00:00:00" : String)]] ∧
-        final.index = 8 ∧ final.outputs.head? = some (.done 3) ∧
+        final.index = 8 ∧ final.outputs.head? = some (.done 3) ∧ final.replies.head? = some (.done 3) ∧
         final.connection.foreignKeys = true ∧ final.connection.recursiveTriggers = true ∧
         final.connection.state.snapshot.isSome = true ∧
         final.connection.state.counters.changes = some 7 ∧
         final.clock.map (fun clock => clock 8) = some (212602449600000 + 86400000 * 8)) prior := by
   decide +kernel
 
-/-- The raw alternatives wrapper is a required observation. A postcondition that
-accepts the output of each one-row bag ({name}`Output.bag`) but refuses the wrapper still fails
-the SELECT check. -/
-theorem raw_wrapper_required :
-    ¬ (send (sql r"SELECT value FROM items LIMIT 1")).check
-      (fun outputs _ => outputs = [Output.bag [[.integer 1]]] ∨ outputs = [Output.bag [[.integer 2]]]) prior := by
+/-- Each continuation receives exactly one concrete row list.
+The prefix and the reply are both visible in the final trace. -/
+theorem concrete_alternatives :
+    (send (sql r"SELECT value FROM items LIMIT 1")).check
+      (fun replies final => final.replies = prior.replies ++ replies ∧
+        (replies = [.rows [[.integer 1]]] ∨ replies = [.rows [[.integer 2]]])) prior := by
   decide +kernel
 
 #print axioms all_choices_succeed
@@ -115,6 +115,6 @@ theorem raw_wrapper_required :
 #print axioms unsupported_is_not_vacuous
 #print axioms preparation_error
 #print axioms continuing_context
-#print axioms raw_wrapper_required
+#print axioms concrete_alternatives
 
 end SelectAutomationExecution

@@ -29,11 +29,11 @@ def initial : ExecutionContext :=
       counters := { changes := some 1, totalChanges := some 1, lastInsertRowid := some 1 } }
 
 /-- The migration: a table of emails that holds a copy of the email of the customer. -/
-def split : Sql (List Output) :=
+def split : Sql (List Reply) :=
   send (sql r"CREATE TABLE emails(id INTEGER PRIMARY KEY, email TEXT); INSERT INTO emails VALUES(1, 'a@x')")
 
 /-- The rollback: it drops the table of emails. -/
-def rollback : Sql (List Output) := send (sql r"DROP TABLE emails")
+def rollback : Sql (List Reply) := send (sql r"DROP TABLE emails")
 
 /-- The whole history as one script: the migration, the new write and read, the rollback, and the old
 read. -/
@@ -52,7 +52,7 @@ inductive EmailCall where
 /-- Both calls take no argument and give the outputs of their statement. -/
 @[reducible] def emailSignature : Signature EmailCall where
   Argument _ := Unit
-  Result _ := List Output
+  Result _ := List Reply
 
 /-- The interface before the migration: the email is a column of the customer. -/
 def oldEmails : Interface emailSignature
@@ -68,7 +68,7 @@ def newEmails : Interface emailSignature
 def emailPairing : Pairing emailSignature := ⟨oldEmails, newEmails⟩
 
 /-- The context that the quiet view gives after the actual run of a migration from a context. -/
-def reachedBy (migration : Sql (List Output)) (state : ExecutionContext) : ExecutionContext :=
+def reachedBy (migration : Sql (List Reply)) (state : ExecutionContext) : ExecutionContext :=
   (Sql.View.quiet migration).finish state (migration.runFrom state.clock state.index state.connection)
 
 /-- The context after the migration. -/
@@ -94,10 +94,10 @@ theorem forward_reads_agree_at_the_start :
 /-- The rollback loses the write. The new interface reads the written email at the context after the
 write, and the old interface reads the old email at the rolled-back context. -/
 theorem rollback_loses_the_write :
-    ((emailPairing.new.run .getEmail ()).runFrom afterWrite.clock afterWrite.index afterWrite.connection).outputs =
-      [Output.bag [[.text (bytes! "b@x")]]] ∧
-    ((emailPairing.old.run .getEmail ()).runFrom rolledBack.clock rolledBack.index rolledBack.connection).outputs =
-      [Output.bag [[.text (bytes! "a@x")]]] := by
+    ((emailPairing.new.run .getEmail ()).runFrom afterWrite.clock afterWrite.index afterWrite.connection).replies =
+      [Reply.rows [[.text (bytes! "b@x")]]] ∧
+    ((emailPairing.old.run .getEmail ()).runFrom rolledBack.clock rolledBack.index rolledBack.connection).replies =
+      [Reply.rows [[.text (bytes! "a@x")]]] := by
   decide +kernel
 
 /-- The rollback succeeds at the context after the write, so the loss is not a failure of the rollback.
@@ -113,9 +113,9 @@ theorem rollback_breaks_every_entry (related : ExecutionContext → ExecutionCon
     (entry : related afterWrite rolledBack) : ¬ ScopedSimulation related emailPairing.swap := by
   intro simulation
   have same : ((emailPairing.new.run .getEmail ()).runFrom afterWrite.clock afterWrite.index
-      afterWrite.connection).outputs = ((emailPairing.old.run .getEmail ()).runFrom rolledBack.clock
-      rolledBack.index rolledBack.connection).outputs :=
-    (simulation .getEmail () afterWrite rolledBack entry).actual.2.1
+      afterWrite.connection).replies = ((emailPairing.old.run .getEmail ()).runFrom rolledBack.clock
+      rolledBack.index rolledBack.connection).replies :=
+    ((simulation .getEmail () afterWrite rolledBack entry).samples (by decide +kernel)).2.1
   rw [rollback_loses_the_write.1, rollback_loses_the_write.2] at same
   exact absurd same (by decide +kernel)
 

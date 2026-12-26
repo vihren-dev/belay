@@ -136,7 +136,7 @@ theorem Site.run_state {database : Database.Raw} {tableName : Identifier} {defin
 
 /-- For every site, migration values, connection whose database is the site's database, with wide aliased
 rows in the site's table and both settings off, a migration that succeeds from the connection, and every
-branch of the migration, whatever its raw or concrete choices: the branch ends at a connection whose
+branch of the migration, whatever its concrete choices: the branch ends at a connection whose
 database is {name}`Site.reached`. In plain words, a successful migration leaves exactly the database of the
 site on every branch, and the counters can be anything. Proof sketch: {name}`Site.run_state` gives the model
 run; every branch reaches the same connection ({name}`sendStatements_branch_shape`). -/
@@ -148,7 +148,7 @@ theorem Site.branch_database {database : Database.Raw} {tableName : Identifier}
     (foreign : connection.foreignKeys = false) (recursive : connection.recursiveTriggers = false)
     (success : (send (migration tableName definition value addValues updateValues triggers)).SucceedsFrom
       clock index connection)
-    (run : SqlRun (List Output))
+    (run : SqlRun (List Reply))
     (branch : (send (migration tableName definition value addValues updateValues triggers)).Branch
       clock index connection run) :
     run.connection.state.database = site.reached (triggers.map (·.1)) := by

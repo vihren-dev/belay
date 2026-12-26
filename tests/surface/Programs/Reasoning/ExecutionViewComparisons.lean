@@ -1,3 +1,4 @@
+import Belay.Sqlite.Claims.Determinism
 import Belay.Sqlite.Claims.ViewMonad
 import Belay.Sqlite.Program.Database
 
@@ -18,7 +19,7 @@ def daily : Env :=
 
 /-- An arbitrary earlier error is retained in the comparison's shared prefix. -/
 def initial : ExecutionContext :=
-  { ExecutionContext.initial sample daily with outputs := [.error 1] }
+  { ExecutionContext.initial sample daily with outputs := [.error 1], replies := [.error 1] }
 
 /-- A single successful query returns an application value independent of its output. -/
 def one : Sql Nat :=
@@ -38,7 +39,8 @@ theorem one_observation {result : SqlRun Nat}
     (branch : one.Branch initial.clock initial.index initial.connection result) :
     (Sql.View.quiet one).observation result = (some 7, []) := by
   obtain ⟨selected, later, choice, tail, rfl⟩ := (Sql.branch_continued_iff one_step result).mp branch
-  have selected_eq : selected = Output.bag [[1]] := by simpa [OutputChoice, Output.bag] using choice
+  have selected_eq : selected = .rows [[1]] :=
+      (Reply.allowed_rows_iff_of_unique (r := [Bags.Bag.ofList [[1]]]) (by decide +kernel) selected).mp choice
   subst selected
   have later_eq := (Sql.branch_pure_iff 7 _ _ _ later).mp tail
   subst later
@@ -50,8 +52,6 @@ new observation; actual branch membership supplies the converse witness. -/
 theorem weak_extra_step :
     (Sql.View.identity (.pure 7 : Sql Nat)).ObservationEquivAt (Sql.View.quiet one) initial := by
   apply observationProfile_eq_iff.mpr
-  constructor
-  · rfl
   · intro observation
     constructor
     · rintro ⟨result, branch, seen⟩
@@ -66,7 +66,7 @@ Proof sketch: equal full actual observations would imply the computed unequal in
 theorem not_full_extra_step :
     ¬ (Sql.View.identity (.pure 7 : Sql Nat)).EquivAt (Sql.View.quiet one) initial := by
   intro same
-  have index := congrArg (fun observed => observed.2.index) (observationProfile_actual same)
+  have index := congrArg (fun observed => observed.2.index) (Sql.profile_samples (s := initial) same (by decide +kernel))
   have impossible : (0 : Nat) = 1 := index
   cases impossible
 
@@ -74,17 +74,17 @@ theorem not_full_extra_step :
 Proof sketch: equality of complete actual runs would equate their unequal traces. -/
 theorem not_ordinary_extra_step : ¬ (.pure 7 : Sql Nat).EquivAt one initial := by
   intro same
-  have outputs := congrArg (fun result => result.outputs.length) (observationProfile_actual same)
+  have outputs := congrArg (fun result => result.outputs.length) (same.samples (by decide +kernel))
   have impossible : (0 : Nat) = 1 := outputs
   cases impossible
 
 /-- Identity-view bridges work for arbitrary programs and supplied contexts, retaining
-all raw and concrete alternatives. Proof sketch: use both exact public bridges. -/
+all concrete replies. Proof sketch: use both public bridges. -/
 theorem identity_bridges {α : Type} (first second : Sql α) (state : ExecutionContext) :
     ((Sql.View.identity first).ObservationEquivAt (Sql.View.identity second) state ↔
       first.ObservationEquivAt second state) ∧
-    ((Sql.View.identity first).EquivAt (Sql.View.identity second) state ↔ first.EquivAt second state) :=
-  ⟨Sql.View.identity_observation_iff first second state, Sql.View.identity_equiv_iff first second state⟩
+    (first.EquivAt second state → (Sql.View.identity first).EquivAt (Sql.View.identity second) state) :=
+  ⟨Sql.View.identity_observation_iff first second state, Sql.View.identity_equiv_of_equiv⟩
 
 #print axioms one_step
 #print axioms one_observation

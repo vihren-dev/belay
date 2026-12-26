@@ -96,17 +96,17 @@ def Checked (plan : Plan) (script : Script) (catalog : Database) : Prop :=
   ∀ s src, Inputs catalog s src →
     (send script).check (fun _ final => final.outputs.getLast? = some (plan.run src)) s
 
-/-- Start a compiled plan on the input database and give its deterministic output profile. -/
+/-- Start a compiled plan on the input database and allow each reply of its final descriptor. -/
 def asLast (p : Plan) : LastOutputPlan := fun db _ =>
-  let out := some (p.run db.scanAt)
-  (out, fun o => out = o)
+  LastOutputPlan.listed (p.run db.scanAt)
 
 /-- A checked plan certifies the last output from a fresh connection. Proof sketch: use the
 admitted database for the initial scans and lift the postcondition to all branches. -/
 theorem correct {p : Plan} {s : Script} {catalog : Database} (checked : Checked p s catalog) :
     (asLast p).Correct s catalog := by
   intro db schema env _
-  apply Script.lastOutputProfile_of_check
+  apply Script.lastOutputProfile_of_check _ _ _ (p.run db.scanAt)
+  · intro r; unfold Plan.run; cases p.finish <;> simp [ScanOutput.run, Output.bag]
   exact checked _ db.scanAt ⟨Database.resolveState_of_catalog db catalog schema env.counters,
     ExecutionContext.initial_holds_valid db env, fun _ => .refl _⟩
 

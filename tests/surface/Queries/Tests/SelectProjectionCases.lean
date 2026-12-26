@@ -112,14 +112,14 @@ theorem customer_present (db : Database) (env : Env) (schema : db.HasCatalog inv
 {name}`invoices` and every environment, the program {name}`query` of the motivating query gives a
 successful result whose rows each have a non-NULL first cell. Proof sketch: each list that a
 result permits has only rows of its bag ({name}`Run.returnsRows_iff_returnsLists`), so the rows
-that the program gets do ({name}`Run.returnsLists.sample`); then apply
+that the program gets satisfy the same condition. Apply
 {name}`Run.returnsResult_query_iff` to
 {name}`customer_present`. -/
 theorem customer_present_check (db : Database) (env : Env) (schema : db.HasCatalog invoices) :
     (query customerOfFirst customerOfFirst_one).check (fun result _ => match result with
       | .ok rows => ∀ row ∈ rows, firstCellPresent row | .error _ => False) (ExecutionContext.initial db env) :=
   (Run.returnsResult_query_iff rfl db env _).mp
-    ((Run.returnsRows_iff_returnsLists _ _).mp (customer_present db env schema)).sample
+    ((Run.returnsRows_iff_returnsLists _ _).mp (customer_present db env schema))
 
 /-- The empty witness: {name}`invoices` has its own catalog, and the query returns an empty result
 there, which the claim allows. -/

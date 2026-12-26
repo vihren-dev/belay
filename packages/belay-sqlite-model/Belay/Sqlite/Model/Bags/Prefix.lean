@@ -78,4 +78,8 @@ def uniquePrefix : Ranked α → Nat → Bool
   | [], _ => true
   | g :: gs, n => n == 0 || (fixedGroup g && uniquePrefix gs (n - g.card))
 
+/-- Whether all arrangements give the same list. For example, two copies
+of the same row can appear in either order and still give one list. -/
+def uniqueRows (r : Ranked α) : Bool := r.uniquePrefix r.toBag.card
+
 end Belay.Sqlite.Model.Bags.Ranked

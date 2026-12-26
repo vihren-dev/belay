@@ -8,7 +8,7 @@ set_option doc.verso true
 namespace Belay.Sqlite.ReplacedSubqueryEquivalence
 open Belay.Sqlite.Model
 
-/-- The former {lit}`Sql.EquivAt.in_exists_of_rowidAlias` follows at its original premises. -/
+/-- Under the original premises both syntaxes give equal replies, return values and final states. -/
 theorem Sql_EquivAt_in_exists_of_rowidAlias {first second : Script} {state : ExecutionContext}
     {parameters : List Value} {afterFirst afterSecond : ResolveState}
     {firstStatement secondStatement : Syntax.Statement}
@@ -33,8 +33,8 @@ theorem Sql_EquivAt_in_exists_of_rowidAlias {first second : Script} {state : Exe
         [Resolved.Query.oneTable innerPosition outer
           (some (.compare .eq affinity (.column (outer + column)) (.column key) equalsCollation))
           [.literal (.integer 1)] namesExists], afterSecond)) :
-    Sql.EquivAt (send first) (send second) state := by
-  exact Sql.EquivAt.in_exists_of_rowidAlias (selectFrame firstSelect) (selectFrame secondSelect) outerPosition innerPosition outer column
+    (Sql.View.identity (send first)).EquivAt (Sql.View.identity (send second)) state := by
+  exact Sql.View.EquivAt.in_exists_of_rowidAlias (selectFrame firstSelect) (selectFrame secondSelect) outerPosition innerPosition outer column
     key outerTable innerTable columns namesMain namesIn namesExists affinity inCollation equalsCollation
     keyInside presentOuter presentInner alias aliased notText firstStatements secondStatements
     (runScriptStep_output_of_resolved firstResolves) (runScriptStep_output_of_resolved secondResolves)

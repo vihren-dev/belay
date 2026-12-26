@@ -24,20 +24,20 @@ these two conditions hold:
 The id can be new or taken. Proof sketch: the bridge with the kind rule of plain INSERT; the site facts reduce the
 checks of the clock, the counters, the table and the readiness, and a split on the outcome gives the success case,
 with {name}`insertOutcome_ok`, or the failure case. -/
-theorem insert_any_rule {clock : Option Clock} {index : Nat} {counters : Counters} {outputs : List Output}
-    {rows : List (List Row)} {id : Int64} {name : String} {post : List Output → ExecutionContext → Prop}
+theorem insert_any_rule {clock : Option Clock} {index : Nat} {counters : Counters} {outputs : List Output} {replies : List Reply}
+    {rows : List (List Row)} {id : Int64} {name : String} {post : List Reply → ExecutionContext → Prop}
     (valid : (Database.Raw.connection { catalog := itemsCatalog, rows } counters).state.Holds
       (Model.Database.Valid Profile.pinned))
     (done : post [.done 1] (ExecutionContext.next ⟨clock, index, Database.Raw.connection { catalog := itemsCatalog, rows }
-      counters, outputs⟩ (.done 1) ((Database.Raw.connection { catalog := itemsCatalog, rows } counters).afterWrite
+      counters, outputs, replies⟩ (.done 1) (.done 1) ((Database.Raw.connection { catalog := itemsCatalog, rows } counters).afterWrite
         (({ catalog := itemsCatalog, rows } : Model.Database).setRows 0 (rows.getD 0 [] ++ [itemRow id name]))
         { changes := some 1, total := 1, lastRowid := some id.toInt })))
     (failed : ∀ code counts, post [.error code] (ExecutionContext.next ⟨clock, index,
-      Database.Raw.connection { catalog := itemsCatalog, rows } counters, outputs⟩ (.error code)
+      Database.Raw.connection { catalog := itemsCatalog, rows } counters, outputs, replies⟩ (.error code) (.error code)
       ((Database.Raw.connection { catalog := itemsCatalog, rows } counters).afterWrite { catalog := itemsCatalog, rows }
         counts))) :
     (send (insertItem id name)).check post ⟨clock, index, Database.Raw.connection { catalog := itemsCatalog, rows } counters,
-      outputs⟩ := by
+      outputs, replies⟩ := by
   unfold insertItem
   refine Sql.check_send_of_rule (runScriptStep_plainInsert_eq (target := 0) (rows := itemCells) (subqueries := [])
     (by rfl)) valid ?_ ?_

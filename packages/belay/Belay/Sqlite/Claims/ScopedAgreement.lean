@@ -4,7 +4,7 @@ import Belay.Sqlite.Claims.Migration
 set_option doc.verso true
 
 /-! Scoped agreement of two programs (ADR 0017, S8). Two programs that start at two related
-contexts agree under a context relation when their actual runs agree and each branch of one
+contexts agree under a context relation when each branch of one
 has a matching branch of the other. A run agrees with another run when the returned value
 and the outputs are equal and the finished contexts are related. The relation names which parts
 of the two contexts may differ, for example a counter that only the second program changes.
@@ -16,17 +16,17 @@ namespace Belay.Sqlite
 started at one context and the second at another. In order:
 
 * both runs return the same optional value, so both stop or both return the same value;
-* both runs have the same outputs, including a stopping output and every error;
+* both runs have the same concrete replies, including every SQL error;
 * the contexts that the runs reach (with the raw index and the full connection) are related.
 
 The relation is the only place where a difference of the reached contexts is allowed. -/
 def RunsAgree {α : Type} (related : ExecutionContext → ExecutionContext → Prop)
     (first second : ExecutionContext) (one other : SqlRun α) : Prop :=
-  one.value = other.value ∧ one.outputs = other.outputs ∧ related (first.finish one) (second.finish other)
+  one.value = other.value ∧ one.replies = other.replies ∧ related (first.finish one) (second.finish other)
 
 /-- Every branch of the left program from the first context has a branch of the right program from
 the second context such that the two runs agree ({name}`RunsAgree`). A branch can be an
-actual, raw, concrete, errored or stopped outcome; none is skipped. The reverse direction is a
+ordinary, errored or stopped outcome; none is skipped. The reverse direction is a
 separate claim. -/
 def BranchesCovered {α : Type} (related : ExecutionContext → ExecutionContext → Prop)
     (left right : Sql α) (first second : ExecutionContext) : Prop :=
@@ -36,19 +36,14 @@ def BranchesCovered {α : Type} (related : ExecutionContext → ExecutionContext
 
 /-- The scoped agreement of two programs at two contexts under a relation. All of these hold.
 
-* The actual runs agree: equal value, equal outputs and related reached contexts.
 * Every branch of the left program from the first context is matched by a branch of the right
-  program from the second context, with equal value, equal outputs and related reached contexts.
+  program from the second context, with equal value, equal replies and related reached contexts.
 * Every branch of the right program is matched by a branch of the left program in the same way.
 
 The claim says nothing about the reached contexts beyond the relation. In particular it does not
 say that the reached contexts are equal. -/
 structure Sql.ScopedAt {α : Type} (related : ExecutionContext → ExecutionContext → Prop)
     (left right : Sql α) (first second : ExecutionContext) : Prop where
-  /-- The actual runs of the two programs agree. -/
-  actual : RunsAgree related first second
-    (left.runFrom first.clock first.index first.connection)
-    (right.runFrom second.clock second.index second.connection)
   /-- Each branch of the left program has an agreeing branch of the right program. -/
   forward : BranchesCovered related left right first second
   /-- Each branch of the right program has an agreeing branch of the left program. The relation
@@ -69,7 +64,7 @@ theorem Sql.ScopedAt.flip {α : Type} {related : ExecutionContext → ExecutionC
     {left right : Sql α} {first second : ExecutionContext}
     (agrees : Sql.ScopedAt related left right first second) :
     Sql.ScopedAt (fun later earlier => related earlier later) right left second first :=
-  ⟨⟨agrees.actual.1.symm, agrees.actual.2.1.symm, agrees.actual.2.2⟩, agrees.backward, agrees.forward⟩
+  ⟨agrees.backward, agrees.forward⟩
 
 /-- A program agrees with itself under any relation that holds for the start contexts' own
 finished contexts, for example the equality of the contexts. This is the case in which a program is
@@ -78,7 +73,7 @@ theorem Sql.ScopedAt.refl {α : Type} (program : Sql α) (context : ExecutionCon
     (related : ExecutionContext → ExecutionContext → Prop)
     (closed : ∀ result : SqlRun α, related (context.finish result) (context.finish result)) :
     Sql.ScopedAt related program program context context :=
-  ⟨⟨rfl, rfl, closed _⟩, fun one branch => ⟨one, branch, rfl, rfl, closed one⟩,
+  ⟨fun one branch => ⟨one, branch, rfl, rfl, closed one⟩,
     fun one branch => ⟨one, branch, rfl, rfl, closed one⟩⟩
 
 /-- A pure program agrees with a pure program of the same value under every relation that holds
@@ -99,8 +94,7 @@ theorem Sql.ScopedOn.pure {α : Type} (related : ExecutionContext → ExecutionC
       ({ outputs := [], connection := first.connection, value := some value } : SqlRun α)
       { outputs := [], connection := second.connection, value := some value } :=
     ⟨rfl, rfl, by rw [kept, kept]; exact entry⟩
-  refine ⟨?_, ?_, ?_⟩
-  · simpa [Sql.runFrom] using agree
+  refine ⟨?_, ?_⟩
   · intro one b
     rw [branch first one b]
     exact ⟨_, .pure value _ _ _, agree⟩
@@ -121,11 +115,7 @@ theorem Sql.ScopedOn.same_program {α : Type} (related : ExecutionContext → Ex
       related (first.finish result) (second.finish result)) : Sql.ScopedOn related program program := by
   intro first second entry
   obtain ⟨clock, index, connection⟩ := execution first second entry
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
-  · rw [clock, index, connection]
-  · rw [clock, index, connection]
-  · rw [clock, index, connection]
-    exact closed _ _ _ entry
+  refine ⟨?_, ?_⟩
   · intro one branch
     exact ⟨one, by rw [← clock, ← index, ← connection]; exact branch, rfl, rfl, closed _ _ _ entry⟩
   · intro one branch
@@ -202,7 +192,7 @@ theorem BranchesCovered.bind {α β : Type} {related : ExecutionContext → Exec
     have sameReturned : other.value = some value := sameValue.symm.trans returned
     obtain ⟨lastOther, lastOtherBranch, lastValue, lastOutputs, lastReached⟩ :=
       tails value _ _ reached last lastBranch
-    refine ⟨{ lastOther with outputs := other.outputs ++ lastOther.outputs }, ?_,
+    refine ⟨{ lastOther with outputs := other.outputs ++ lastOther.outputs, replies := other.replies ++ lastOther.replies }, ?_,
       lastValue, by simp [sameOutputs, lastOutputs], ?_⟩
     · refine (Sql.branch_bind_iff right following _ _ _ _).mpr ⟨other, otherBranch, ?_⟩
       simp only [sameReturned]
@@ -214,7 +204,7 @@ theorem BranchesCovered.bind {α β : Type} {related : ExecutionContext → Exec
 of related contexts, and each pair of continuations for the same returned value agrees under the
 relation at every pair of related contexts, then the composed programs agree under the relation. The
 reached contexts of the prefixes are related by the agreement of the prefixes, so no property of the
-reached contexts is assumed. Proof sketch: {name}`RunsAgree.andThen` for the actual runs,
+reached contexts is assumed. Proof sketch: use
 {name}`BranchesCovered.bind` for the branches of each direction, and the flipped relation for the
 backward direction. -/
 theorem Sql.ScopedOn.bind {α β : Type} {related : ExecutionContext → ExecutionContext → Prop}
@@ -224,11 +214,8 @@ theorem Sql.ScopedOn.bind {α β : Type} {related : ExecutionContext → Executi
     Sql.ScopedOn related (left.bind next) (right.bind following) := by
   intro first second entry
   have head := prefixes first second entry
-  refine ⟨?_, BranchesCovered.bind head.forward fun value one other r =>
+  refine ⟨BranchesCovered.bind head.forward fun value one other r =>
       (tails value one other r).forward, ?_⟩
-  · rw [Sql.runFrom_bind, Sql.runFrom_bind]
-    refine RunsAgree.andThen head.actual fun value returned => ?_
-    exact (tails value _ _ head.actual.2.2).actual
   · exact BranchesCovered.bind head.backward fun value one other r =>
       (tails value other one r).backward
 
@@ -248,7 +235,7 @@ open Belay.Sqlite.Calls
 argument, the old call and its partner agree under the relation ({name}`Sql.ScopedOn`) at every pair of
 related contexts. This gives the call conditions of the scoped claim:
 
-* equal results and outputs, for the actual run and for every raw, concrete, errored or stopped branch,
+* equal results and outputs, for every branch, including errors and stops,
   in both directions;
 * related contexts after the call, so the relation is closed under every call;
 * normal execution from each context's own clock, index and connection.
@@ -279,7 +266,7 @@ variable {Name : Type} {signature : Signature Name}
 
 /-- For every scoped simulation and every application, the application in the old interface agrees
 with the same application in the new interface under the relation, at every pair of related contexts.
-Equal values and outputs and related final contexts hold for the actual run and every branch, in both
+Equal values and outputs and related final contexts hold for every branch, in both
 directions. Later calls and their arguments can depend on earlier results. The final contexts are
 related, not equal. Proof sketch: induction on the application. A pure application uses
 {name}`Sql.ScopedOn.pure`. A call uses {name}`Sql.ScopedOn.bind` with the call's own agreement and the

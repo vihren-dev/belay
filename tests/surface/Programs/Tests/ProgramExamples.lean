@@ -42,6 +42,12 @@ example : readBoth (sql r"DELETE FROM n") = some (.ok [], none) := by decide +ke
 example : readBoth (sql r"INSERT INTO n VALUES (7) RETURNING a") = some (.ok [[7]], some 7) := by decide +kernel
 -- `error`: the error code; `single` gives none.
 example : readBoth (sql r"SELECT a FROM missing") = some (.error 1, none) := by decide +kernel
+-- `scalar` preserves an error and distinguishes it from a successful empty read.
+example : (two.run (scalar (sql r"SELECT a FROM missing"))).value = some (.error 1) := by decide +kernel
+example : (two.run (scalar (sql r"SELECT a FROM n"))).value = some (.ok none) := by decide +kernel
+-- `queryBag` forgets the row order and keeps duplicates.
+example : (two.run (queryBag (sql r"SELECT 1 FROM t"))).value =
+    some (.ok (Model.Bags.Bag.ofList [[1], [1]])) := by decide +kernel
 -- `oneOf`: the sample of the first result in the order of `Output.listedResults`.
 example : (two.run (sql r"SELECT a FROM t LIMIT 1")).outputs =
     [.oneOf [orderedResult [[1]], orderedResult [[2]]]] := by decide +kernel
@@ -51,14 +57,14 @@ example : readBoth (sql r"SELECT a FROM t LIMIT 1") = some (.ok [[1]], some 1) :
 program: the INSERT after it does not run, and the value is none. -/
 def readsClockFirst : Sql Bool := do
   let stamp ← single (sql r"SELECT date('now')")
-  let outputs ← send (sql r"INSERT INTO n VALUES (1)")
-  pure (stamp.isSome && outputs.allOk)
+  let replies ← send (sql r"INSERT INTO n VALUES (1)")
+  pure (stamp.isSome && replies.allOk)
 
 example : (two.run readsClockFirst).outputs = [.unmodeled clockUnmodeled] ∧
     (two.run readsClockFirst).value = none ∧ (two.run readsClockFirst).db.rows "n" = some [] := by decide +kernel
 
 /-- Send an INSERT only when `t` has two rows: the program depends on an earlier output. -/
-def insertWhenTwo : Sql (List Output) := do
+def insertWhenTwo : Sql (List Reply) := do
   match ← single (sql r"SELECT count(*) FROM t") with
   | some 2 => send (sql r"INSERT INTO t VALUES (3)")
   | _ => pure []
@@ -74,7 +80,11 @@ example : (two.run (send failsSecond)).outputs = (two.raw.run failsSecond).outpu
     (two.run (send failsSecond)).outputs = [.done 1, .error 19, .done 0, Output.ordered [[1], [2], [3]]] ∧
     (two.run (send failsSecond)).db.raw = (two.raw.run failsSecond).connection.state.database ∧
     (two.run (send failsSecond)).transaction = (two.raw.run failsSecond).connection.state.snapshot ∧
-    (two.run (send failsSecond)).value = some (two.raw.run failsSecond).outputs := by decide +kernel
+    (two.run (send failsSecond)).value = some ((two.raw.run failsSecond).outputs.filterMap Reply.sample?) := by
+  decide +kernel
+example : (two.run failsSecond).value =
+    some [.done 1, .error 19, .done 0, .rows [[1], [2], [3]]] ∧
+    (two.run failsSecond).value.map (fun replies => replies.allOk) = some false := by decide +kernel
 example (s : Script) : two.run s = Run.ofValid two (SqlRun.ofScript (two.raw.run s))
     (Script.run_database_valid s two Env.default)
     ((send s).firstPermits none 0 two.raw.connection) :=
@@ -124,6 +134,29 @@ example (q : Script)
   Script.run_append two _ q (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) modeledLater
 example : (failsSecond.runUntilError two).outputs = [.done 1, .error 19] := by decide +kernel
+
+/-- Use the first row of an unordered read to choose a write. Read back the stored value. -/
+private def copyFirst : Sql (Option Value) := do
+  let .ok ([first] :: _) ← query (sql r"SELECT a FROM t") | pure none
+  let _ ← send (sql r"INSERT INTO n VALUES ($first)")
+  single (sql r"SELECT a FROM n")
+
+-- Either row can come first. The reply to the last read must follow the matching write.
+example : ∃ result, copyFirst.Branch none 0 two.raw.connection result ∧
+    result.replies = [.rows [[1], [2]], .done 1, .rows [[1]]] ∧ result.value = some (some 1) := by
+  refine ⟨_, Sql.Branch.continued_own (selected := .rows [[1], [2]]) (by rfl)
+    (by unfold Reply.Allowed; decide +kernel) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
+
+example : ∃ result, copyFirst.Branch none 0 two.raw.connection result ∧
+    result.replies = [.rows [[2], [1]], .done 1, .rows [[2]]] ∧ result.value = some (some 2) := by
+  refine ⟨_, Sql.Branch.continued_own (selected := .rows [[2], [1]]) (by rfl)
+    (by unfold Reply.Allowed; decide +kernel) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
+
+-- No execution can combine one choice with the other choice's readback.
+example : copyFirst.check (fun value state =>
+    (state.replies = [.rows [[1], [2]], .done 1, .rows [[1]]] ∧ value = some 1) ∨
+    (state.replies = [.rows [[2], [1]], .done 1, .rows [[2]]] ∧ value = some 2))
+    (ExecutionContext.initial two Env.default) := by decide +kernel
 
 namespace ConcreteReplyTests
 open Belay.Sqlite.Model

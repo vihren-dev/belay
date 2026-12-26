@@ -15,7 +15,7 @@ open Belay.Sqlite Belay.Sqlite.Calls
 /-- A signature with one call that gives the outputs of its statement. -/
 @[reducible] def readSignature : Signature Unit where
   Argument _ := Unit
-  Result _ := List Output
+  Result _ := List Reply
 
 /-- The interface that reads the table of customers. -/
 def readCustomers : Interface readSignature
@@ -25,7 +25,7 @@ def readCustomers : Interface readSignature
 def samePairing : Pairing readSignature := ⟨readCustomers, readCustomers⟩
 
 /-- The migration, as a program. -/
-def migration : Sql (List Output) := send (sql r"CREATE TABLE audit(id INTEGER)")
+def migration : Sql (List Reply) := send (sql r"CREATE TABLE audit(id INTEGER)")
 
 /-- A query guard on the admitted contexts. -/
 def sqlGuard : Script := sql r"SELECT 1 FROM customers"

@@ -30,11 +30,11 @@ theorem conditional_hint_keeps_the_split (ctx : ExecutionContext) (stmt : Syntax
 
 /-- For every predicate of permitted results, context, list of ranked results and connection, the
 choice case proves the post for each selected output, with its membership evidence from
-{name}`OutputChoice`. -/
+{name}`Reply.Allowed`. -/
 theorem choice_case_supplies_selection (permits : Bags.Ranked (List Value) → Prop)
     (ctx : ExecutionContext) (results : List (Bags.Ranked (List Value))) (next : Connection) :
     RunStep.Continuing (Sql.SendReached permits (fun outputs _ =>
-      ∃ selected, outputs = [selected] ∧ OutputChoice permits (.oneOf results) selected) ctx)
+      ∃ selected, outputs = [selected] ∧ Reply.Allowed permits (.oneOf results) selected) ctx)
       (.continued (.oneOf results) next []) := by
   run_tac do
     let goals ← Belay.Sqlite.Run.ruleCases #[] (← Lean.Elab.Tactic.getMainGoal)
@@ -79,7 +79,7 @@ theorem renamed_rule_keeps_its_premise (ctx : ExecutionContext) (stmt : Syntax.S
     (name : Identifier) (shape : CatalogTable) (after : ResolveState)
     (valid : ctx.connection.state.Holds (Model.Database.Valid Profile.pinned))
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.createTable target name shape, after)) :
-    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.all (fun o => !o.isError) = true) ctx := by
+    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.allOk = true) ctx := by
   sql_run [found]
   case valid => exact valid.1.admitted.rowsShaped.1
   case success => rfl

@@ -26,13 +26,13 @@ theorem Sql.Branch.bind_return {α β : Type} {program : Sql α} {clock index co
     (next : α → Sql β) {last : SqlRun β}
     (later : (next value).Branch clock (index + first.outputs.length) first.connection last) :
     (program.bind next).Branch clock index connection
-      { last with outputs := first.outputs ++ last.outputs } := by
+      { last with outputs := first.outputs ++ last.outputs, replies := first.replies ++ last.replies } := by
   induction branch with
   | pure => cases returned; simpa [Sql.bind] using later
   | stopped => cases returned
   | @continued statement values rest clock index connection actual state others found selected result step member choice _ hypothesis =>
     exact Sql.Branch.continued (rest := fun output => (rest output).bind next)
-      (result := { last with outputs := result.outputs ++ last.outputs }) step member choice
+      (result := { last with outputs := result.outputs ++ last.outputs, replies := result.replies ++ last.replies }) step member choice
       (hypothesis returned (by simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using later))
 
 /-- Every bind branch splits into a prefix branch and its exact continuation behavior.
@@ -46,7 +46,7 @@ theorem Sql.branch_bind_iff {α β : Type} (program : Sql α) (next : α → Sql
           match first.value with
           | none => result = { first with value := none }
           | some value => ∃ last, (next value).Branch clock (index + first.outputs.length) first.connection last ∧
-              result = { last with outputs := first.outputs ++ last.outputs } := by
+              result = { last with outputs := first.outputs ++ last.outputs, replies := first.replies ++ last.replies } := by
   induction program with
   | pure value =>
     intro clock index connection result
@@ -63,7 +63,7 @@ theorem Sql.branch_bind_iff {α β : Type} (program : Sql α) (next : α → Sql
         obtain ⟨found, member, selected, after, choice, tail, rfl⟩ :=
           (Sql.branch_continued_executions_iff step result).mp branch
         obtain ⟨first, before, continuation⟩ := (hypothesis selected clock (index + 1) found.next after).mp tail
-        refine ⟨{ first with outputs := selected :: first.outputs }, .continued step member choice before, ?_⟩
+        refine ⟨{ first with outputs := found.output :: first.outputs, replies := selected :: first.replies }, .continued step member choice before, ?_⟩
         cases returned : first.value with
         | none =>
           simp only [returned] at continuation ⊢

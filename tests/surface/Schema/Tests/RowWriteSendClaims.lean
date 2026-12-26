@@ -12,12 +12,17 @@ private def countOrError : Output → Prop
   | .done _ | .error _ => True
   | .rows _ | .oneOf _ | .unmodeled _ | .permitted _ => False
 
+/-- The corresponding shape of the concrete reply visible to the caller. -/
+private def countOrErrorReply : Reply → Prop
+  | .done _ | .error _ => True
+  | _ => False
+
 /-- For every predicate of permitted results, each observation of a count or error is itself a count
 or error. Proof sketch: neither output has an alternative set of rows. -/
-private theorem choice_write {permits : Bags.Ranked (List Value) → Prop} {actual selected : Output}
-    (write : countOrError actual) (choice : OutputChoice permits actual selected) :
-    countOrError selected := by
-  cases actual <;> simp_all [countOrError, OutputChoice]
+private theorem choice_write {permits : Bags.Ranked (List Value) → Prop} {actual : Output} {selected : Reply}
+    (write : countOrError actual) (choice : Reply.Allowed permits actual selected) :
+    countOrErrorReply selected := by
+  cases actual <;> cases selected <;> simp_all [countOrError, countOrErrorReply, Reply.Allowed, Output.Permits]
 
 /-- A production returning a count on success gives a count or error on any write effect.
 Proof sketch: compute the successful and failed writes. -/
@@ -36,7 +41,7 @@ theorem upsert_output (ctx : ExecutionContext) (stmt : Syntax.Statement) (parame
       .ok (.upsert target rows clauses [] algorithm subqueries none, after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      (∃ out, outputs = [out] ∧ countOrError out) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      (∃ out, outputs = [out] ∧ countOrErrorReply out) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals exact ⟨⟨_, rfl, trivial⟩, rfl⟩
 
@@ -54,7 +59,7 @@ theorem insertSelect_output (ctx : ExecutionContext) (stmt : Syntax.Statement) (
       .ok (.insertSelect target cells query clauses [] algorithm subqueries none, after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      (∃ out, outputs = [out] ∧ countOrError out) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      (∃ out, outputs = [out] ∧ countOrErrorReply out) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals
     rename_i selected choice

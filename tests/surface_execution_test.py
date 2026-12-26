@@ -17,7 +17,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 def test_execution_branches_and_wp(runtime_root: Path, tmp_path: Path) -> None:
     """Installed production branches preserve full outcomes, validity and bind, including
-    stopped prefixes and raw LIMIT wrappers. Their WPMonad proves a real write with two
+    stopped prefixes and concrete LIMIT replies. Their WPMonad proves a real write with two
     proof routes, rejects alternate stops, and preserves clocks, counters and snapshots.
     Success policies distinguish modeled errors from stops; fresh triples have exact
     ordinary-triple and universal S4 bridges without changing arbitrary-context triples.
@@ -28,7 +28,7 @@ def test_execution_branches_and_wp(runtime_root: Path, tmp_path: Path) -> None:
     visible counters and parameters.
     Profiles retain alternate databases and errors even when their actual run succeeds.
     A permitted output built by hand has its claims proved over its predicate of permitted
-    results. The compiled test refutes a failing raw branch and leaves a passing one undecided.
+    results. The compiled test refutes a failing sample and leaves a passing one undecided.
     SufficientTest.or and SufficientTest.implies do not compute their second test when the first
     test decides the outcome: the second test of the fixture never ends.
     The kernel decision uses classical logic for the unlisted branches."""

@@ -23,7 +23,7 @@ def start : ExecutionContext :=
   ExecutionContext.initial sample { clock := none, counters := Counters.newConnection }
 
 /-- Rename the table and then its column, write a row under the new names and read the view. -/
-def renamed : Sql (List Output) :=
+def renamed : Sql (List Reply) :=
   send (sql r"ALTER TABLE t RENAME TO w;
     ALTER TABLE w RENAME COLUMN b TO d;
     INSERT INTO w(d) VALUES ('r');
@@ -44,20 +44,20 @@ theorem rows_are_kept :
   decide +kernel
 
 /-- A read of the old name of the table does not succeed after the rename. -/
-def oldTableName : Sql (List Output) := send (sql r"ALTER TABLE t RENAME TO w; SELECT a FROM t")
+def oldTableName : Sql (List Reply) := send (sql r"ALTER TABLE t RENAME TO w; SELECT a FROM t")
 
 /-- The old name of the table is gone: the read after the rename is a prepare error, so the script does not succeed. -/
 theorem old_table_name_fails : ¬ oldTableName.SucceedsFrom none 0 start.connection := by decide +kernel
 
 /-- A read of the old name of the column does not succeed after the rename of the column. -/
-def oldColumnName : Sql (List Output) := send (sql r"ALTER TABLE t RENAME COLUMN b TO d; SELECT b FROM t")
+def oldColumnName : Sql (List Reply) := send (sql r"ALTER TABLE t RENAME COLUMN b TO d; SELECT b FROM t")
 
 /-- The old name of the column is gone: the read after the rename is a prepare error, so the script does not
 succeed. -/
 theorem old_column_name_fails : ¬ oldColumnName.SucceedsFrom none 0 start.connection := by decide +kernel
 
 /-- A rename to the name of another table: SQLite refuses the statement. -/
-def takenName : Sql (List Output) := send (sql r"CREATE TABLE u(x); ALTER TABLE t RENAME TO u")
+def takenName : Sql (List Reply) := send (sql r"CREATE TABLE u(x); ALTER TABLE t RENAME TO u")
 
 /-- The rename to a taken name changes nothing and ends the script with the prepare error of SQLite, so the script
 does not succeed. -/

@@ -112,8 +112,8 @@ theorem Sql.check_query_ready_catalog_sources {script : Script} {one : script.st
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (reached : ∀ meant, selected.meaningOn (Resolved.EvalContext.bound parameters)
         (Bags.Bag.ofList rows.rows) meant → ∀ list, meant.arrange list →
-      ∀ chosen : Output, chosen.Shows meant.canon →
-        post (.ok list) (state.next chosen state.connection)) :
+        post (.ok list) (state.next (runScriptStep runContext state.clock state.index state.connection
+          statement parameters).output (.rows list) state.connection)) :
     (query script one).check post state := by
   obtain ⟨_, resolvedHere, context, ready⟩ :=
     Connection.readyRead_of_catalog schema (by rw [isSelect]; rfl) resolved calm covered
@@ -137,9 +137,8 @@ query {lit}`selected`, catalog position, catalog table {lit}`shape` and post, th
 * for each ranked result that the meaning of the query block on the bag of these rows permits
   ({name}`Resolved.Query.meaningOn`) in the context of the values
   ({name}`Resolved.EvalContext.bound`), each list of rows that it permits
-  ({name}`Bags.Ranked.arrange`) and each output that shows its canonical form
-  ({name}`Output.Shows`), the post holds for the list at the context after the step with that
-  output and the connection of {lit}`state`.
+  ({name}`Bags.Ranked.arrange`), the post holds after the step with that concrete reply
+  and the connection of {lit}`state`.
 
 The rule holds whether the model lists the results on {lit}`db` or gives a permitted result.
 Proof sketch: {name}`Database.source_first_of_catalog` gives the scanned rows. Apply
@@ -165,8 +164,8 @@ theorem Sql.check_query_ready_catalog {script : Script} {one : script.statements
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (reached : ∀ meant, selected.meaningOn (Resolved.EvalContext.bound parameters)
         (Bags.Bag.ofList (db.scanAt position)) meant → ∀ list, meant.arrange list →
-      ∀ chosen : Output, chosen.Shows meant.canon →
-        post (.ok list) (state.next chosen state.connection))
+        post (.ok list) (state.next (runScriptStep runContext state.clock state.index state.connection
+          statement parameters).output (.rows list) state.connection))
     (clean : selected.withoutExpressionSubqueries = true := by rfl) :
     (query script one).check post state := by
   have found := Database.source_first_of_catalog schema present sources

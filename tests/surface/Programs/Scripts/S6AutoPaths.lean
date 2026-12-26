@@ -111,13 +111,13 @@ def indexItems : Script := sql r"CREATE INDEX items_qty ON items(qty)"
 
 /-- error: sql_run cannot start: no hint or hypothesis gives a resolved kind for this send. Prove this goal with the public rules, for example Sql.check_bind and Sql.check_exec. -/
 #guard_msgs in
-example (post : List Output → ExecutionContext → Prop) (context : ExecutionContext) :
+example (post : List Reply → ExecutionContext → Prop) (context : ExecutionContext) :
     (send copyItems).check post context := by
   sql_run
 
 /-- error: sql_run cannot start: no hint or hypothesis gives a resolved kind for this send. Prove this goal with the public rules, for example Sql.check_bind and Sql.check_exec. -/
 #guard_msgs in
-example (post : List Output → ExecutionContext → Prop) (context : ExecutionContext) :
+example (post : List Reply → ExecutionContext → Prop) (context : ExecutionContext) :
     (send indexItems).check post context := by
   sql_run
 

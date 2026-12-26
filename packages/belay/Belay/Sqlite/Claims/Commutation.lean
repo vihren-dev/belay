@@ -27,8 +27,8 @@ where it started, returns a value, and has exactly one output. Proof sketch: inv
 theorem sendStatements_single_keeps {statement : Syntax.Statement} {values : List Value} {clock : Option Clock}
     {index : Nat} {connection : Connection} {output : Output}
     (step : runScriptStep runContext clock index connection statement values = .continued output connection [])
-    (branch : SqlRun (List Output)) (ran : (sendStatements [(statement, values)]).Branch clock index connection branch) :
-    ∃ selected, branch = { outputs := [selected], connection, value := some [selected] } := by
+    (branch : SqlRun (List Reply)) (ran : (sendStatements [(statement, values)]).Branch clock index connection branch) :
+    ∃ selected, branch = { outputs := [output], replies := [selected], connection, value := some [selected] } := by
   have program : sendStatements [(statement, values)] = .exec statement values (fun output => .pure [output]) := rfl
   rw [program] at ran
   obtain ⟨selected, later, -, tail, rfl⟩ := (Sql.branch_continued_iff step branch).mp ran
@@ -62,8 +62,8 @@ theorem ReadCertificate.commutesOn {μ : Type} (migration : Sql μ) {certificate
       migration.Branch state.clock state.index state.connection ran →
         certificate.Obligations runContext statement state.connection ran.connection)
     (constant : ∀ state, admitted state → ∀ assignment ∈ state.clock, ∀ one other, assignment one = assignment other)
-    (admittedKept : ∀ state, Migration.Domain migration admitted state → ∀ selected,
-      admitted { state with index := state.index + 1, outputs := state.outputs ++ [selected] }) :
+    (admittedKept : ∀ state, Migration.Domain migration admitted state → ∀ output selected,
+      admitted { state with index := state.index + 1, outputs := state.outputs ++ [output], replies := state.replies ++ [selected] }) :
     Migration.CommutesOn migration admitted (send ⟨[(statement, values)]⟩) := by
   have translation : Migration.TranslatesOn migration admitted (send ⟨[(statement, values)]⟩)
       (send ⟨[(statement, values)]⟩) := fun state =>
@@ -105,7 +105,7 @@ theorem ReadCertificate.commutesOn {μ : Type} (migration : Sql μ) {certificate
     obtain ⟨output, step⟩ := stepOriginal state domain _
       (Sql.Branch.actual migration state.clock state.index state.connection)
     obtain ⟨selected, rfl⟩ := sendStatements_single_keeps step first branch
-    exact admittedKept state domain selected
+    exact admittedKept state domain output selected
 
 /-- For every sent script as migration, valid certificate, statement with values, predicate and premises below, the
 read of the statement commutes fully with the migration ({name}`Migration.CommutesOn`). The premises are those of
@@ -123,14 +123,14 @@ theorem ReadCertificate.commutesOn_send (script : Script) {certificate : ReadCer
     (obligations : ∀ state, Migration.Domain (send script) admitted state →
       certificate.Obligations runContext statement state.connection
         (runScriptFrom runContext state.clock 0 state.connection script.statements).connection)
-    (admittedKept : ∀ state, Migration.Domain (send script) admitted state → ∀ selected,
-      admitted { state with index := state.index + 1, outputs := state.outputs ++ [selected] }) :
+    (admittedKept : ∀ state, Migration.Domain (send script) admitted state → ∀ output selected,
+      admitted { state with index := state.index + 1, outputs := state.outputs ++ [output], replies := state.replies ++ [selected] }) :
     Migration.CommutesOn (send script) admitted (send ⟨[(statement, values)]⟩) := by
   have independent : ∀ state, Migration.Domain (send script) admitted state →
       (runScriptFrom runContext state.clock state.index state.connection script.statements).connection =
         (runScriptFrom runContext state.clock 0 state.connection script.statements).connection := by
     intro state domain
-    have := congrArg (fun run : SqlRun (List Output) => run.connection) (Sql.runFrom_index (send script) state.clock (constant state domain.1)
+    have := congrArg (fun run : SqlRun (List Reply) => run.connection) (Sql.runFrom_index (send script) state.clock (constant state domain.1)
       state.index 0 state.connection)
     simpa [send, Sql.runFrom_send, SqlRun.ofScript] using this
   refine ReadCertificate.commutesOn (send script) valid statement values admitted ?_ ?_ constant admittedKept

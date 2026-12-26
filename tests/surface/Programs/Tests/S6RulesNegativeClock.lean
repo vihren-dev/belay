@@ -50,7 +50,7 @@ theorem moving_clock_not_commuting :
   intro same
   have inDomain : Migration.Domain (send stampMigration) (fun _ => True) startMoving :=
     ⟨True.intro, by decide +kernel⟩
-  have rows := congrArg (fun observed => observed.2.connection.state.database.rowsAt 0) (observationProfile_actual (same inDomain))
+  have rows := congrArg (fun observed => observed.2.connection.state.database.rowsAt 0) (Sql.profile_samples (s := startMoving) (same inDomain) (by decide +kernel))
   have different :
       ((Migration.before (send lookupAda) (send stampMigration)).runFrom startMoving.clock startMoving.index
         startMoving.connection).connection.state.database.rowsAt 0 ≠

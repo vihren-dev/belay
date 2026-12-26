@@ -91,13 +91,13 @@ def joinedWitness : Script := sql r"
   UPDATE t SET c = a || b;
   SELECT id FROM t WHERE c = lower('ALPHA');"
 
-/-- Both lookups find the row: the value of each run is one output, the bag of the one row {lit}`[1]`
-({name}`Output.bag`). Proof sketch: kernel evaluation of the two runs. -/
+/-- Both lookups find the row: the value of each run is one output, a reply with the one row {lit}`[1]`
+({name}`Reply.rows`). Proof sketch: kernel evaluation of the two runs. -/
 theorem joined_outputs :
     ((send joinedBefore).runFrom joinedInitial.clock joinedInitial.index joinedInitial.connection).value =
-      some [Output.bag [[.integer 1]]] ∧
+      some [.rows [[.integer 1]]] ∧
     ((Migration.after (send joinMigration) (send joinedAfter)).runFrom joinedInitial.clock joinedInitial.index
-      joinedInitial.connection).value = some [Output.bag [[.integer 1]]] := by
+      joinedInitial.connection).value = some [.rows [[.integer 1]]] := by
   decide +kernel
 
 /-- One row of integers, before the TEXT column exists. -/
@@ -130,11 +130,11 @@ theorem summed_domain : Migration.Domain (send sumMigration) (fun _ => True) sum
   ⟨True.intro, by decide +kernel⟩
 
 /-- The lookup before the migration finds the row, and the lookup after it finds nothing: the value of the
-first run is one output, the bag of the one row {lit}`[1]` ({name}`Output.bag`), and the value of the second
+first run is one output, a reply with the one row {lit}`[1]` ({name}`Reply.rows`), and the value of the second
 run is one output without rows. Proof sketch: kernel evaluation of the two runs. -/
 theorem summed_outputs :
     ((send sumBefore).runFrom summedInitial.clock summedInitial.index summedInitial.connection).value =
-      some [Output.bag [[.integer 1]]] ∧
+      some [.rows [[.integer 1]]] ∧
     ((Migration.after (send sumMigration) (send sumAfter)).runFrom summedInitial.clock summedInitial.index
       summedInitial.connection).value = some [.rows []] := by
   decide +kernel
@@ -145,7 +145,7 @@ which {name}`summed_outputs` separates. -/
 theorem summed_lookup_not_translated :
     ¬ Migration.TranslatesAt (send sumMigration) (fun _ => True) (send sumBefore) (send sumAfter) summedInitial := by
   intro claim
-  have same := congrArg Prod.fst (observationProfile_actual (claim summed_domain))
+  have same := congrArg Prod.fst (Sql.profile_samples (s := summedInitial) (claim summed_domain) (by decide +kernel))
   change ((send sumBefore).runFrom summedInitial.clock summedInitial.index summedInitial.connection).value =
     ((Migration.after (send sumMigration) (send sumAfter)).runFrom summedInitial.clock summedInitial.index
       summedInitial.connection).value at same

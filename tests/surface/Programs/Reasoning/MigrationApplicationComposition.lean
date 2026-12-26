@@ -14,9 +14,6 @@ theorem one_commutes : Migration.CommutesOn one connected one := by
   intro state entry
   have connection : state.connection = initial.connection := entry.1
   apply observationProfile_eq_iff.mpr
-  constructor
-  · cases state with
-    | mk clock index current outputs => cases connection; rfl
   · intro observed
     change (∃ result, (Migration.after one one).Branch state.clock state.index state.connection result ∧ _) ↔
       (∃ result, (Migration.after one one).Branch state.clock state.index state.connection result ∧ _)
@@ -62,7 +59,7 @@ theorem nonempty_bind_comparison :
       (Migration.afterView one (one.bind fun value => .pure (value + 1))) initial :=
   nonempty_application_bind initial nonempty_bind_witness.1
 
-/-- The application bind law retains result-dependent tails on every raw and concrete
+/-- The application bind law retains result-dependent tails on every concrete
 LIMIT branch. Its sufficient reached domain observes the full raw prefix length.
 Proof sketch: pure migration commutation applies to every tail; inversion of the
 query branch supplies the two-entry reached trace, including the existing error. -/

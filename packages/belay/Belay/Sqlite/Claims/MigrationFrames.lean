@@ -15,7 +15,7 @@ theorem after_compose {μ ν α : Type} (first : Sql μ) (second : Sql ν) (appl
   apply Sql.View.equiv_of_program_eq _ _ (Sql.bind_assoc first (fun _ => second) (fun _ => application)) state
   intro result _
   simp only [afterView, after, Sql.View.quiet, Sql.View.uniform_bind]
-  exact Sql.View.project_bind_assoc _ _ _ _ _ result.outputs
+  exact Sql.View.project_bind_assoc _ _ _ _ _ result.replies
 
 /-- Query-style translations compose over two migrations when every returning first
 migration branch preserves the second translation's explicit precondition on its raw
@@ -61,7 +61,7 @@ have equal COMPLETE connections; and those pairs execute equally many raw steps.
 The connection condition covers counters, settings, snapshots, stored clock assignment
 and the catalogs used for later resolution. External clock/index sensitivity must be
 accounted for in these execution facts. Read-only syntax alone supplies none of them.
-The premises cover all raw/concrete branches and hence the actual runs as well.
+The premises cover all permitted branches, including the sampled runs.
 Proof sketch: remove the successful trailing migration from weak observation, apply
 translation, then add the independent connection and step-count frames. -/
 theorem TranslatesAt.commutes_of_frames {μ α : Type} {migration : Sql μ}

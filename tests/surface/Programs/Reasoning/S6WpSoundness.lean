@@ -9,8 +9,7 @@ open Belay.Sqlite Std.Do
 open Belay.Sqlite.Model (runScriptStep RunStep)
 
 /-- For every program and context, the total-success transformer with an unrestricted
-postcondition is exactly S4's success predicate, including actual raw and concrete alternative
-continuations. Proof sketch: induction on the program; each definition uses the same step. -/
+postcondition is exactly S4's success predicate, including all concrete replies. Proof sketch: induction on the program; each definition uses the same step. -/
 theorem check_top {α : Type} (program : Sql α) : ∀ state : Context,
     check true program (fun _ _ => True) state ↔
       program.SucceedsFrom state.clock state.index state.connection := by
@@ -25,7 +24,7 @@ theorem check_top {α : Type} (program : Sql α) : ∀ state : Context,
       refine forall_congr' fun found => forall_congr' fun _ => ?_
       obtain ⟨output, next⟩ := found
       unfold Sql.ExecutionSucceeds
-      cases output <;> simp [later, Context.next]
+      simp [later, Context.next]
 
 /-- The context after the actual interpreter's run, retaining its clock and adding the
 number and trace of statements that ran. This projection does not execute any statement. -/
@@ -33,11 +32,11 @@ def Context.finish {α : Type} (state : Context) (result : SqlRun α) : Context 
   { state with
     index := state.index + result.outputs.length
     connection := result.connection
-    outputs := state.outputs ++ result.outputs }
+    outputs := state.outputs ++ result.replies }
 
 /-- For either error policy, every proved postcondition holds for the actual run's returned
 value and full final context. In particular, a proved check cannot end without a value.
-Proof sketch: induction on the program. Reuse its actual step and actual-output obligation;
+Proof sketch: induction on the program. Use the permitted sample of its first execution.
 the next context adds one index and output, which matches the interpreter's prefix. -/
 theorem check_actual {α : Type} (reject : Bool) (program : Sql α) :
     ∀ (post : α → Context → Prop) (state : Context), check reject program post state →
@@ -54,11 +53,14 @@ theorem check_actual {α : Type} (reject : Bool) (program : Sql α) :
     | ended reason => simp [step] at holds
     | continued output connection others =>
       rw [step] at holds
-      obtain ⟨value, returned, postHolds⟩ := later output post (state.next output connection)
-        (holds { output, next := connection } (by simp [RunStep.executions])).2.1
+      obtain ⟨reply, hs⟩ := Reply.continued_sample step {output, next := connection} List.mem_cons_self
+      change Reply.sample? output = some reply at hs
+      have checked := (holds {output, next := connection} List.mem_cons_self).2
+      obtain ⟨value, returned, postHolds⟩ := later reply post (state.next reply connection)
+        ((Reply.checked_iff _ _ _ ⟨reply, hs⟩).mp checked reply (Reply.sample_allowed _ _ hs))
       refine ⟨value, ?_, ?_⟩
-      · simpa [Sql.runFrom, step, Context.next] using returned
-      · simpa [Sql.runFrom, step, Context.finish, Context.next, List.append_assoc, Nat.add_assoc, Nat.add_comm]
+      · simpa [Sql.runFrom, step, hs, Context.next] using returned
+      · simpa [Sql.runFrom, step, hs, Context.finish, Context.next, List.append_assoc, Nat.add_assoc, Nat.add_comm]
           using postHolds
 
 /-- A fresh proof context has the same environment and connection as the surface run. -/

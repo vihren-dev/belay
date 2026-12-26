@@ -40,7 +40,7 @@ theorem unreadable_continuation_stays_open (rest : Nat → Sql Nat) (post : Nat 
 
 /-- error: sql_run cannot start: no hint or hypothesis gives a resolved kind for this send. Prove this goal with the public rules, for example Sql.check_bind and Sql.check_exec. -/
 #guard_msgs in
-example (statement : Syntax.Statement) (values : List Value) (post : List Output → ExecutionContext → Prop)
+example (statement : Syntax.Statement) (values : List Value) (post : List Reply → ExecutionContext → Prop)
     (context : ExecutionContext) :
     (send ⟨[(statement, values)]⟩).check post context := by
   sql_run

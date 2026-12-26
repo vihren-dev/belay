@@ -12,13 +12,13 @@ open Belay.Sqlite.SqliteProgram
 
 /-- An existing single-connection program can branch on the output of a statement.
 The duplicate key fails. The next statement still runs on that connection. -/
-private def recover : Sql (List Output) := do
+private def recover : Sql (List Reply) := do
   let result ← send (sql r"INSERT INTO t VALUES (1)")
   if result == [.error 19] then send (sql r"SELECT id FROM t") else pure []
 
 /-- Handle 2 owns an independent memory database. After handle 1 closes, handle 3
 can read its committed row. The insert inside the unfinished transaction is lost. -/
-private def reopen : SqliteProgram (List Output) := do
+private def reopen : SqliteProgram (List Reply) := do
   openConnection 1 (some "orders")
   openConnection 2
   discard <| onConnection 1 (sql r"CREATE TABLE t(id INTEGER PRIMARY KEY); INSERT INTO t VALUES(1)")
@@ -28,14 +28,14 @@ private def reopen : SqliteProgram (List Output) := do
   openConnection 3 (some "orders")
   onConnection 3 recover
 
-#guard reopen.run.value.toOption == some [.bag [[.integer 1]]]
+#guard reopen.run.value.toOption == some [.rows [[.integer 1]]]
 #guard reopen.run.outputs == [(1, .done 0), (1, .done 1), (2, .error 1), (1, .done 0),
   (1, .done 1), (3, .error 19), (3, .bag [[.integer 1]])]
 #guard reopen.run.nextIndex == 7
 #guard (reopen.run.system.connection 1).isNone
 
 /-- A handle error stops the program before its next SQL call. -/
-private def duplicate : SqliteProgram (List Output) := do
+private def duplicate : SqliteProgram (List Reply) := do
   openConnection 1
   openConnection 1
   onConnection 1 (sql r"SELECT 1")
@@ -44,7 +44,7 @@ private def duplicate : SqliteProgram (List Output) := do
 
 /-- A scan or an index can supply the first copied value. Each successor must keep
 its own rowids through close and reopen, even though both inserts report two changes. -/
-private def copy : SqliteProgram (List Output) := do
+private def copy : SqliteProgram (List Reply) := do
   openConnection 4 (some "copy")
   discard <| onConnection 4 (sql r"
     CREATE TABLE s(id INTEGER PRIMARY KEY, x INTEGER);
@@ -56,14 +56,14 @@ private def copy : SqliteProgram (List Output) := do
   openConnection 5 (some "copy")
   onConnection 5 (sql r"SELECT name FROM t WHERE id = 1")
 
-#guard copy.run.value.toOption == some [.bag [[.integer 20]]]
+#guard copy.run.value.toOption == some [.rows [[.integer 20]]]
 #guard (copy.runAll.map (·.value.toOption)) ==
-  [some [.bag [[.integer 20]]], some [.bag [[.integer 10]]]]
+  [some [.rows [[.integer 20]]], some [.rows [[.integer 10]]]]
 
 /-- A deferred reader sees the last commit before its first table read. The writer
 must wait for that reader to finish. A third handle cannot start a new read during
 the wait. Closing the reader allows a retry without repeating the insert. -/
-private def retry : SqliteProgram (List Output) := do
+private def retry : SqliteProgram (List Reply) := do
   openConnection 1 (some "orders")
   openConnection 2 (some "orders")
   openConnection 3 (some "orders")
@@ -84,7 +84,7 @@ private def retry : SqliteProgram (List Output) := do
 
 /-- A zero-row update reserves the file. Exclusive access subsequently blocks
 table reads until the writer rolls back. -/
-private def contend : SqliteProgram (List Output) := do
+private def contend : SqliteProgram (List Reply) := do
   openConnection 1 (some "orders")
   openConnection 2 (some "orders")
   discard <| onConnection 1 (sql r"CREATE TABLE t(x); BEGIN; UPDATE t SET x=0 WHERE 0")
@@ -100,7 +100,7 @@ private def contend : SqliteProgram (List Output) := do
 
 /-- A reader blocks implicit commits even on an empty update. A failed implicit
 commit keeps the last rowid but discards the rows, including a partial FAIL insert. -/
-private def blocked : SqliteProgram (List Output) := do
+private def blocked : SqliteProgram (List Reply) := do
   openConnection 1 (some "orders")
   openConnection 2 (some "orders")
   discard <| onConnection 1 (sql r"CREATE TABLE t(x INTEGER PRIMARY KEY);
