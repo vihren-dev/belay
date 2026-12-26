@@ -153,7 +153,8 @@ theorem runStatement_insertSelect_some (clock : Int) (counters : Counters) (para
   | none => exact .inl ⟨.unmodeled, rfl⟩
   | some table =>
     dsimp only
-    cases productions : query.productions (Resolved.statementContext clock counters parameters sourceImage subqueries) sourceImage
+    cases productions : (recordTransfer target cells query algorithm (some rules) database sourceImage table).productions query
+          (Resolved.statementContext clock counters parameters sourceImage subqueries) sourceImage
         (!Resolved.Statement.collectsSource target query subqueries returning (some rules)) with
     | none => exact .inl ⟨.unmodeled, rfl⟩
     | some list =>
@@ -224,7 +225,8 @@ theorem runStatement_insertSelect_none_effects (clock : Int) (counters : Counter
     exact .inl ⟨.unmodeled, member⟩
   | some table =>
     dsimp only
-    cases productions : query.productions (Resolved.statementContext clock counters parameters sourceImage subqueries) sourceImage
+    cases productions : (recordTransfer target cells query algorithm none database sourceImage table).productions query
+          (Resolved.statementContext clock counters parameters sourceImage subqueries) sourceImage
         (!Resolved.Statement.collectsSource target query subqueries returning none) with
     | none =>
       intro effect member
@@ -242,14 +244,16 @@ theorem runStatement_insertSelect_none_effects (clock : Int) (counters : Counter
         simp only [StatementRun.effects, Option.isNone_none, ite_true, List.map_map, List.mem_cons, List.mem_map,
           Function.comp] at member
         rcases member with rfl | ⟨p, mem, rfl⟩
-        · rcases insertSelectOutcome_cases (sourceImage := sourceImage) clock counters parameters target cells clauses returning algorithm subqueries
+        · rcases insertSelectOutcome_cases (sourceImage := sourceImage) clock counters parameters target
+            ((recordTransfer target cells query algorithm none database sourceImage table).cells cells) clauses returning algorithm subqueries
             database table found subqueries.isEmpty first with kept | ⟨literals, same, imp⟩
           · exact .inl kept
           · refine .inr ⟨literals, same, fun ready => ?_⟩
             simp only [Bool.and_eq_true] at ready
             obtain ⟨⟨⟨⟨⟨⟨mainReady, _⟩, _⟩, _⟩, plainSub⟩, _⟩, json⟩ := ready
             exact imp mainReady plainSub (Bool.and_eq_true_iff.mpr json)
-        · rcases insertSelectOutcome_cases (sourceImage := sourceImage) clock counters parameters target cells clauses returning algorithm subqueries
+        · rcases insertSelectOutcome_cases (sourceImage := sourceImage) clock counters parameters target
+            ((recordTransfer target cells query algorithm none database sourceImage table).cells cells) clauses returning algorithm subqueries
             database table found subqueries.isEmpty p with kept | ⟨literals, same, imp⟩
           · exact .inl kept
           · refine .inr ⟨literals, same, fun ready => ?_⟩

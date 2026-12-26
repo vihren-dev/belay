@@ -68,6 +68,7 @@ def ConcatSite.toSite {database : Database.Raw} {tableName idName firstName seco
       intro first second cells
       rfl
     keysInside := site.keysInside, plain := site.plain
+    stable := site.stable
     noneFiring := by rw [definedColumn_text]; exact site.noneFiring }
 
 /-- For every site of the concatenation migration, the value assigned by the backfill is the concatenation of

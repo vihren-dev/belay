@@ -22,14 +22,14 @@ EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "set_reads_new_row": (ROW_UPDATE,
-        "values.set position (Value.store (positionAffinity columns position) (expression.eval context cells))) row.values) }",
-        "values.set position (Value.store (positionAffinity columns position) (expression.eval context values))) row.values) }"),
+        "values.set position (Value.store (positionAffinity columns position) (expression.eval context cells)))",
+        "values.set position (Value.store (positionAffinity columns position) (expression.eval context values)))"),
     "null_filter_selects": (ROW_UPDATE,
         "  filter.all fun condition => Resolved.truthy (condition.eval context row.values)",
         "  filter.all fun condition => !Resolved.falsy (condition.eval context row.values)"),
     "no_store_affinity": (ROW_UPDATE,
-        "values.set position (Value.store (positionAffinity columns position) (expression.eval context cells))) row.values) }",
-        "values.set position (expression.eval context cells)) row.values) }"),
+        "values.set position (Value.store (positionAffinity columns position) (expression.eval context cells)))",
+        "values.set position (expression.eval context cells))"),
     "cast_as_store_affinity": (ROWS,
         "  | .value written => .value (Value.store affinity written)",
         "  | .value written => .value (castValue affinity written)"),

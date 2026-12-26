@@ -99,7 +99,8 @@ theorem failingConstraints_ne_nil {clock : Int} {counters : Counters} {parameter
     | none => simp [found] at failed; cases failed.1; simp [ExecutionError.isConstraint] at constraint
     | some table =>
       simp only [found] at failed ⊢
-      cases productions : query.productions (Resolved.statementContext clock counters parameters database subqueries) database
+      cases productions : (recordTransfer target cells query algorithm none database database table).productions query
+          (Resolved.statementContext clock counters parameters database subqueries) database
           (!Resolved.Statement.collectsSource target query subqueries returning none) with
       | none => simp [productions] at failed; cases failed.1; simp [ExecutionError.isConstraint] at constraint
       | some list =>
@@ -110,7 +111,8 @@ theorem failingConstraints_ne_nil {clock : Int} {counters : Counters} {parameter
           generalize Resolved.statementContext clock counters parameters database subqueries = context at *
           cases summary : LiteralData.upsertSummary table (LiteralData.upsertSteps context (database.keys target table)
               (database.catalog.writePolicy target table.shape algorithm) clauses table
-              (insertSelectRows context table.shape.columns cells first.rows)) with
+              (insertSelectRows context table.shape.columns
+                ((recordTransfer target cells query algorithm none database database table).cells cells) first.rows)) with
           | error pair =>
             obtain ⟨failedReason, failedReached, written⟩ := pair
             simp only [summary] at failed

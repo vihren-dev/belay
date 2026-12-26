@@ -26,10 +26,10 @@ def insertOrderAttempt {α : Type} (frame : Database)
   let stmt := Resolved.Statement.insertSelect target cells query clauses returning algorithm subqueries none
   let counters := connection.state.counters.view stmt.counterReads
   let context := Resolved.statementContext clock counters parameters frame subqueries
-  let run := insertSelectOutcome clock context database target table cells clauses algorithm none
+  let plan := recordTransfer target cells query algorithm none database frame table
+  let run := insertSelectOutcome clock context database target table (plan.cells cells) clauses algorithm none
     subqueries.isEmpty source
-  let transfer := insertSelectTransferRowids target cells query table database none frame
-  unless run.ready && insertSelectTransferReady transfer run && Resolved.subqueriesPlain subqueries &&
+  unless run.ready && plan.isOrdinary && Resolved.subqueriesPlain subqueries &&
       Resolved.cellsReady context [Resolved.fixedCells cells] && (LiteralData.upsertIndexReady database.catalog target table clauses && upsertJsonReady clauses returning) do
     throw unmodeledHere
   finish stmt

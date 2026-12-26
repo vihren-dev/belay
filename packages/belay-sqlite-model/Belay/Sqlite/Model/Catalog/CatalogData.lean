@@ -299,6 +299,9 @@ structure CatalogColumn where
   /-- The collation of the column ({lit}`COLLATE name`); {lit}`BINARY` without one (ADR 0014,
   D3). -/
   collation : Collation := .binary
+  /-- A written COLLATE clause affects record transfer even when it names
+  the default BINARY collation. -/
+  explicitCollation : Bool := false
   /-- The CHECK constraints of the column definition, in written order; omit them for none
   (ADR 0014, D2). -/
   checks : List CheckConstraint := []

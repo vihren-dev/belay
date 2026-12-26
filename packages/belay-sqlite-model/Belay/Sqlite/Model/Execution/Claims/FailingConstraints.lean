@@ -83,10 +83,11 @@ def failingConstraints (clock : Int) (counters : Counters) (parameters : List Va
       let keys := database.keys target table
       let policy := database.catalog.writePolicy target table.shape algorithm
       let streaming := !Resolved.Statement.collectsSource target query subqueries returning none
-      match query.productions context database streaming with
+      let plan := recordTransfer target cells query algorithm none database database table
+      match plan.productions query context database streaming with
       | some (production :: _) =>
         match (LiteralData.upsertSteps context keys policy clauses table
-            (insertSelectRows context table.shape.columns cells production.rows)).getLast? with
+            (insertSelectRows context table.shape.columns (plan.cells cells) production.rows)).getLast? with
         | some step =>
           { candidates := ofTable target (LiteralData.upsertRowFailure context keys policy clauses step.before step.values) }
         | none => { candidates := [] }

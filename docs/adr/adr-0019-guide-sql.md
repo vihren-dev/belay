@@ -229,6 +229,16 @@ not independent combinations of per-statement possibilities. The
 [table-rebuild task](../../plans/20261024-table-rebuild.task.md) includes this
 execution/proof boundary and the native index-sensitive regression cases.
 
+Amended 2026-12-26 for ADR 0037 and SQLite 3.51.0. A bare star
+without a destination list can copy stored records in table order.
+Retain this syntax through resolution. Check transfer eligibility
+against both schemas, the conflict policy, triggers and the current
+destination contents. Ordinary assignment applies column affinity.
+Raw transfer preserves the representation. A covering index can
+require copying implicit rowids. If the assigned rowids would differ
+or a necessary schema comparison is unavailable, the execution has
+incomplete coverage. An ordinary scan cannot witness such a transfer.
+
 ### D5. Queries as sources
 
 - A subquery in `FROM` (a derived table), a view (`CREATE VIEW`, `DROP VIEW`, and a view in

@@ -116,7 +116,7 @@ theorem partialExecutions_frame {ctx : ResolveContext} {clock : Option Clock} {i
         StatementExecution.traceAlternative_frame (by rw [Resolved.Statement.isControl_eq]) state trace good
       let reads := (Resolved.Statement.insertSelect target cells query clauses returning algorithm subs none).counterReads
       rcases insertSelectOutcome_cases (sourceImage := c.state.database) value (c.state.counters.view reads)
-        args target cells clauses returning algorithm subs c.state.database table lookup subs.isEmpty source with
+        args target ((recordTransfer target cells query algorithm none c.state.database c.state.database table).cells cells) clauses returning algorithm subs c.state.database table lookup subs.isEmpty source with
         ⟨reason, failed⟩ | ⟨literals, written, _⟩
       · exact absurd (failed.symm.trans effect) (by simp)
       obtain ⟨rows, rfl⟩ := runStatement_upsert_ok_setRows value _ args target literals clauses returning

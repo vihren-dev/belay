@@ -98,7 +98,7 @@ theorem insertOrderAttempt_valid {profile : Profile} (index : Nat) (parameters :
       simp only [Bool.and_eq_true] at ready
       obtain ⟨⟨⟨⟨main, _⟩, plain⟩, _⟩, json⟩ := ready
       exact StatementExecution.traceAlternative_valid _ _ _ _ _ _ _ holds
-        (insertProduction_valid clock _ parameters target cells clauses returning algorithm subqueries
+        (insertProduction_valid clock _ parameters target _ clauses returning algorithm subqueries
           _ connection.state.database table lookup source holds.1 plain (Bool.and_eq_true_iff.mpr json) main) ok
     · contradiction
 

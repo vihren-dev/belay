@@ -290,7 +290,7 @@ def insertSelectOutcome (clock : Int) (context : Resolved.EvalContext) (database
   { run with keyRows := run.keyRows <|> some (LiteralData.upsertWritten steps) }
 
 /-- Whether the run of the first production agrees with SQLite's transfer optimization: a statement
-that the optimization may copy ({name}`insertSelectTransferRowids`) writes its rows under the rowids
+that the optimization may copy ({name}`RecordTransfer.rowids`) writes its rows under the rowids
 that the model assigns one after the other. When a run does not, the model has no description of the
 statement, and its run is not ready. -/
 def insertSelectTransferReady (rowids : Option (List Int)) (main : StatementRun) : Bool :=
@@ -319,16 +319,17 @@ def insertSelectRun (clock : Int) (counters : Counters) (parameters : List Value
   | some table =>
     let context := Resolved.statementContext clock counters parameters sourceImage subqueries
     let collects := Resolved.Statement.collectsSource target query subqueries returning rules
-    match query.productions context sourceImage !collects with
+    let plan := recordTransfer target cells query algorithm rules database sourceImage table
+    match plan.productions query context sourceImage !collects with
     | none | some [] => { effect := .error (.unmodeled, database), ready := false }
     | some (first :: others) =>
-      let run := fun production => insertSelectOutcome clock context database target table cells clauses algorithm rules
+      let run := fun production => insertSelectOutcome clock context database target table (plan.cells cells) clauses algorithm rules
         subqueries.isEmpty production images
       let main := run first
       let rest := others.map run
       { main with
         ready := main.ready && rest.all (fun other => other.ready && other.effect.isModeled) && (rules.isNone || others.isEmpty) &&
-          insertSelectTransferReady (insertSelectTransferRowids target cells query table database rules sourceImage) main && Resolved.subqueriesPlain subqueries &&
+          insertSelectTransferReady plan.rowids main && Resolved.subqueriesPlain subqueries &&
           Resolved.cellsReady context [Resolved.fixedCells cells] &&
           (LiteralData.upsertIndexReady database.catalog target table clauses && upsertJsonReady clauses returning),
         alternatives := if rules.isNone then rest.map fun other => { effect := other.effect, counts := other.counts, keyRows := other.keyRows }

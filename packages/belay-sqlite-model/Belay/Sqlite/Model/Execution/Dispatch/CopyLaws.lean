@@ -34,6 +34,8 @@ import all Belay.Sqlite.Model.Execution.State.SqlState
 
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 
+import all Belay.Sqlite.Model.Mutation.Writes.RecordTransfer
+
 public section
 
 set_option doc.verso true
@@ -109,19 +111,16 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
     obtain ⟨p, m, rfl⟩ := List.mem_map.mp member
     obtain ⟨_, _, eff, ok⟩ := other p m
     simp [eff, ok, Effect.isModeled]
-  have targetAlias : target.shape.rowidAlias = some aliasPos := by
-    exact (CatalogTable.copyCompatible_alias compatible).trans alias
-  have transfer := insertSelectTransferRowids_alias t cells query target database none targetAlias
   change (insertSelectRun clock counters parameters t cells query [] [] none [] none database).ready = true ∧ _
   change _ ∧ (insertSelectRun clock counters parameters t cells query [] [] none [] none database).effect = _ ∧
     (_ → (insertSelectRun clock counters parameters t cells query [] [] none [] none database).alternatives = []) ∧
     ∀ alt ∈ (insertSelectRun clock counters parameters t cells query [] [] none [] none database).alternatives, _
   unfold insertSelectRun
   dsimp only [ctx] at prods
-  simp only [dst, prods]
+  simp only [dst, cells, recordTransfer_source, RecordTransfer.cells_source, RecordTransfer.productions, prods]
   refine ⟨?_, main.1, ?_, ?_⟩
   · change (((outcome (prod source.scanRows)).ready && (others.map outcome).all _ && _) && _ && _ && _ && _) = true
-    rw [main.2, ready, transfer, Resolved.subqueriesPlain_nil]
+    rw [main.2, ready, RecordTransfer.rowids, Resolved.subqueriesPlain_nil]
     have projected : (Resolved.fixedCells cells) = [] := by
       simp [Resolved.fixedCells, cells, List.filterMap_map, Function.comp_def]
     have fixed : Resolved.cellsReady ctx [Resolved.fixedCells cells] = true := by
@@ -205,11 +204,11 @@ theorem runScriptStep_copyOf {context : ResolveContext} {clock : Option Clock} {
   change resolveStatement context c.resolveState statement = .ok (.insertSelect t cells query [] [] none [] none, after) at resolved
   rw [runScriptStep_plainInsertSelect_eq resolved]
   dsimp only [stmt, cells, query] at timed known ⊢
-  simp only [timed, known, dst]
+  simp only [timed, known, dst, recordTransfer_source, RecordTransfer.cells_source, RecordTransfer.productions]
   let eval := Resolved.statementContext value (c.state.counters.view stmt.counterReads) parameters c.state.database []
   let produce := insertSelectOutcome value eval c.state.database t target cells [] none none ([] : List Resolved.Query).isEmpty
   change (insertSelectRun _ _ _ _ _ _ _ _ _ _ _ _).ready = true at runReady
-  simp only [stmt, cells, query, runStatement, insertSelectRun, dst] at runReady effect unique also
+  simp only [stmt, cells, query, runStatement, insertSelectRun, dst, recordTransfer_source, RecordTransfer.cells_source, RecordTransfer.productions] at runReady effect unique also
   cases prods : query.productions eval c.state.database (!Resolved.Statement.collectsSource t query [] [] none) with
   | none => dsimp only [eval, stmt, cells, query] at prods; simp only [prods] at runReady; contradiction
   | some list =>

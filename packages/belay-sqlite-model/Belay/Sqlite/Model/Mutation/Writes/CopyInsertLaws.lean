@@ -1,6 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+public import Belay.Sqlite.Model.Mutation.Writes.RecordTransfer
 public import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.RowwiseLaws
@@ -13,6 +14,8 @@ import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+
+import all Belay.Sqlite.Model.Mutation.Writes.RecordTransfer
 
 public section
 
@@ -199,22 +202,19 @@ theorem insertSelectRows_copy (context : Resolved.EvalContext) (columns : List C
   · have outside : row.length ≤ position := by omega
     simp [inside, List.getElem?_eq_none outside]
 
-/-- A transfer that copies rowids directly is unavailable when write programs run.
-Proof sketch: the transfer condition requires the absence of write rules. -/
-theorem insertSelectTransferRowids_withRules (target : Nat) (cells : List Resolved.SourceCell) (query : Resolved.Query)
-    (table : Table) (db : Database) (rules : Resolved.WriteRules) :
-    insertSelectTransferRowids target cells query table db (some rules) = none := by
-  unfold insertSelectTransferRowids
-  split <;> simp
+/-- An explicit list of result columns uses ordinary assignment.
+Proof sketch: no source position carries the raw record marker. -/
+theorem recordTransfer_source (target : Nat) (positions : List Nat) (query : Resolved.Query)
+    (algorithm : Option ConflictAlgorithm) (rules : Option Resolved.WriteRules)
+    (db frame : Database) (table : Table) :
+    recordTransfer target (positions.map .source) query algorithm rules db frame table = .ordinary := by
+  simp [recordTransfer, List.any_map, Function.comp_def]
 
-/-- A target with a rowid alias never needs an implicit transfer of rowids.
-Proof sketch: a table source fails the alias test and all other sources return no transfer. -/
-theorem insertSelectTransferRowids_alias (target : Nat) (cells : List Resolved.SourceCell)
-    (query : Resolved.Query) (table : Table) (database : Database) (rules : Option Resolved.WriteRules)
-    {position : Nat} (alias : table.shape.rowidAlias = some position) :
-    insertSelectTransferRowids target cells query table database rules = none := by
-  unfold insertSelectTransferRowids
-  split <;> simp [alias]
+/-- Ordinary assignment leaves explicit positions alone.
+Proof sketch: compose both maps and reduce each source constructor. -/
+theorem RecordTransfer.cells_source (positions : List Nat) :
+    RecordTransfer.ordinary.cells (positions.map .source) = positions.map .source := by
+  simp [RecordTransfer.cells, List.map_map, Function.comp_def]
 
 /-- A nonempty RETURNING list forces source collection.
 Proof sketch: the nonempty list sets the collection flag regardless of the other tests. -/

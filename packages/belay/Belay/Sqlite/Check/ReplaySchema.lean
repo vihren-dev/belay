@@ -211,7 +211,9 @@ private def columnSql (table : CatalogTable) (column : CatalogColumn) (index : N
       | .expression _ | .negatedBoolean _ => "(" ++ source ++ ")"
       | .literal .. | .clock _ => source
     parts := parts ++ ["DEFAULT " ++ text]
-  parts := parts ++ ["COLLATE " ++ column.collation.sqlName] ++ (← column.checks.mapM (checkSql table)) ++
+  if column.explicitCollation || column.collation != .binary then
+    parts := parts ++ ["COLLATE " ++ column.collation.sqlName]
+  parts := parts ++ (← column.checks.mapM (checkSql table)) ++
     (← column.foreignKeys.mapM referencesSql)
   if let some gen := column.generated then
     parts := parts ++ ["AS (" ++ (← resolvedExprSql table gen.expression) ++ ") " ++

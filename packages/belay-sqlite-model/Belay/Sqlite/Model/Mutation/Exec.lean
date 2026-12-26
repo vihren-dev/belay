@@ -11,6 +11,8 @@ public import Belay.Sqlite.Model.Mutation.Writes.InsertConsumer
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
 public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
+public import Belay.Sqlite.Model.Mutation.Writes.RecordTransfer
+public import Belay.Sqlite.Model.Mutation.Writes.TransferEligibility
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 
 /-! Write operations and the foreign key checks they perform. -/

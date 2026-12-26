@@ -66,7 +66,7 @@ def addedColumn (strict : Bool) (definition : Syntax.ColumnDefinition) : Option 
     | .default expression sourceText =>
       (addedDefault column.affinity ⟨expression, sourceText⟩).map fun resolved =>
         { column with defaultValue := some resolved }
-    | .collate name => (Collation.named? name).map fun collation => { column with collation }
+    | .collate name => (Collation.named? name).map fun collation => { column with collation, explicitCollation := true }
     | .primaryKey .. | .unique _ | .check .. | .references .. | .generated .. | .deferral _ => some column)
     (definedColumn strict definition)
 

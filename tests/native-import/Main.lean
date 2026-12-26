@@ -144,6 +144,35 @@ private def flexibleNumeric : IO Unit := do
     let .error (.unsupported _) ← Database.tryFromBytes (← IO.FS.readBinFile path)
       | throw (IO.userError s!"Expected the index in the image of {path} to prevent import.")
 
+/-- SQLite transfers stored cells from a bare star, including whole REALs,
+but applies affinity after ordinary projection. Check both choices on the
+same source. A conflicting policy can also require an empty destination. -/
+private def recordTransfer : IO Unit := do
+  let db ← Database.fromFile "flex.sqlite"
+  let setup := db.run (sql r"CREATE TABLE y(a DECIMAL, b)")
+  let raw := db.rows "x"
+  let normalized : Option (List (List Value)) := some [[1, 3], [2, 4], [0, 5]]
+  for insert in [sql r"INSERT INTO y SELECT * FROM x",
+                 sql r"INSERT OR IGNORE INTO y SELECT * FROM x"] do
+    unless (setup.db.run insert).db.rows "y" == raw do
+      throw (IO.userError "An empty destination accepts raw records.")
+  for insert in [sql r"INSERT INTO y SELECT a,b FROM x",
+                 sql r"INSERT INTO y SELECT x.* FROM x",
+                 sql r"INSERT INTO y(a,b) SELECT * FROM x",
+                 sql r"INSERT INTO y SELECT * FROM x WHERE true",
+                 sql r"INSERT INTO y SELECT * FROM x RETURNING a"] do
+    unless (setup.db.run insert).db.rows "y" == normalized do
+      throw (IO.userError "An ordinary INSERT must normalize the REAL cells.")
+  let declared := db.run (sql r"CREATE TABLE y(a NUM COLLATE BINARY,b); INSERT INTO y SELECT * FROM x")
+  unless declared.db.rows "y" == normalized do
+    throw (IO.userError "Explicit and implicit BINARY differ for transfer.")
+  let full := setup.db.run (sql r"INSERT INTO y VALUES(9,9)")
+  let fallback := full.db.run (sql r"INSERT OR IGNORE INTO y SELECT * FROM x")
+  let append := full.db.run (sql r"INSERT INTO y SELECT * FROM x")
+  unless fallback.db.rows "y" == normalized.map ([9,9] :: ·) &&
+      append.db.rows "y" == raw.map ([9,9] :: ·) do
+    throw (IO.userError "Check the runtime emptiness test and conflict policy.")
+
 /-- The native fixture generator supplies independent SQLite input files. -/
 def main (args : List String) : IO Unit := do
   let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
@@ -153,6 +182,7 @@ def main (args : List String) : IO Unit := do
   scalarDefaults
   generatedColumns
   flexibleNumeric
+  recordTransfer
   malformed bad
   for path in ["missing.sqlite", "", ":memory:"] do
     let .error (.native _) ← Database.tryFromFile path
