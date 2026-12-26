@@ -5,8 +5,8 @@ Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 
 Proposed amendment, 2026-12-23. D4.2 and D6.3 below include compiler
 substitutions. The amendment takes effect on owner approval and merge.
 
-Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
-adds D2.4 and extends D4 and D5 to the shared Lean package on approval and merge.
+Amendment accepted 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+adds D2.4 and extends D4 and D5 to the shared Lean package.
 
 Owner update, 2026-12-19. The declaration comparisons in D6.2 applied to the
 reorganization through Phase 4. The owner retired those checks after the last move.

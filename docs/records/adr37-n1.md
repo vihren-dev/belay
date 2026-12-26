@@ -87,3 +87,19 @@ a deterministic example solved by simplification. Check axiom closure
 and preserve existing bag and SQLite examples. Run focused dependency
 and package tests, then the PR suite and locked verdict. No SQL prediction
 change is intended in N1.
+
+## Transferring guarantees between state representations
+
+For D12 a simulation relates two states at the start of each request.
+Every concrete step must have an abstract step with the same events and
+reply and a related successor. Match gaps to gaps and divergence to
+divergence. A diagnostic may differ. Lift this condition to a complete
+program, including continuations selected by the reply. Transfer both
+precondition policies from abstract to concrete when the abstract
+postcondition entails the concrete one for related successors.
+
+Expose projected inclusion for arbitrary programs under a relation on
+initial states. A projected guarantee must factor through that view.
+Test an implementation with an extra state component, a branching host,
+stopped prefixes and a strict inclusion. Include a two-state frame rule
+whose continuation starts with the actual intermediate state.

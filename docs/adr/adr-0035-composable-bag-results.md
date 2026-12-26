@@ -29,8 +29,8 @@ evidence), [ADR 0034](adr-0034-bag-results.md),
 
 ## Amendment for nondeterministic execution
 
-Proposed on 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
-takes precedence on approval and merge. Retain the independent successful
+Amendment accepted 2026-12-26. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence. Retain the independent successful
 query meaning and structured membership witnesses.
 
 - D1–D6. Actual version-specific behavior governs documented guarantees.

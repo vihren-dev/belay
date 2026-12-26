@@ -1,6 +1,6 @@
 # SQLite CREATE TABLE AS SELECT for ADR 0037
 
-Concrete copies are in review. Symbolic session replay remains in development.
+Concrete copies and [symbolic session replay](adr37-n6.md) are in review.
 
 This is the SQLite materialization contract for N6. It depends on
 [ordinary and flexible storage](adr37-ctas-storage.md), the N4 producer

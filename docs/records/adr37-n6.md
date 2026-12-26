@@ -1,7 +1,7 @@
 # N6 — Delayed assignments
 
 Technical specification for [ADR 0037](../adr/adr-0037-nondeterministic-execution.md)
-D10, D11 and D15. In progress from 2026-12-26. The acceptance workload is a populated SQLite temporary
+D10, D11 and D15. In review from 2026-12-26. The acceptance workload is a populated SQLite temporary
 backup and restore with observable rowids.
 
 ## Proof contract

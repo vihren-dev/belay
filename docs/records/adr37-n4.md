@@ -1,7 +1,7 @@
 # N4 — Query production and INSERT SELECT
 
 Technical specification for [ADR 0037](../adr/adr-0037-nondeterministic-execution.md)
-D5A–F, D6, D7 and D14. In progress from 2026-12-26.
+D5A–F, D6, D7 and D14. Implemented 2026-12-26.
 
 ## Producer
 
