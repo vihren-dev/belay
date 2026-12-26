@@ -128,10 +128,13 @@ def restrictedOne (statement : Syntax.Statement) : Bool := restricted (migration
   (orderBy := [{ expression := .identifier (name! "K") .none, descending := true }]))).map (·.orderBy) ==
   some [{ key := .output 0, descending := true }]
 
--- A rowid name that is not a column is a restriction in every expression, since SQLite
--- reads the rowid: in a result column, in WHERE, in a SET value and in a DELETE filter.
-#guard restrictedOne (select [written (.identifier (name! "rowid") .none) "rowid"])
-#guard restrictedOne (select [.star] (filter := some (.compare .eq (.identifier (name! "oid") .none) (.numeric "1"))))
+-- A single current table appends its physical key after the two declared
+-- columns. WHERE uses the same slot and INTEGER comparison affinity.
+#guard (queryOf (select [written (.identifier (name! "rowid") .none) "rowid"])).map
+  (·.columns) == some [.scalar (.column 2)]
+#guard (queryOf (select [.star] (filter := some (.compare .eq (.identifier (name! "oid") .none) (.numeric "1"))))).map
+  (·.filter) == some (some (.compare .eq (some .integer) (.column 2) (.literal (.integer 1))))
+-- SET expressions and DELETE filters still have no implicit cell.
 #guard restrictedOne (.update (name! "t") [((name! "b"), .identifier (name! "_rowid_") .none)] none)
 #guard restrictedOne (.delete (name! "t") (some (.compare .eq (.identifier (name! "rowid") .double) (.numeric "1"))))
 -- In VALUES no table is in scope, and SQLite reports `no such column: rowid`.

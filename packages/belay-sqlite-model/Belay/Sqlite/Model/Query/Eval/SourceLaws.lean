@@ -304,6 +304,8 @@ theorem QuerySource.join_fault_ne_must {context : EvalContext}
     exact clean
   · obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp joined
     exact clean
+  · obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp joined
+    exact clean
   · cases joined
     dsimp only
     split

@@ -385,6 +385,9 @@ call whose arguments read the joined row before it, a subquery, or the rows of a
 inductive Source where
   /-- The table at the catalog position, with its rows in rowid order. -/
   | table (position : Nat)
+  /-- Current table with the physical rowid appended as a hidden cell.
+  Use this only for expressions that resolve a physical key reference. -/
+  | rowidTable (position : Nat)
   /-- The table at the position of the catalog of the fixed initial database, with its rows in
   rowid order: {lit}`before.t` in a two-state query (ADR 0017, S6). It never reads the current
   database, whatever the names and positions of its tables. -/
@@ -499,19 +502,19 @@ tables and database states a query reads without evaluating it. -/
 /-- Whether the source is {lit}`json_each`. -/
 def Source.isEach : Source → Bool
   | .each .. => true
-  | .table _ | .initialTable _ | .subquery .. | .pragma _ => false
+  | .table _ | .rowidTable _ | .initialTable _ | .subquery .. | .pragma _ => false
 
 /-- Whether the source reads the fixed initial database of a two-state query
 ({name}`Source.initialTable`). -/
 def Source.isInitial : Source → Bool
   | .initialTable _ => true
-  | .table _ | .each .. | .subquery .. | .pragma _ => false
+  | .table _ | .rowidTable _ | .each .. | .subquery .. | .pragma _ => false
 
 /-- Whether the source reads the rows of the current database: a table, or the rows of a table-valued
 pragma over it. The sources {lit}`json_each` and a derived table read only the rows so far and the
 subqueries, and a table of the initial database never reads the current database. -/
 def Source.readsCurrent : Source → Bool
-  | .table _ | .pragma _ => true
+  | .table _ | .rowidTable _ | .pragma _ => true
   | .initialTable _ | .each .. | .subquery .. => false
 
 /-- The first source of a {lit}`FROM`: the table at the catalog position, as an inner join
@@ -524,7 +527,7 @@ def Compound.terms (compound : Compound) : List Nat :=
 
 /-- Whether a query reads the table at the catalog position directly, as one of its sources. -/
 def Query.readsTable (position : Nat) (query : Query) : Bool :=
-  query.sources.any (·.source == .table position)
+  query.sources.any fun join => join.source == .table position || join.source == .rowidTable position
 
 /-- Whether a query has a source in the initial database ({name}`Source.isInitial`). The
 subqueries of a statement are separate queries; {lit}`Statement.readsInitial` collects them. -/

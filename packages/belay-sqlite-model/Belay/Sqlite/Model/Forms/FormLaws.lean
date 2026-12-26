@@ -242,7 +242,7 @@ theorem Compound.terms_eq (compound : Compound) :
 theorem Source.isEach_eq (source : Source) :
     source.isEach = match source with
       | .each .. => true
-      | .table _ | .initialTable _ | .subquery .. | .pragma _ => false := by cases source <;> rfl
+      | .table _ | .rowidTable _ | .initialTable _ | .subquery .. | .pragma _ => false := by cases source <;> rfl
 
 /-- If a query reads no initial data, none of its joins uses an initial table.
 Proof sketch: the test on the source list excludes each such table. -/
@@ -254,14 +254,17 @@ theorem Query.no_initial_source {query : Query} (unused : query.readsInitial = f
   intro eq
   simp [eq, Source.isInitial] at absent
 
-/-- If a query reads no current data, its joins use neither current tables nor pragmas.
-Proof sketch: either constructor would make the source test succeed. -/
+/-- For every query with {name}`Query.readsCurrent` false and every join in its sources,
+the source differs from both {name}`Source.table` and {name}`Source.rowidTable` at every
+position and from {name}`Source.pragma` for every choice of rows.
+Proof sketch: any such constructor would make the source test succeed. -/
 theorem Query.no_current_source {query : Query} (unused : query.readsCurrent = false)
     {join : QuerySource} (member : join ∈ query.sources) :
-    (∀ position, join.source ≠ .table position) ∧ (∀ rows, join.source ≠ .pragma rows) := by
+    (∀ position, join.source ≠ .table position) ∧ (∀ position, join.source ≠ .rowidTable position) ∧
+      (∀ rows, join.source ≠ .pragma rows) := by
   simp only [Query.readsCurrent, List.any_eq_false] at unused
   have absent := unused join member
-  constructor <;> intro _ eq <;> simp [eq, Source.readsCurrent] at absent
+  refine ⟨?_, ?_, ?_⟩ <;> intro _ eq <;> simp [eq, Source.readsCurrent] at absent
 
 /-- A foreign key check always reports the child, rowid, parent and key number.
 Proof sketch: Evaluate the width in the foreign key check case, which ignores the table filter. -/

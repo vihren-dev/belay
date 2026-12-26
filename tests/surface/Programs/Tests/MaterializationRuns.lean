@@ -96,4 +96,24 @@ private def keepsSample : Bool := Id.run do
 
 #guard keepsSample
 
+/-- ADR 37 D11. Every copied layout has a fixed first row. Both layouts
+are possible, but no execution changes its answer between the two reads. -/
+private def pointReads : SqliteProgram (List Reply) := do
+  discard <| onConnection 1 (sql r"CREATE TABLE people(name TEXT);
+    INSERT INTO people VALUES ('Alice'),('Bob')")
+  onConnection 1 (sql r"CREATE TEMP TABLE copied AS SELECT * FROM people;
+    SELECT count(*) FROM copied;
+    SELECT name FROM copied WHERE rowid=1;
+    SELECT name FROM copied WHERE rowid=1")
+
+/-- Check that {lean}`pointReads.runAll` returns both complete traces and preserves the first rowid answer. -/
+private def sameSlot : Bool := Id.run do
+  let answers := (pointReads.runAll opened.run.system).map fun run => run.value.toOption
+  let expected := ["Alice", "Bob"].map fun name =>
+    let read := Reply.rows [[.text name.toUTF8.toList]]
+    some [Reply.done 0, .rows [[2]], read, read]
+  return answers.isPerm expected
+
+#guard sameSlot
+
 end MaterializationRuns

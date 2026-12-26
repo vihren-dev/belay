@@ -298,6 +298,14 @@ theorem QuerySource.demand_joinBag (j : QuerySource) (db : Database) (initial : 
         (Bag.ofList (table.rows.map Row.values))).imp
       intro i eq
       simp only [joinBag, h, t, Option.map_some, eq]
+  | rowidTable pos =>
+    cases t : db.table pos with
+    | none => exact FiniteDemand.always fun _ => by simp [joinBag, h, t]
+    | some table =>
+      apply (s.demand_joinCandidates keep j (table.shape.columns.length + 1)
+        (Bag.ofList (table.rows.map fun r => r.values ++ [.integer r.rowid]))).imp
+      intro i eq
+      simp only [joinBag, h, t, Option.map_some, eq]
   | initialTable pos =>
     cases t : initial.bind (·.table pos) with
     | none => exact FiniteDemand.always fun _ => by simp [joinBag, h, t]

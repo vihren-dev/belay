@@ -49,7 +49,7 @@ EXAMPLES: dict[str, tuple[str, str]] = {
                         "INSERT OR REPLACE INTO t VALUES (NULL);"),
     "insert-column-twice": ("CREATE TABLE t(a INTEGER);", "INSERT INTO t(a, a) VALUES (1, 2);"),
     "update-column-twice": ("CREATE TABLE t(a INTEGER);", "UPDATE t SET a = 1, a = 2;"),
-    "rowid-name": ("CREATE TABLE t(a INTEGER);", "SELECT rowid FROM t;"),
+    "rowid-name": ("CREATE TABLE t(a INTEGER);", "SELECT rowid FROM t CROSS JOIN t AS other;"),
     "join-operator": ("CREATE TABLE t(a INTEGER); CREATE TABLE u(a INTEGER);",
                       "SELECT * FROM t INNER OUTER JOIN u ON t.a = u.a;"),
     "later-table-in-on": ("CREATE TABLE t(a INTEGER); CREATE TABLE u(a INTEGER); CREATE TABLE v(a INTEGER);",

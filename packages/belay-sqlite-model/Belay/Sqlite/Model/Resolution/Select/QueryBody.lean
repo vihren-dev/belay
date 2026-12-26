@@ -264,7 +264,7 @@ and the {lit}`ON` condition. -/
 def QuerySource.expressions (join : QuerySource) : List Expr :=
   (match join.source with
     | .each json path => json :: path.toList
-    | .table _ | .initialTable _ | .subquery .. | .pragma _ => []) ++ join.condition.toList
+    | .table _ | .rowidTable _ | .initialTable _ | .subquery .. | .pragma _ => []) ++ join.condition.toList
 
 /-- Every expression of a query: {lit}`WHERE`, the expressions of its sources
 ({name}`QuerySource.expressions`) and {name}`Query.keptExpressions`. -/

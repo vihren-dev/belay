@@ -158,6 +158,12 @@ def QuerySource.join (context : EvalContext) (database : Database) (initial : Op
     (join : QuerySource) : Option SourceRows :=
   match join.source with
   | .table position => (database.table position).map (QuerySource.joinTable context state join)
+  | .rowidTable position => (database.table position).map fun table =>
+    let width := table.shape.columns.length + 1
+    let rows := table.scanRows.map fun r => r.values ++ [.integer r.rowid]
+    { state with
+      rows := joinRows context state.width state.rows join width rows state.outer,
+      width := state.width + width }
   | .initialTable position => (initial.bind (·.table position)).map (QuerySource.joinTable context state join)
   | .each json path =>
     let results := state.rows.map fun row => (row, Json.eachRows (json.eval context row) (path.map (·.eval context row)))

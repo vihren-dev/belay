@@ -68,8 +68,47 @@ def catalogNames? (catalog : Catalog) (query : Syntax.Subquery)
             filter := none, aggregate := false, groupBy := [], columns := [.scalar (.column 0)],
             names := [alias.map (·.text) |>.getD "name"], orderBy := [], offset := 0, limit := none }, scope)
 
+/-- Resolve an implicit rowid read in one current table. Reuse an INTEGER
+PRIMARY KEY when present. Otherwise the scan appends one hidden INTEGER
+cell that all three spellings can name. Keep the table's catalog position
+in the trace and the translated scan operand in the executable query.
+A failed attempt outside this shape keeps the original restriction. -/
+private def rowidSelect? {α : Type}
+    (project : Resolved.Query → List Resolved.Query → Scope → (Unit → List DerivedColumn) → α)
+    (dqs : Bool) (catalog : Catalog) (query : Syntax.Subquery)
+    (subqueries : List Syntax.Subquery) (env : ReadEnvironment) :
+    Option (Traced SourceIssue α) := do
+  let some reference := query.source | none
+  guard (query.joins.isEmpty && subqueries.isEmpty && query.compound.isNone &&
+    query.commonTable.isNone && reference.query.isNone && reference.arguments.isNone &&
+    !reference.readsInitial)
+  let binding := resolveReferenceTraced catalog [1] reference (env := env)
+  let .ok (.table operand, source) := binding.drop | none
+  guard source.hasRowid
+  let (_, owner) ← env.lookup catalog reference
+  let table ← owner.tableAt (← source.catalogPosition)
+  let scan : Resolved.Source := if table.rowidAlias.isSome then .table operand else .rowidTable operand
+  let visible : ScopeSource := match table.rowidAlias with
+    | some index => { source with rowidIndex := some index }
+    | none =>
+      let index := source.columns.length
+      { source with
+        rowidIndex := some index
+        hidden := [index]
+        columns := source.columns ++ [{ name := name! "rowid", declaredType := some "INTEGER" }] }
+  let scope := [visible]
+  let pending : PendingSource := { item := .table operand, kind := .inner, condition := .none }
+  return do
+    Traced.recordAll binding.trace
+    let (body, _) ← (resolveQueryBodyTraced dqs scope { later := [] } [] [pending] query).mapError .value
+    let resolved := { body with sources := [{ kind := .inner, source := scan, condition := none }] }
+    pure (project resolved [] scope fun _ =>
+      resultSourceColumns scope { later := [] } query.columns
+        (materializedNames scope { later := [] } query.columns resolved.names))
+
 /-- Resolve a {lit}`SELECT` with its subqueries and retain the refreshed source scope:
 its columns supply the same metadata to query execution and catalog observation.
+A direct rowid read over one table can add one hidden cell to the scan.
 For an ordinary statement use {lit}`resolveSelect`. The result contains the statement's
 query and its subqueries, or SQLite's {lit}`no such table: %s`, a prepare error or a
 restriction. Used WITH and stored-view definitions are copied before ordinary
@@ -132,6 +171,10 @@ def resolveSelectProjectTraced {α : Type}
     (result.settle.mapError (expanded.copies.originalIssue 8)).mapOccurrences (expanded.copies.originalOccurrence 8)
 
   match ordinary.drop with
+  | .error (.value (.restriction _ .rowidName))
+  | .error (.value (.restriction _ .aliasInExpression)) =>
+    -- In WHERE, even a result alias named rowid loses to the table's rowid.
+    (rowidSelect? project dqs catalog query subqueries env).getD ordinary
   | .error (.value (.restriction _ .systemTable)) =>
     match catalogNames? catalog query subqueries env, query.source with
     | some (resolved, source), some written =>

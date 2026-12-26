@@ -842,7 +842,7 @@ should shrink.
 
 | Id | Restriction | Introduced by |
 | --- | --- | --- |
-| `rowid-name` | A rowid name that is not a column is not modeled in an expression over a table, as the SET column of a table without an `INTEGER PRIMARY KEY`, or in the column list of an `INSERT` into a table with a rowid; in VALUES it resolves as any other name, and as the SET column of a table with an `INTEGER PRIMARY KEY` it assigns that column | ADR 0012 slice 3a; extended 2026-10-14, 2026-10-21 and 2026-10-26 |
+| `rowid-name` | A direct SELECT over one current rowid table can read `rowid`, `oid` and `_rowid_`. Joins, common tables, subqueries and compounds can still refuse these names. An INSERT column list and a SET target without an INTEGER PRIMARY KEY cannot name an implicit rowid. With an INTEGER PRIMARY KEY a SET target assigns that column. | ADR 0012 and ADR 0037 |
 
 ## Execution
 

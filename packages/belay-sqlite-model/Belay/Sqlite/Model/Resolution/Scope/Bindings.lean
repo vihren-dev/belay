@@ -78,7 +78,7 @@ structure ScopeSource where
   mergeRule : MergeRule := .keepLeft
   /-- The positions in {name}`ScopeSource.columns` of the hidden columns, which {lit}`*` and
   {lit}`x.*` do not show and names do see: the {lit}`json` and {lit}`root` columns of
-  {lit}`json_each`. Empty for a table. -/
+  {lit}`json_each`, or a physical rowid appended by a table scan. -/
   hidden : List Nat := []
   /-- The positions in {name}`ScopeSource.columns` of the hidden columns whose conditions SQLite
   passes to a table-valued pragma as its arguments: {lit}`arg` and {lit}`schema`. A name of one
@@ -111,6 +111,10 @@ structure ScopeSource where
   schemaName : Identifier := Schemas.mainName
   /-- Special handling of a database part in this expression context. -/
   qualifier : ColumnQualifier := .owner
+  /-- The slot available for implicit rowid names in a direct table read.
+  This is the INTEGER PRIMARY KEY slot or one extra cell hidden from stars.
+  Other scopes keep the restriction on reading a physical rowid. -/
+  rowidIndex : Option Nat := none
   deriving Repr, DecidableEq
 
 /-- The slot and observation time of this source. For example, {lit}`before.t` reads initial MAIN. -/
@@ -214,13 +218,21 @@ def Scope.visible (scope : Scope) : List (Nat × CatalogColumn) :=
   (scope.inner.filter (fun source => source.namesVisible && !source.trigger)).flatMap fun source =>
     source.placedColumns fun index => !source.merged.contains index && !source.hidden.contains index
 
+/-- A declared column takes precedence over any of SQLite's three rowid
+spellings. The implicit slot is available only when this scan supplies it. -/
+@[simp] def ScopeSource.lookupIndex (source : ScopeSource) (name : Identifier) : Option Nat :=
+  match source.rowidIndex with
+  | none => columnPosition source.columns name
+  | some index => columnPosition source.columns name <|>
+      (if rowidName name && index < source.columns.length then some index else none)
+
 /-- The positions in the concatenated row of the columns that an unqualified name
 names: the first column with the folded name in each visible source that has one and is no trigger's
 row, unless that column is merged ({name}`ScopeSource.merged`). One position is a name; none is a missing
 name; two or more are SQLite's {lit}`ambiguous column name`. -/
 def Scope.matches (scope : Scope) (name : Identifier) : List Nat :=
   (scope.filter (fun source => source.namesVisible && !source.trigger)).flatMap fun source =>
-    (((columnPosition source.columns name).filter (!source.merged.contains ·)).map (source.offset + ·)).toList
+    (((source.lookupIndex name).filter (!source.merged.contains ·)).map (source.offset + ·)).toList
 
 /-! The sources that the {lit}`GROUP BY` and {lit}`ORDER BY` terms of a query can name (ADR 0019, D4; checked
 natively with SQLite 3.51.0). -/
@@ -252,7 +264,7 @@ column of the name in the first source with one gives it; a later one changes th
 only when the source's join merged it, by its {name}`MergeRule`, and makes the name
 ambiguous otherwise. -/
 def Scope.resolveStep (name : Identifier) (result : NameResolution) (source : ScopeSource) : NameResolution :=
-  match columnPosition source.columns name, result with
+  match source.lookupIndex name, result with
   | none, result => result
   | some index, .missing => .found (source.offset + index) [source.offset + index]
   | some _, .ambiguous => .ambiguous
@@ -369,7 +381,9 @@ def ScopeSource.boundColumn (source : ScopeSource) (index : Nat) (column : Catal
     | .storedView | .commonTable | .derivedTable | .tableFunction => false
   { position := source.offset + index, index, name := column.name, declaredType := column.declaredType,
     affinity := source.columnAffinity index, collation := column.collation,
-    origin := if declared then
+    origin := if source.rowidIndex == some index && source.hidden.contains index then
+        .inferred column.declaredType
+      else if declared then
         .declared { primaryKey := false, unique := false, foreignKey := false, notNull := column.notNull }
       else .inferred ((source.originTypes.bind (·[index]?)).join) }
 
@@ -424,7 +438,7 @@ def Scope.ambiguousCandidates (scope : Scope) (name : Identifier) (qualifier : O
   let depth := ((List.range scope.depths).find? fun depth =>
     Scope.resolveAt (kept.map (·.2)) name depth != .missing).getD 0
   (kept.filter fun (_, source) => source.depth == depth).flatMap fun (sourceIndex, source) =>
-    source.candidates sourceIndex fun index => columnPosition source.columns name == some index
+    source.candidates sourceIndex fun index => source.lookupIndex name == some index
 
 /-- The reference of the nearest source that a qualifier names under a schema qualifier: the first
 one at the smallest depth. A name that is bound takes its source from its binding; this is for a

@@ -152,7 +152,7 @@ def subqueryShape (scope : Scope) (shapes : SubqueryShapes) (subquery : Syntax.S
     lowest := query.expressions.foldl (fun lowest expression => minPosition lowest (expression.lowestRead shapes))
       (query.sources.foldl (fun lowest source => match source.source with
         | .subquery index _ => minPosition lowest ((shapes.find index).bind (·.lowest))
-        | .table _ | .initialTable _ | .each .. | .pragma _ => lowest) none) }
+        | .table _ | .rowidTable _ | .initialTable _ | .each .. | .pragma _ => lowest) none) }
 
 /-- The order of body resolution: derived sources in FROM order, then expression subqueries
 in written order, each after its own children; compound terms go right to left. The bounded

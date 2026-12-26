@@ -39,7 +39,7 @@ def reads (r : Requests) (catalogs : Schemas Catalog) (slot : SchemaId)
   for query in queries do
     for term in query.sources do
       match term.source with
-      | .table i =>
+      | .table i | .rowidTable i =>
         if i < base then result := result.need slot .reader
         else if let some ⟨.current owner, _⟩ := inputs[i - base]? then
           result := result.need owner .reader

@@ -33,6 +33,30 @@ def NameResolution.Below (width : Nat) : NameResolution → Prop
   | .found _ reads => ∀ position ∈ reads, position < width
   | .missing | .ambiguous => True
 
+/-- For every {Lean.Doc.name}`ScopeSource`, identifier and index, if {Lean.Doc.name}`ScopeSource.lookupIndex`
+returns that index for the identifier, it is strictly below the length of the source's columns.
+Proof sketch: a declared slot comes from the column list, and a rowid
+slot passes the explicit width check. -/
+theorem ScopeSource.lookupIndex_lt {source : ScopeSource} {name : Identifier} {index : Nat}
+    (found : source.lookupIndex name = some index) : index < source.columns.length := by
+  unfold ScopeSource.lookupIndex at found
+  split at found
+  · exact columnPosition_lt found
+  · rename_i slot _
+    cases h : columnPosition source.columns name with
+    | some i =>
+      rw [h] at found
+      exact columnPosition_lt (h.trans found)
+    | none =>
+      rw [h] at found
+      change (if rowidName name && slot < source.columns.length then some slot else none) = some index at found
+      split at found
+      · rename_i check
+        cases found
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at check
+        exact check.2
+      · contradiction
+
 /-- For every width, name, resolution so far and source that ends below the width: if the
 resolution so far reads below the width, so does the resolution after the source
 ({name}`Scope.resolveStep`). Proof sketch: a column of the source is at its offset plus a
@@ -44,12 +68,12 @@ theorem Scope.resolveStep_below {width : Nat} (name : Identifier) {result : Name
   split
   · exact below
   · rename_i index found
-    have := columnPosition_lt found
+    have := ScopeSource.lookupIndex_lt found
     simp only [NameResolution.Below, List.mem_singleton, forall_eq]
     omega
   · trivial
   · rename_i index first reads found
-    have := columnPosition_lt found
+    have := ScopeSource.lookupIndex_lt found
     split
     · split
       · exact below

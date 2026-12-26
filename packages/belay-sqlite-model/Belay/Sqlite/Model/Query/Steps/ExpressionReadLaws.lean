@@ -166,8 +166,8 @@ private theorem join_present (ctx : EvalContext) (db : Database) (initial : Opti
     cases h : j.source <;> simp [QuerySource.presentTable, h] at here
     all_goals
       obtain ⟨tab, found⟩ := Option.isSome_iff_exists.mp here
-      obtain ⟨src, joined, quiet⟩ := ih (j.joinTable ctx seed tab) rest
-      exact ⟨src, by simpa [Query.joinOccurrences, h, QuerySource.join, found] using joined, quiet⟩
+      simp [Query.joinOccurrences, h, QuerySource.join, found]
+      exact ih _ rest
 
 /-- If all allowed reads on a row are faultless and all read flags are certain, an
 expression that uses only allowed indices reads no softened value. If it also has no fallible

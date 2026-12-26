@@ -76,10 +76,9 @@ inductive RestrictionKind where
   | insertColumnTwice
   /-- A column assigned twice in UPDATE is not modeled (ADR 0008). -/
   | updateColumnTwice
-  /-- A rowid name ({lit}`rowid`, {lit}`_rowid_` or {lit}`oid`) that is not a column is not modeled in an expression
-  (ADR 0012 slice 3a; extended 2026-10-14), where SQLite reads the rowid and the model would report
-  {lit}`no such column`. As the column of a {lit}`SET` assignment it assigns the rowid alias; for a table without one
-  it is this restriction, since a resolved write cannot assign the physical rowid (2026-10-21); so does a rowid name in an INSERT column list. -/
+  /-- A rowid name outside a direct SELECT over a single current table.
+  A SET assignment can also name an INTEGER PRIMARY KEY through its
+  rowid spelling. Other physical rowid assignments remain unsupported. -/
   | rowidName
   /-- A join operator that SQLite refuses with {lit}`unknown join type`, such as {lit}`INNER OUTER JOIN`, is not
   modeled: the model has no such prepare error (ADR 0012, amendment 2; ADR 0013, amendment 2). -/
@@ -221,7 +220,7 @@ inductive RestrictionRegistry where
   deriving Repr, DecidableEq
 
 /-- The registry of each restriction kind. The *unrepresented* kinds and their reasons:
-* {lit}`rowidName`: a resolved expression has no read of the physical rowid. -/
+* {lit}`rowidName`: only direct table scans supply a physical rowid cell. -/
 def RestrictionKind.registry : RestrictionKind → RestrictionRegistry
   | .rowDependentKey | .conflictWithoutTarget | .mixedConflictAlgorithms | .windowedGroupSum
   | .constantFunctionError | .unknownCollation | .upsertGenerated | .subqueryFallibleCall
@@ -349,7 +348,7 @@ def RestrictionKind.message : RestrictionKind → String
   | .replaceDefault => "REPLACE of a NOT NULL column with a default is not modeled; write the value instead of NULL"
   | .insertColumnTwice => "a column named twice in INSERT is not modeled; name each column once"
   | .updateColumnTwice => "a column assigned twice in UPDATE is not modeled; assign each column once"
-  | .rowidName => "the rowid names rowid, _rowid_ and oid are not modeled in expressions over a table, as the SET column of a table without an INTEGER PRIMARY KEY, or in an INSERT column list; name the table's columns"
+  | .rowidName => "this use of rowid, _rowid_ or oid is not modeled; name a declared column or read the rowid in a SELECT over one table"
   | .joinOperator => "this join operator is refused by SQLite and not modeled; write JOIN, LEFT JOIN or a comma"
   | .laterTableInOn => "an ON condition that names a table joined after it is not modeled; move the condition to WHERE or to the later join"
   | .systemTable => "this operation on an internal SQLite table is not modeled; use an application table"
