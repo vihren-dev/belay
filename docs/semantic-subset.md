@@ -104,6 +104,11 @@ The frontend maps these statements, and refuses every other statement as
   ordering, window functions, nested queries, function calls, compound terms,
   `DISTINCT`, `LIMIT`, `OFFSET` or `HAVING`. Leave the primary key unchanged.
   A trigger on the target or affected foreign key prevents this exception.
+  Under the same write restrictions, a single scalar subquery in SET can count
+  the rows of the target table that pass a simple filter. The filter can compare
+  unchanged cells with the current outer row. For example, `UPDATE t SET b=(SELECT count(*)+2 FROM t)`
+  assigns the same value to every row. The count can stand alone or participate
+  in arithmetic with literals and parameters.
   A subquery in an `ON` condition, a
   `json_each` argument, `RETURNING`, `ON CONFLICT` or a schema statement is
   refused or a restriction.

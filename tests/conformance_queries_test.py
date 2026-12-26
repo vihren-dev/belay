@@ -104,6 +104,10 @@ def test_correlated_update_membership(runtime_root: Path) -> None:
     (TABLE + "CREATE TABLE log(x); CREATE TRIGGER tr AFTER UPDATE ON t BEGIN INSERT INTO log VALUES(new.a); END;",
      "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t);"),
     (TABLE, "UPDATE t SET b=1 WHERE a=(SELECT a FROM t);"),
+    (TABLE, "UPDATE t SET b=(SELECT count(*) FROM t WHERE b=0);"),
+    (TABLE, "UPDATE t SET b=(SELECT count(*) FROM t AS s WHERE s.b<t.id);"),
+    (TABLE, "UPDATE t SET b=(SELECT count(*) FROM t AS s WHERE s.a<t.id), a=1;"),
+    (TABLE, "UPDATE t SET b=(SELECT count(*) FROM t GROUP BY a);"),
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t LIMIT 1);"),
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t WHERE a IN (SELECT a FROM t));"),
     (TABLE, "INSERT INTO t(a) VALUES((SELECT a FROM t));"),
@@ -113,3 +117,41 @@ def test_unproven_self_reads_stay_restricted(runtime_root: Path, schema: str, st
     """Belay's resolver must retain the target-read restriction outside stable UPDATE forms."""
     answer = resolve_example(runtime_root, schema, statement)
     assert answer.get("restriction") == "subquery-reads-target", answer
+
+
+@pytest.mark.parametrize("expression", ["count(*)", "count(*)+2"])
+def test_update_count_reads_cardinality(runtime_root: Path, expression: str) -> None:
+    """Compare Belay with SQLite on e_update-1.5.4 using a declared key for the rowid predicate."""
+    record = record_sql(
+        "CREATE TABLE t2(id INTEGER PRIMARY KEY, a, b, c);"
+        "INSERT INTO t2 VALUES(1,1,1,4),(2,1,2,2),(3,1,2,2);",
+        f"UPDATE t2 SET b=(SELECT {expression} FROM t2), c=24/3+1 WHERE id=2; SELECT b,c FROM t2 WHERE id=2;",
+        name="update-count", outputs=True,
+    )
+    case, answer = prepare(record, runtime_translator(runtime_root))
+    assert case is not None, answer
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"
+    record["trace"][1]["rows"][0][0] = {"integer": {"value": 4}}
+    wrong, answer = prepare(record, runtime_translator(runtime_root))
+    assert wrong is not None, answer
+    assert compiled(wrong, runtime_root)["verdict"] == "DISAGREE"
+
+
+@pytest.mark.parametrize("data", ["", "INSERT INTO t VALUES(9,1,0),(2,1,0),(5,0,0),(7,1,0);"])
+def test_correlated_update_count(runtime_root: Path, data: str) -> None:
+    """Compare Belay's correlated SET with SQLite on empty and interleaved rows with gaps in their IDs."""
+    record = record_sql(
+        TABLE + data,
+        "UPDATE t SET b=(SELECT count(*)+1 FROM t AS s WHERE s.a=1 AND s.id<t.id) WHERE a=1;"
+        "SELECT id,a,b FROM t ORDER BY id;",
+        name="correlated-count", outputs=True,
+    )
+    case, answer = prepare(record, runtime_translator(runtime_root))
+    assert case is not None, answer
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"
+
+
+def test_count_with_unaggregated_cell(runtime_root: Path) -> None:
+    """Belay rejects an arbitrary source cell beside COUNT before the update stability check."""
+    answer = resolve_example(runtime_root, TABLE, "UPDATE t SET b=(SELECT count(*)+a FROM t);")
+    assert answer.get("restriction") == "bare-column", answer
