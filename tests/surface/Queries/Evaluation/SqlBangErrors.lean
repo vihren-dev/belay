@@ -45,10 +45,10 @@ def quotedName : Script := sql! shop r#"SELECT '#', [Nmae] FROM invoices"#
 -- A model restriction: the model's reason, at the node of its path.
 /--
 @ +1:54...59
-error: the rowid names rowid, _rowid_ and oid are not modeled in expressions over a table, as the SET column of a table without an INTEGER PRIMARY KEY, or in an INSERT column list; name the table's columns
+error: this use of rowid, _rowid_ or oid is not modeled; name a declared column or read the rowid in a SELECT over one table
 -/
 #guard_msgs (positions := true) in
-def restricted : Script := sql! shop r"SELECT amount, rowid FROM invoices"
+def restricted : Script := sql! shop r"SELECT 123456, rowid FROM invoices CROSS JOIN invoices AS other"
 
 -- A qualified name, at the qualifier and the column; a string literal with the text of a name
 -- is not the name.
@@ -68,10 +68,10 @@ def qualified : Script := sql! shop r"SELECT invoices.nmae FROM invoices; SELECT
 error: no such column: nmae
 ---
 @ +1:70...75
-error: the rowid names rowid, _rowid_ and oid are not modeled in expressions over a table, as the SET column of a table without an INTEGER PRIMARY KEY, or in an INSERT column list; name the table's columns
+error: this use of rowid, _rowid_ or oid is not modeled; name a declared column or read the rowid in a SELECT over one table
 -/
 #guard_msgs (positions := true) in
-def several : Script := sql! shop r"SELECT nmae FROM invoices; SELECT rowid FROM invoices; SELECT zz FROM u"
+def several : Script := sql! shop r"SELECT nmae FROM invoices; SELECT rowid FROM invoices CROSS JOIN invoices AS other; SELECT zz FROM u"
 
 -- SQL that SQLite's grammar rejects, at the offset where it rejects it.
 /--

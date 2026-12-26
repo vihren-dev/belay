@@ -38,6 +38,6 @@ read it without the laws of the bag of the source rows.
 /-- Whether the source is a derived source ({name}`Source.subquery`). -/
 def Source.isSubquery : Source → Bool
   | .subquery .. => true
-  | .table _ | .initialTable _ | .each .. | .pragma _ => false
+  | .table _ | .rowidTable _ | .initialTable _ | .each .. | .pragma _ => false
 
 end Belay.Sqlite.Model.Resolved

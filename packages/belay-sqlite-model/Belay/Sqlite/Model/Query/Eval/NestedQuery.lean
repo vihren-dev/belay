@@ -30,7 +30,7 @@ def Query.childIndices (query : Query) : List Nat :=
   | some terms => terms.first :: terms.rest.map Prod.snd
   | none => query.sources.filterMap fun join => match join.source with
     | .subquery index _ => some index
-    | .table _ | .initialTable _ | .each .. | .pragma _ => none
+    | .table _ | .rowidTable _ | .initialTable _ | .each .. | .pragma _ => none
 
 /-- Build siblings in the order of the supplied query and child-forest pairs. -/
 def Occurrences.ofChildren (children : List (Query × Occurrences)) : Occurrences :=

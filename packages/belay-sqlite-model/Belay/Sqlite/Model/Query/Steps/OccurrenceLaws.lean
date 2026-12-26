@@ -74,7 +74,7 @@ theorem demand_joinMeanings (db : Database) (initial : Option Database)
           at sel ⊢
         apply ((s.demand_joinCandidates keep j width r.toBag).both (ih _ _ sel)).imp
         exact fun _ hh => hh.1 ▸ hh.2
-    | table _ | initialTable _ | each _ _ | pragma _ =>
+    | table _ | rowidTable _ | initialTable _ | each _ _ | pragma _ =>
       have plain : j.source.isSubquery = false := by simp [h, Source.isSubquery]
       simp only [joinMeanings, plain, Bool.false_eq_true, ↓reduceIte, ND.bind_apply] at sel ⊢
       obtain ⟨next, joined, rest⟩ := sel

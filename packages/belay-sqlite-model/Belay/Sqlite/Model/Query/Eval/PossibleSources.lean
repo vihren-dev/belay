@@ -184,7 +184,7 @@ def Query.scansRows (query : Query) : Bool :=
     query.orderBy.isEmpty && query.offset == 0 &&
     (match query.sources with
       | [join] => (match join.source with
-        | .table _ => true
+        | .table _ | .rowidTable _ => true
         | .initialTable _ | .each .. | .subquery .. | .pragma _ => false)
       | [] | _ :: _ :: _ => false)
 

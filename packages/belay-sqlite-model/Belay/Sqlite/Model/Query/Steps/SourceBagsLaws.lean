@@ -214,6 +214,9 @@ def QuerySource.joinBag (context : EvalContext) (database : Database) (initial :
     table.shape.columns.length (Bag.ofList (table.rows.map Row.values))
   match join.source with
   | .table position => (database.table position).map withTable
+  | .rowidTable position => (database.table position).map fun table =>
+    state.joinCandidates context join (table.shape.columns.length + 1)
+      (Bag.ofList (table.rows.map fun r => r.values ++ [.integer r.rowid]))
   | .initialTable position => (initial.bind (·.table position)).map withTable
   | .each json path => some { state with
       rows := state.rows.flatMap fun row =>
@@ -237,6 +240,16 @@ theorem join_toBag (context : EvalContext) (database : Database) (initial : Opti
       QuerySource.joinBag context database initial state.toBag join := by
   unfold QuerySource.join QuerySource.joinBag
   cases source : join.source with
+  | rowidTable position =>
+    simp only [Option.map_map]
+    congr 1
+    funext table
+    have same := show Bag.ofList (table.scanRows.map fun r => r.values ++ [.integer r.rowid]) =
+        Bag.ofList (table.rows.map fun r => r.values ++ [.integer r.rowid]) from by
+      apply Bag.ofList_eq_iff.mpr
+      unfold Table.scanRows
+      split <;> exact (Bags.stableSort_perm _ _).map _
+    simp [SourceBag.joinCandidates, SourceRows.toBag, ofList_joinRows, same]
   | table position | initialTable position =>
     simp only [Option.map_map]
     congr 1
@@ -309,7 +322,7 @@ def QuerySource.sourceMeaning (context : EvalContext) (database : Database)
   match join.source with
   | .subquery _ width =>
     (fun r => state.joinCandidates context join width (Ranked.toBag r)) <$> child state.outer
-  | .table _ | .initialTable _ | .each .. | .pragma _ =>
+  | .table _ | .rowidTable _ | .initialTable _ | .each .. | .pragma _ =>
     fun next => join.joinBag context database initial state = some next
 
 /-- For every source other than a derived query, a state is permitted exactly when

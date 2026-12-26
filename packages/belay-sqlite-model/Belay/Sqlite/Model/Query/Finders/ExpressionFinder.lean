@@ -70,6 +70,7 @@ def Query.childHints (q : Query) (db : Database) (initial : Option Database)
   for join in q.sources do
     let width := match join.source with
       | .table i => (db.table i).map (·.shape.columns.length)
+      | .rowidTable i => (db.table i).map (fun t => t.shape.columns.length + 1)
       | .initialTable i => (initial.bind (·.table i)).map (·.shape.columns.length)
       | .each .. => some eachWidth
       | .pragma p => some p.width

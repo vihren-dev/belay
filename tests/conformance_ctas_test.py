@@ -8,6 +8,7 @@ from conformance.authored_resolution import profile
 from conformance.model_check import compiled_many
 from conformance.native_record import record_sql
 from conformance.native_replay import model_case
+from conformance.restriction_examples import resolve_example
 from conformance.sql_text import runtime_translator
 
 pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.timeout(30),
@@ -84,3 +85,29 @@ def test_unindexed_copy_orders(runtime_root: Path) -> None:
     assert cases[0]["nativeTrace"] != cases[1]["nativeTrace"]
     answers = compiled_many(cases, runtime_root)
     assert [answer["verdict"] for answer in answers] == ["AGREE", "AGREE"]
+
+
+@pytest.mark.parametrize("setup,sql,expected", [
+    ("CREATE TABLE t(a); INSERT INTO t VALUES (99),(100);",
+     "SELECT a AS oid FROM t WHERE oid=1;", [[99]]),
+    ("CREATE TABLE t(a); INSERT INTO t VALUES (99),(100); DELETE FROM t WHERE a=99;",
+     "SELECT t.*, t.ROWID, t.oid, t._rowid_ FROM t;", [[100, 2, 2, 2]]),
+    ("CREATE TABLE t(id INTEGER PRIMARY KEY,a); INSERT INTO t VALUES (-3,12);",
+     "SELECT rowid,oid,_rowid_,id FROM t WHERE t.rowid=-3;", [[-3, -3, -3, -3]]),
+    ("", "CREATE TABLE q AS SELECT 77 AS value,44 AS a; "
+     "SELECT q.*,q.oid,q._rowid_,q.rowid FROM q WHERE oid=1;", [[77, 44, 1, 1, 1]]),
+])
+def test_rowid_projection(runtime_root: Path, setup: str, sql: str, expected: list[list[int]]) -> None:
+    """Check QuerySource.join on physical keys, star width and aliases against SQLite."""
+    record = record_sql(setup, sql, name="read-rowid", outputs=True, profile=profile(()), run_on=True)
+    trace = record["trace"]
+    assert isinstance(trace, list) and trace and isinstance(trace[-1], dict)
+    assert trace[-1]["rows"] == [[{"integer": {"value": value}} for value in row] for row in expected]
+    [answer] = compiled_many([model_case(record, runtime_translator(runtime_root))], runtime_root)
+    assert answer["verdict"] == "AGREE", answer
+
+
+def test_unadmitted_rowid_column(runtime_root: Path) -> None:
+    """resolveMaterializedSource must refuse a declared key name outside CatalogTable.supported."""
+    result = resolve_example(runtime_root, "CREATE TABLE s(x);", "CREATE TABLE q AS SELECT 77 AS rowid,44 AS a;")
+    assert result.get("restriction") == "materialization", result

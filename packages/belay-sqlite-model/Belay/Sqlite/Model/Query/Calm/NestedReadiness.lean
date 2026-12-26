@@ -189,7 +189,7 @@ def LinkedRoot.readiness {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (
 this test. Use {lean}`none (α := Database)` when there is no initial database. -/
 def QuerySource.presentTable (db : Database) (initial : Option Database) (j : QuerySource) : Bool :=
   match j.source with
-  | .table i => (db.table i).isSome
+  | .table i | .rowidTable i => (db.table i).isSome
   | .initialTable i => (initial.bind (·.table i)).isSome
   | .each .. | .subquery .. | .pragma _ => false
 

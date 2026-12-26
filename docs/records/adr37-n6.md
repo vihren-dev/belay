@@ -65,3 +65,19 @@ Use empty and populated data, compare with SQLite 3.51.0, and retain
 per-operation evidence including the first discrepancy or coverage gap.
 A hand-written substitute for CTAS or a separate simulation cannot close
 this gate. Keep recording traversal, budgets and recovery in the harness.
+
+## Observing physical keys
+
+A direct SELECT over one current rowid table can read `rowid`, `oid`
+and `_rowid_`. The catalog still refuses declared columns with these names, including
+CTAS targets. Lookup checks declared columns first. Otherwise resolve
+the key to the INTEGER PRIMARY KEY or to a hidden INTEGER
+cell after the declared columns. Use the actual signed key stored with
+the row. Scanning after a deletion must preserve holes. Exclude the
+hidden cell from stars and the catalog. A column named by a WHERE
+expression takes precedence over an alias in the result list.
+
+This admission covers a single base table without joins, common tables,
+nested queries, compounds or initial-state references. Other uses retain
+their existing resolution rules. A certificate for a query over declared
+columns alone cannot certify a read of an extra physical cell.

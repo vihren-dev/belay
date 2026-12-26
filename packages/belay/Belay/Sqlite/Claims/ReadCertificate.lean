@@ -126,7 +126,7 @@ def ReadAnalysis.analyze (width : Nat) : Resolved.Statement → ReadAnalysis.Res
             else .unknown .notCalm
           else .unknown .readsBeyondWidth
         else .unknown .notSimpleTableRead
-      | .initialTable _ | .each .. | .subquery .. | .pragma _ => .unknown .notSimpleTableRead
+      | .rowidTable _ | .initialTable _ | .each .. | .subquery .. | .pragma _ => .unknown .notSimpleTableRead
     | [] | _ :: _ :: _ => .unknown .notSimpleTableRead
   | .query _ (_ :: _) => .unknown .hasSubqueries
   | .createView .. | .createTableAs .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .drop .. | .begin

@@ -156,7 +156,7 @@ theorem Query.joinMeanings_iff (ctx : EvalContext) (db : Database) (initial : Op
           simp only [joined, exists_eq_left]
           rw [← r.rows_toBag, ← SourceRows.joinCandidates_toBag]
           exact ih _ _ _ rest ok
-    | table _ | initialTable _ | each _ _ | pragma _ =>
+    | table _ | rowidTable _ | initialTable _ | each _ _ | pragma _ =>
       have plain : j.source.isSubquery = false := by simp [h, Source.isSubquery]
       simp only [joinOccurrences, h, bind, Option.bind] at ok
       cases step : j.join ctx db initial state with

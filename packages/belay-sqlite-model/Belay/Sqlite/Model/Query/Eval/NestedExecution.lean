@@ -156,7 +156,7 @@ def Query.joinOccurrences (ctx : EvalContext) (db : Database) (initial : Option 
         q.joinOccurrences ctx db initial rest later
           { state with rows, width := state.width + width } checkArguments
       | .may | .function | .overflow _ | .mismatch => return .error ending
-    | .table _ | .initialTable _ | .each .. | .pragma _ =>
+    | .table _ | .rowidTable _ | .initialTable _ | .each .. | .pragma _ =>
       if checkArguments then
         if let .each json path := join.source then
           guard (!state.rows.any fun row =>

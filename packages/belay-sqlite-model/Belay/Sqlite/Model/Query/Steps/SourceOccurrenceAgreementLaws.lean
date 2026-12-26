@@ -50,13 +50,14 @@ One join, source-fold and nesting argument preserves complete query observations
 namespace Belay.Sqlite.Model.Resolved
 
 /-- For the given current databases, optional initial databases and source:
-* A current table has equal optional {name}`Database.table` lookups, including shape and rows.
+* Both {name}`Source.table` and {name}`Source.rowidTable` require equal optional
+  {name}`Database.table` lookups at the source position, including shape, rows and rowids.
 * An initial table has equal optional lookups through the initial databases.
 * A pragma has equal optional {name}`PragmaRows.rowsOn` results, including unsupported results.
 * JSON and derived sources impose no database condition; they use the common evaluation
   context and intermediate rows. For example, two absent table lookups agree. -/
 def Source.Agrees (first second : Database) (before after : Option Database) : Source → Prop
-  | .table position => first.table position = second.table position
+  | .table position | .rowidTable position => first.table position = second.table position
   | .initialTable position => before.bind (·.table position) = after.bind (·.table position)
   | .pragma rows => PragmaRows.rowsOn first rows = PragmaRows.rowsOn second rows
   | .each .. | .subquery .. => True
