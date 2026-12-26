@@ -12,12 +12,17 @@ private def rowsOrError : Output → Prop
   | .rows _ | .error _ => True
   | .done _ | .oneOf _ | .unmodeled _ | .permitted _ => False
 
+/-- The corresponding shape of the concrete reply visible to the caller. -/
+private def rowsOrErrorReply : Reply → Prop
+  | .rows _ | .error _ => True
+  | _ => False
+
 /-- For every predicate of permitted results, each selection from rows or an error keeps that output
 form. Proof sketch: neither constructor offers a choice of alternative row sets. -/
-private theorem selected_rows {permits : Bags.Ranked (List Value) → Prop} {actual selected : Output}
-    (shape : rowsOrError actual) (choice : OutputChoice permits actual selected) :
-    rowsOrError selected := by
-  cases actual <;> simp_all [rowsOrError, OutputChoice]
+private theorem selected_rows {permits : Bags.Ranked (List Value) → Prop} {actual : Output} {selected : Reply}
+    (shape : rowsOrError actual) (choice : Reply.Allowed permits actual selected) :
+    rowsOrErrorReply selected := by
+  cases actual <;> cases selected <;> simp_all [rowsOrError, rowsOrErrorReply, Reply.Allowed, Output.Permits]
 
 /-- For every connection, index, counts, ranked result and effect, the execution of a production whose
 success output is the rows of the ranked result gives rows on success and its primary error on failure.
@@ -37,7 +42,7 @@ theorem insertSelectReturning_trace (ctx : ExecutionContext) (stmt : Syntax.Stat
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.insertSelect target cells query clauses (head :: tail) algorithm subqueries none, after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      (∃ observation, outputs = [observation] ∧ rowsOrError observation) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      (∃ observation, outputs = [observation] ∧ rowsOrErrorReply observation) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals
     rename_i selected choice
@@ -62,7 +67,7 @@ theorem insertSelectWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.Stat
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.insertSelect target cells query clauses [] algorithm subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
@@ -80,9 +85,9 @@ theorem insertSelectReturningWithRules_trace (ctx : ExecutionContext) (stmt : Sy
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.insertSelect target cells query clauses (head :: tail) algorithm subqueries (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms insertSelectReturningWithRules_trace
 
@@ -95,7 +100,7 @@ theorem dropWithRules_trace (ctx : ExecutionContext) (stmt : Syntax.Statement) (
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.drop positions (some rules), after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ changes, outputs = [.done changes]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
   all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 

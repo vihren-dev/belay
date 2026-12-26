@@ -89,8 +89,8 @@ theorem rebuild_not_preserved :
     ¬ Migration.QueryPreserves (send zipRebuild) zipRows (fun _ => True) := by
   intro claim
   have same := congrArg Prod.fst
-    (observationProfile_actual
-      (claim addresses True.intro environment ⟨rfl, rfl, rfl, rfl⟩ ⟨True.intro, by decide +kernel⟩))
+    (Sql.profile_samples (s := ExecutionContext.initial addresses environment)
+      (claim addresses True.intro environment ⟨rfl, rfl, rfl, rfl⟩ ⟨True.intro, by decide +kernel⟩) (by decide +kernel))
   change ((send zipRows).runFrom (ExecutionContext.initial addresses environment).clock
       (ExecutionContext.initial addresses environment).index (ExecutionContext.initial addresses environment).connection).value =
     ((Migration.after (send zipRebuild) (send zipRows)).runFrom (ExecutionContext.initial addresses environment).clock
@@ -99,11 +99,11 @@ theorem rebuild_not_preserved :
   have before : ((send zipRows).runFrom (ExecutionContext.initial addresses environment).clock
       (ExecutionContext.initial addresses environment).index
       (ExecutionContext.initial addresses environment).connection).value =
-      some [Output.ordered [[1, "01234"], [2, "n/a"]]] := by decide +kernel
+      some [.rows [[1, "01234"], [2, "n/a"]]] := by decide +kernel
   have after : ((Migration.after (send zipRebuild) (send zipRows)).runFrom
       (ExecutionContext.initial addresses environment).clock (ExecutionContext.initial addresses environment).index
       (ExecutionContext.initial addresses environment).connection).value =
-      some [Output.ordered [[1, 1234], [2, "n/a"]]] := by decide +kernel
+      some [.rows [[1, 1234], [2, "n/a"]]] := by decide +kernel
   rw [before, after] at same
   exact absurd same (by decide +kernel)
 

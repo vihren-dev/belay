@@ -86,7 +86,7 @@ reference statement. If the reference passes {name}`preservesCheck` and its outp
 agrees with the actual statement at every connection, clock, index and parameter
 list, the migration preserves the actual read on every database with this catalog.
 For every complete environment where the migration succeeds this gives equal
-actual observations and sets of branch observations. For example, use {lean}`@id Syntax.Statement` as the mapping when checking the read itself.
+sets of branch observations. For example, use {lean}`@id Syntax.Statement` as the mapping when checking the read itself.
 Proof sketch: {name}`Site.ofCheck` checks the migration. {name}`Site.ReadPreserved.ofCheck`
 transports the two scan results to the actual read, then {name}`queryPreserves` applies. -/
 theorem preserves_of_check {schema : Database} {migration query : Script}

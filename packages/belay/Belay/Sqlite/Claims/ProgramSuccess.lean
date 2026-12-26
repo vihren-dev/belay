@@ -1,4 +1,4 @@
-import Belay.Sqlite.Claims.PermittedDecision
+import Belay.Sqlite.Claims.ReplyChecks
 import Belay.Sqlite.Claims.Queries
 import Belay.Sqlite.Program.RunLaws
 
@@ -17,19 +17,12 @@ def Env.Complete (env : Env) : Prop :=
   env.clock.isSome = true ∧ env.counters.changes.isSome = true ∧
     env.counters.totalChanges.isSome = true ∧ env.counters.lastInsertRowid.isSome = true
 
-/-- The condition on one execution of a continuing statement: its output is no error, and the
-continuation succeeds on that output. If the output is {name}`Output.oneOf`, the continuation must also
-succeed on {name}`Output.rows` for every listed result; an empty list adds no such requirement. If
-the output is {name}`Output.permitted`, the continuation must also succeed on {name}`Output.rows`
-of every result that {lit}`permits` holds for (ADR 0035 D9, rule (p2)).
-For example, the output {lean}`Output.done 1` needs only that the continuation succeeds on it. -/
-def Sql.ExecutionSucceeds (permits : Bags.Ranked (List Value) → Prop) (continuation : Output → Prop)
+/-- An execution succeeds if it has no error and its continuation succeeds
+for every concrete reply admitted by the descriptor under the supplied
+permission predicate, as specified by {name}`Reply.Checked`. -/
+def Sql.ExecutionSucceeds (permits : Bags.Ranked (List Value) → Prop) (continuation : Reply → Prop)
     (output : Output) : Prop :=
-  output.isError = false ∧ continuation output ∧
-    match output with
-    | .oneOf results => ∀ rows ∈ results, continuation (.rows rows)
-    | .permitted _ => ∀ rows, permits rows → continuation (.rows rows)
-    | .done _ | .rows _ | .error _ | .unmodeled _ => True
+  output.isError = false ∧ Reply.Checked permits continuation output
 
 /-- The program succeeds from this connection, clock and statement index:
 
@@ -59,7 +52,7 @@ that is no INSERT from a query), success is the condition on its one execution, 
 with the output and connection of the step. Proof sketch: the executions of the step are that one
 execution ({name}`RunStep.executions`). -/
 theorem Sql.succeedsFrom_continued {α : Type} {clock : Option Clock} {index : Nat} {connection : Connection}
-    {statement values} {rest : Output → Sql α} {output next others}
+    {statement values} {rest : Reply → Sql α} {output next others}
     (step : runScriptStep runContext clock index connection statement values = .continued output next others)
     (single : others = []) :
     (Sql.exec statement values rest).SucceedsFrom clock index connection ↔
@@ -107,12 +100,10 @@ kernel for each output but {name}`Output.permitted`, whose condition quantifies 
 are not listed. That case uses classical logic, so the instance is not compiled;
 use {lit}`Check.SufficientTest.succeedsFrom` in compiled code. -/
 noncomputable instance Sql.decidableExecutionSucceeds (permits : Bags.Ranked (List Value) → Prop)
-    (continuation : Output → Prop) [DecidablePred continuation] (output : Output) :
+    (continuation : Reply → Prop) [DecidablePred continuation] (output : Output) :
     Decidable (Sql.ExecutionSucceeds permits continuation output) := by
   unfold Sql.ExecutionSucceeds
-  cases output <;> dsimp
-  case permitted => exact PermittedResults.decideClassically _
-  all_goals infer_instance
+  infer_instance
 
 /-- Success from a fixed connection is decidable: each statement has finitely many executions, each
 with one actual output and finitely many listed alternatives. Use {lit}`decide +kernel` on a concrete
@@ -127,7 +118,7 @@ noncomputable instance Sql.decidableSucceedsFrom {α : Type} (clock : Option Clo
       split
       · infer_instance
       · rename_i output next others step
-        letI (found : StatementExecution) (seen : Output) :=
+        letI (found : StatementExecution) (seen : Reply) :=
           Sql.decidableSucceedsFrom clock (index + 1) found.next (rest seen)
         exact List.decidableBAll _ _
 termination_by structural program
@@ -138,7 +129,7 @@ open Belay.Sqlite Belay.Sqlite.Model
 an error nor an output that ends a run. Proof sketch: expand the Boolean list check. -/
 theorem List.allOk_iff (outputs : List Output) :
     outputs.allOk = true ↔ ∀ output ∈ outputs, output.isError = false ∧ output.endsRun = false := by
-  simp [List.allOk]
+  simp [List.allOk, ResponseStatus.ok]
 
 /-- For every program, clock, index and connection, success on every branch implies that
 the actual run's outputs have no error and none ends the run. Proof sketch: induction on
@@ -160,8 +151,12 @@ theorem Sql.SucceedsFrom.allOk {α : Type} (program : Sql α) :
       replace success := success { output, next } (by simp [RunStep.executions])
       unfold Sql.ExecutionSucceeds at success
       have continues := (runScriptStep_continued step).2
-      have tail := later output clock (index + 1) next success.2.1
-      simpa [List.allOk, success.1, continues] using tail
+      obtain ⟨r, hs⟩ := Reply.continued_sample step {output, next} List.mem_cons_self
+      change Reply.sample? output = some r at hs
+      have tail := later r clock (index + 1) next
+        ((Reply.checked_iff _ _ output ⟨r, hs⟩).mp success.2 r (Reply.sample_allowed _ _ hs))
+      simp only [hs]
+      simpa [List.allOk, ResponseStatus.ok, success.1, continues] using tail
 
 /-- For every successful script or program, every database satisfying its predicate, and
 every complete environment, all outputs of the actual public run are successful.

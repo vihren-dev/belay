@@ -1,22 +1,49 @@
+import Belay.Sqlite.Claims.BranchRecords
 import Belay.Sqlite.Program.EnvironmentLaws
 import Belay.Sqlite.Claims.FreshExecution
 
 set_option doc.verso true
 
-/-! Execution equivalence compares a program's actual run and every complete branch outcome.
-It provides unrestricted and precondition-scoped relations with composition rules. -/
-
 namespace Belay.Sqlite
+open Belay.Core Interaction
 
-/-- Two programs have the same actual run and exactly the same complete branch outcomes
-at this context. Outcomes include return values, errors, stopping reasons, partial traces,
-and every connection field. The context's existing trace is shared by both programs.
-Use this primitive for a single starting state; it has no unrestricted bind rule. -/
+/-- Full semantic executions include the request trace and final state.
+The raw descriptors that witness permission are not part of this comparison. -/
+def Sql.executions {α : Type} (p : Sql α) (s : State) :=
+  Executes (specification runContext) p.program s
+
+/-- Equality of permitted core executions from a shared initial context. -/
 def Sql.EquivAt {α : Type} (first second : Sql α) (state : ExecutionContext) : Prop :=
-  observationProfile (first.runFrom state.clock state.index state.connection)
-    (first.Branch state.clock state.index state.connection) id =
-  observationProfile (second.runFrom state.clock state.index state.connection)
-    (second.Branch state.clock state.index state.connection) id
+  first.executions state.state = second.executions state.state
+
+/-- A semantic record retains exactly the host return value when there is one.
+Proof sketch: split the host's optional return. -/
+private theorem record_value {α : Type} (p : Sql α) (s : State) (r : SqlRun α) :
+    (match (p.record s r).outcome with | .ret a _ => some a | _ => none) = r.value := by
+  cases h : r.value <;> simp [Sql.record, h]
+
+/-- Every branch witness can be reused by an equivalent host. Proof sketch:
+recover a matching host path from the core execution, then replay each step
+using the original evidence at the original successor. -/
+theorem Sql.EquivAt.transfer {α : Type} {first second : Sql α} {state : ExecutionContext}
+    (same : first.EquivAt second state) {r : SqlRun α}
+    (h : first.Branch state.clock state.index state.connection r) :
+    second.Branch state.clock state.index state.connection r := by
+  have original : first.executions state.state (first.record state.state r) :=
+    Sql.Branch.executes (s := state.state) h
+  rw [show first.executions state.state = second.executions state.state from same] at original
+  obtain ⟨t, other, eq⟩ := Sql.exists_branch original
+  apply h.replay other (congrArg Belay.Core.Run.events eq.symm)
+  rw [← record_value first state.state r, ← record_value second state.state t, eq]
+
+/-- Equivalent programs have identical branch evidence. Proof sketch: transfer
+each witness in both directions. The converse would lose request syntax. -/
+theorem Sql.EquivAt.branches {α : Type} {first second : Sql α} {state : ExecutionContext}
+    (same : first.EquivAt second state) :
+    first.Branch state.clock state.index state.connection =
+      second.Branch state.clock state.index state.connection :=
+  funext fun _ => propext ⟨same.transfer, Sql.EquivAt.transfer (first := second)
+    (second := first) (state := state) (Eq.symm same)⟩
 
 /-- Complete execution equivalence at every context satisfying the supplied predicate.
 Contexts outside that domain impose nothing; an empty domain makes this true.
@@ -26,7 +53,7 @@ def Sql.EquivOn {α : Type} (pre : ExecutionContext → Prop) (first second : Sq
   ∀ state, pre state → first.EquivAt second state
 
 /-- Complete execution equivalence at every shared clock, statement index and connection.
-It retains actual execution and all branch outcomes, including failed alternatives.
+It retains every execution, including failed alternatives.
 Use this unrestricted relation for ordinary compositional equivalence. -/
 def Sql.Equiv {α : Type} (first second : Sql α) : Prop :=
   ∀ state, first.EquivAt second state
@@ -56,7 +83,7 @@ theorem Sql.Equiv.trans {α : Type} {first second third : Sql α}
     (one : first.Equiv second) (two : second.Equiv third) : first.Equiv third :=
   fun state => (one state).trans (two state)
 
-/-- Ordinary SQL equivalence compares complete actual and branch executions. The
+/-- Ordinary SQL equivalence compares complete semantic executions. The
 standard notation {lean}`(Sql.pure 1 : Sql Nat) ≈ Sql.pure 1` uses this relation. -/
 instance sqlSetoid {α : Type} : Setoid (Sql α) where
   r := Sql.Equiv
@@ -70,9 +97,9 @@ theorem Sql.EquivAt.check_iff {α : Type} {first second : Sql α} {state : Execu
     first.check post state ↔ second.check post state := by
   constructor
   · intro checked result branch
-    exact checked result (((observationProfile_id_eq_iff.mp same).2 result).mpr branch)
+    exact checked result (same.branches.symm ▸ branch)
   · intro checked result branch
-    exact checked result (((observationProfile_id_eq_iff.mp same).2 result).mp branch)
+    exact checked result (same.transfer branch)
 
 /-- Every unrestricted comparison can be used on any chosen domain. No fact is
 required outside that domain. Proof sketch: specialize the unrestricted relation. -/
@@ -120,7 +147,7 @@ theorem Sql.Equiv.fresh_iff {α : Type} {first second : Sql α} (same : first �
     exact ((same _).check_iff _).mpr (checked db entry env complete)
 
 /-- Complete equivalence transports universal S4 success for every database predicate.
-Both sides quantify complete environments and retain raw and concrete branches.
+Both sides quantify complete environments and retain all permitted branches.
 Proof sketch: transport fresh error-free triples through their exact success bridge. -/
 theorem Sql.Equiv.succeeds_iff {α : Type} {first second : Sql α} (same : first ≈ second)
     (pre : Database → Prop) : Succeeds first pre ↔ Succeeds second pre := by
@@ -130,8 +157,8 @@ theorem Sql.Equiv.succeeds_iff {α : Type} {first second : Sql α} (same : first
 /-- Restricted equivalence composes when every returning prefix branch reaches the
 continuation's comparison domain. Prefixes compare on the initial domain; continuations
 compare on their value-dependent reached domains. Stopped prefixes skip both continuations
-and require no reached-domain fact. Proof sketch: actual-run membership supplies the actual
-continuation premise; the branch bind characterization splits every permitted outcome. -/
+and require no reached-domain fact. Proof sketch: decompose a core bind. A returning prefix gives a host
+witness establishing the continuation domain. The stopped cases need no tail. -/
 theorem Sql.EquivOn.bind {α β : Type} {first second : Sql α} {left right : α → Sql β}
     {pre : ExecutionContext → Prop} {post : α → ExecutionContext → Prop}
     (beforeSame : Sql.EquivOn pre first second)
@@ -140,40 +167,30 @@ theorem Sql.EquivOn.bind {α β : Type} {first second : Sql α} {left right : α
     Sql.EquivOn pre (first.bind left) (second.bind right) := by
   intro state entry
   have same := beforeSame state entry
-  apply observationProfile_id_eq_iff.mpr
-  constructor
-  · rw [Sql.runFrom_bind, Sql.runFrom_bind, ← (observationProfile_id_eq_iff.mp same).1]
-    unfold SqlRun.andThen
-    split
-    · rfl
-    · rename_i value returned
-      have reached := reaches state entry _ (Sql.Branch.actual first _ _ _) value returned
-      have following := (observationProfile_id_eq_iff.mp (tails value _ reached)).1
-      dsimp only [ExecutionContext.finish] at following
-      dsimp only
-      rw [following]
-  · intro result
-    rw [Sql.branch_bind_iff, Sql.branch_bind_iff]
-    constructor
-    · rintro ⟨before, branch, later⟩
-      refine ⟨before, ((observationProfile_id_eq_iff.mp same).2 before).mp branch, ?_⟩
-      cases returned : before.value with
-      | none => simpa [returned] using later
-      | some value =>
-        simp only [returned] at later ⊢
-        obtain ⟨after, continuation, rfl⟩ := later
-        have following := tails value _ (reaches state entry before branch value returned)
-        exact ⟨after, ((observationProfile_id_eq_iff.mp following).2 after).mp continuation, rfl⟩
-    · rintro ⟨before, branch, later⟩
-      have original := ((observationProfile_id_eq_iff.mp same).2 before).mpr branch
-      refine ⟨before, original, ?_⟩
-      cases returned : before.value with
-      | none => simpa [returned] using later
-      | some value =>
-        simp only [returned] at later ⊢
-        obtain ⟨after, continuation, rfl⟩ := later
-        have following := tails value _ (reaches state entry before original value returned)
-        exact ⟨after, ((observationProfile_id_eq_iff.mp following).2 after).mpr continuation, rfl⟩
+  have next (es : List Event) (a : α) (t : State)
+      (h : first.executions state.state ⟨es, .ret a t⟩) :
+      (left a).executions t = (right a).executions t := by
+    obtain ⟨r, branch, eq⟩ := Sql.exists_branch h
+    cases value : r.value with
+    | none => simp [record, value] at eq
+    | some b =>
+      simp [record, value] at eq
+      obtain ⟨_, rfl, rfl⟩ := eq
+      exact tails b _ (reaches state entry r branch b value)
+  unfold EquivAt executions at *
+  funext record
+  apply propext
+  rw [program_bind, program_bind, Executes.bind_iff, Executes.bind_iff, ← same]
+  apply or_congr_left
+  apply exists_congr
+  intro es
+  apply exists_congr
+  intro a
+  apply exists_congr
+  intro t
+  apply exists_congr
+  intro u
+  exact and_congr_right fun h => and_congr_left' (Iff.of_eq (congrFun (next es a t h) u))
 
 /-- Completely equivalent prefixes and pointwise completely equivalent continuations
 give completely equivalent binds. Continuations may inspect their returned values.

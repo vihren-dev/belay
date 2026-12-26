@@ -66,10 +66,13 @@ theorem addCustomer_adds_by_rules (name email : String) :
     repeat' split
     all_goals first
       | exact trivial
-      | refine Sql.sendReached_single (fun _ same => by cases same) fun valid => (Sql.check_pure _ _ _).2 ?_
+      | refine Sql.sendReached_single (fun _ same => by cases same) fun valid => ?_
+    all_goals
+      simp only [Reply.Checked]
+      refine (Sql.check_pure _ _ _).2 ?_
     · exact fun _allOk => customer_named_after_insert site next _ valid rfl
     · intro allOk
-      simp [List.allOk, Output.isError] at allOk
+      simp [List.allOk, ResponseStatus.ok] at allOk
 
 /-- The insertion claim as a standard triple for the initial context of a database with a site, proved with
 {lit}`sql_run` after {lit}`mvcgen` has unfolded {name}`addCustomer`. The generated condition is a check of the

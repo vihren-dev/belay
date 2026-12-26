@@ -1,4 +1,5 @@
 import Belay.Sqlite.Claims.QueryLaws
+import Belay.Sqlite.Claims.ExecutionObservations
 
 set_option doc.verso true
 
@@ -27,7 +28,7 @@ def Script.outputIn (script : Script) (context : ExecutionContext) : Option Outp
 the idle connection with unknown counters, foreign keys off, no open transaction and an empty
 trace. -/
 def Database.Raw.observationContext (raw : Database.Raw) : ExecutionContext :=
-  ⟨none, 0, raw.connection, []⟩
+  ⟨none, 0, raw.connection, [], []⟩
 
 /-- The context of the default observation of the database that a context sees: the database of the
 connection, observed as {name}`Script.outputOn` observes a database. The clock, index, counters,
@@ -99,52 +100,65 @@ theorem check_single_of_statement {statement : Syntax.Statement} {values : List 
       | .ended _ => False
       | .continued actual connection others =>
         ∀ found ∈ (RunStep.continued actual connection others).executions, ∀ selected,
-          OutputChoice
+          Reply.Allowed
               (runScriptPermits runContext state.clock state.index state.connection statement
                   values) found.output selected →
-            post (singleValue (queryResult selected)) (state.next selected found.next) := by
+            post (singleValue (queryResult selected)) (state.next found.output selected found.next) := by
   rw [check_single, check_query]
   obtain ⟨statements⟩ := script
   simp only at isStatement
   subst isStatement
   rfl
 
-/-- The single values that the rows of an output offer: the value of the output itself, and the
-value of each alternative of a choice, each read from the rows of the alternative in the order of
-its sample ({name}`sampleRows`). -/
-def selectedValues (output : Output) : List Value :=
-  (singleValue (queryResult output) :: match output with
-    | .oneOf alternatives => alternatives.map fun result => singleValue (.ok (sampleRows result))
-    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => []).filterMap id
+/-- All single values in a listed descriptor. A ranking contributes a
+value only when it has exactly one row of one column. -/
+def selectedValues : Output → List Value
+  | .rows result => (singleValue (.ok (sampleRows result))).toList
+  | .oneOf alternatives => alternatives.filterMap fun result => singleValue (.ok (sampleRows result))
+  | .permitted result => (singleValue (.ok (sampleRows result))).toList
+  | _ => []
 
-/-- For every predicate of permitted results, every output that is not {name}`Output.permitted`,
-every selected output of it and every value: if the selected output has the value as its single
-value, then {name}`selectedValues` of the output contains the value. An output
-{name}`Output.permitted` does not list the results that it permits, so the premise is needed. Proof
-sketch: a selected output is the output or one alternative of a choice. -/
-theorem mem_selectedValues {permits : Bags.Ranked (List Value) → Prop} {output selected : Output}
+/-- A concrete singleton must be the entire sample. Proof sketch: both
+lists arrange the same bag and permutations of a singleton coincide. -/
+private theorem sample_single {r : Bags.Ranked (List Value)} {xs : List (List Value)}
+    {v : Value} (arr : r.arrange xs) (single : singleValue (.ok xs) = some v) :
+    singleValue (.ok (sampleRows r)) = some v := by
+  have perm := Bags.Bag.ofList_eq_iff.mp
+    (((Bags.Bag.arrange_apply ..).mp (Bags.Ranked.arrange_toBag (arrange_sampleRows r))).trans
+      ((Bags.Bag.arrange_apply ..).mp (Bags.Ranked.arrange_toBag arr)).symm)
+  unfold singleValue at single
+  split at single
+  · rename_i val same
+    injection same with same
+    subst xs
+    rw [List.perm_singleton.mp perm]
+    exact single
+  all_goals contradiction
+
+/-- Every single value from a listed descriptor occurs in its samples.
+Proof sketch: each row reply arranges one of the listed rankings, and
+a single row fixes the entire arrangement. -/
+theorem mem_selectedValues {permits : Bags.Ranked (List Value) → Prop} {output : Output} {selected : Reply}
     {next : Value} (listed : output.isPermitted = false)
-        (choice : OutputChoice permits output selected)
+    (choice : Reply.Allowed permits output selected)
     (single : singleValue (queryResult selected) = some next) : next ∈ selectedValues output := by
-  unfold selectedValues
-  rcases choice with rfl | choice
-  · simp [single]
-  · cases output <;> simp [Output.isPermitted] at choice listed
-    rename_i alternatives
-    obtain ⟨rows, mem, rfl⟩ := choice
-    simp only [List.mem_filterMap, List.mem_cons, List.mem_map]
-    exact ⟨some next, Or.inr ⟨rows, mem, by simpa [queryResult] using single⟩, rfl⟩
+  cases selected with
+  | done | error => contradiction
+  | rows xs =>
+    cases output <;> simp [Output.isPermitted, Reply.Allowed, Output.Permits] at choice listed
+    · simp [selectedValues, sample_single choice single]
+    · obtain ⟨r, mem, arr⟩ := choice
+      exact List.mem_filterMap.mpr ⟨r, mem, sample_single arr single⟩
 
-/-- For every output, every selected output of it and every value: if the selected output has a
-single value, the output is not an error. Proof sketch: an error has no single value, and a choice
-whose alternative has one is not an error. -/
-theorem not_error_of_single {permits : Bags.Ranked (List Value) → Prop} {output selected : Output}
+/-- An allowed reply carrying one value rules out an error descriptor.
+Proof sketch: an error can only deliver an error reply. -/
+theorem not_error_of_single {permits : Bags.Ranked (List Value) → Prop} {output : Output} {selected : Reply}
     {next : Value}
-    (choice : OutputChoice permits output selected)
+    (choice : Reply.Allowed permits output selected)
     (single : singleValue (queryResult selected) = some next) : output.isError = false := by
-  rcases choice with rfl | choice
-  · cases selected <;> simp_all [queryResult, singleValue, Output.isError]
-  · cases output <;> simp at choice <;> simp [Output.isError]
+  cases selected with
+  | done | error => contradiction
+  | rows xs => cases output <;> first | rfl | contradiction
 
 /-- For every database and every two counters: the resolution state of the idle connection does not
 depend on the counters. Proof sketch: the resolution state reads only the database of the connection
@@ -152,75 +166,60 @@ and the settings that the idle connection fixes, so both sides unfold to the sam
 theorem connection_resolveState (raw : Database.Raw) (first second : Counters) :
     (raw.connection first).resolveState = (raw.connection second).resolveState := rfl
 
-/-! The observations of a program that sends one statement (ADR 0017, S6). They depend only on the
-output of the statement's step: the actual run gives that output, and the branches give each output
-that {lit}`OutputChoice` permits. Two such programs with equal step outputs, at any inputs, have equal
-actual observations and equal sets of branch observations. -/
+/-- A stopped statement delivered no reply. A continuing statement
+returned its single reply and recorded it in the trace. -/
+def singleObservation : Option Reply → Option (List Reply) × List Reply
+  | none => (none, [])
+  | some reply => (some [reply], [reply])
 
-/-- The observation of a program that sends one statement, when the statement's step has this output
-and the run or branch selects this output: no value when the step stops the run, otherwise the list
-of the selected output, and always the one-output trace. -/
-def singleObservation (output selected : Output) : Option (List Output) × List Output :=
-  (if output.endsRun then none else some [selected], [selected])
-
-/-- For every statement, values and inputs, the actual observation of the program that sends the
-statement is {name}`singleObservation` of the step's output with itself. Proof sketch: case analysis on the
-step; a continuing output does not end the run ({name}`runScriptStep_continued`). -/
+/-- The evaluator records the sampled reply for a single statement.
+Proof sketch: unfold the evaluator and split on the step and sample. -/
 theorem sendStatements_single_actual (statement : Syntax.Statement) (values : List Value)
     (clock : Option Clock) (index : Nat) (connection : Connection) :
     ((sendStatements [(statement, values)]).runFrom clock index connection).observation =
-      singleObservation (runScriptStep runContext clock index connection statement values).output
-        (runScriptStep runContext clock index connection statement values).output := by
+      singleObservation (Reply.sample? (runScriptStep runContext clock index connection statement values).output) := by
   cases step : runScriptStep runContext clock index connection statement values with
-  | ended reason => simp [sendStatements, Sql.runFrom, step, SqlRun.observation, singleObservation, RunStep.output,
-      Output.endsRun]
+  | ended reason => simp [sendStatements, Sql.runFrom, step, SqlRun.observation, singleObservation, RunStep.output, Reply.sample?]
   | continued output next others =>
-    have quiet := (runScriptStep_continued step).2
-    simp [sendStatements, Sql.runFrom, step, SqlRun.observation, singleObservation, RunStep.output, quiet,
-      Sql.map]
+    obtain ⟨r, h⟩ := Reply.continued_sample step {output, next} List.mem_cons_self
+    change Reply.sample? output = some r at h
+    simp [sendStatements, Sql.runFrom, step, SqlRun.observation, singleObservation, RunStep.output, h, Sql.map]
 
-/-- For every statement, values, clock, index, connection and observation, if the
-continuing step has no further execution, a branch has the observation exactly when
-the actual output permits a selected output with that observation. Proof sketch:
-invert a stopped or continuing branch and evaluate its pure continuation. -/
+/-- With one execution, a statement either stops or delivers any allowed
+reply. Proof sketch: invert the branch and its pure continuation. -/
 theorem sendStatements_single_branch (statement : Syntax.Statement) (values : List Value)
-    (clock : Option Clock) (index : Nat) (connection : Connection) (observation : Option (List Output) × List Output)
+    (clock : Option Clock) (index : Nat) (connection : Connection) (observation : Option (List Reply) × List Reply)
     (single : ∀ output next others, runScriptStep runContext clock index connection statement values =
       .continued output next others → others = []) :
     (∃ result, (sendStatements [(statement, values)]).Branch clock index connection result ∧
         result.observation = observation) ↔
-      ∃ selected, OutputChoice (runScriptPermits runContext clock index connection statement values)
-          (runScriptStep runContext clock index connection statement values).output selected ∧
-        observation = singleObservation (runScriptStep runContext clock index connection statement values).output
-          selected := by
-  have program : sendStatements [(statement, values)] = .exec statement values (fun output => .pure [output]) := rfl
+      let out := (runScriptStep runContext clock index connection statement values).output
+      if out.endsRun then observation = singleObservation none else
+        ∃ selected, Reply.Allowed (runScriptPermits runContext clock index connection statement values)
+          out selected ∧ observation = singleObservation (some selected) := by
+  have program : sendStatements [(statement, values)] = .exec statement values (fun reply => .pure [reply]) := rfl
   rw [program]
   cases step : runScriptStep runContext clock index connection statement values with
   | ended reason =>
-    simp only [RunStep.output]
+    simp only [RunStep.output, Output.endsRun, ite_true]
     constructor
     · rintro ⟨result, branch, rfl⟩
       rw [(Sql.branch_stopped_iff step result).mp branch]
-      exact ⟨_, OutputChoice.actual _, rfl⟩
-    · rintro ⟨selected, choice, rfl⟩
-      have same : selected = .unmodeled reason := by
-        rcases choice with rfl | choice
-        · rfl
-        · exact choice.elim
-      subst selected
+      rfl
+    · rintro rfl
       exact ⟨_, (Sql.branch_stopped_iff step _).mpr rfl, rfl⟩
   | continued output next others =>
     have quiet := (runScriptStep_continued step).2
-    simp only [RunStep.output]
+    simp only [RunStep.output, quiet, Bool.false_eq_true, ite_false]
     constructor
     · rintro ⟨result, branch, rfl⟩
       obtain ⟨selected, tail, choice, tailBranch, rfl⟩ :=
         (Sql.branch_continued_iff step result (single _ _ _ step)).mp branch
       rw [(Sql.branch_pure_iff _ _ _ _ _).mp tailBranch]
-      exact ⟨selected, choice, by simp [singleObservation, quiet, SqlRun.observation]⟩
+      exact ⟨selected, choice, rfl⟩
     · rintro ⟨selected, choice, rfl⟩
-      exact ⟨_, (Sql.branch_continued_iff step _ (single _ _ _ step)).mpr ⟨selected, { outputs := [], connection := next, value := some [selected] },
-        choice, .pure _ _ _ _, rfl⟩, by simp [singleObservation, quiet, SqlRun.observation]⟩
+      exact ⟨_, (Sql.branch_continued_iff step _ (single _ _ _ step)).mpr
+        ⟨selected, { outputs := [], connection := next, value := some [selected] }, choice, .pure _ _ _ _, rfl⟩, rfl⟩
 
 /-- For two programs that each send one statement, at any inputs, when each continuing step has no
 further execution, if the steps have equal outputs and equal predicates of permitted results

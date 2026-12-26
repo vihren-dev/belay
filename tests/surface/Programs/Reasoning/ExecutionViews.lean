@@ -20,13 +20,13 @@ def daily : Env :=
 def initial : ExecutionContext := ExecutionContext.initial sample daily
 
 /-- A repeated query makes output equality insufficient to identify migration steps. -/
-def repeated : Sql (List Output) := send (sql r"SELECT 1")
+def repeated : Sql (List Reply) := send (sql r"SELECT 1")
 
 /-- The migration has two outputs equal to its surrounding application's outputs. -/
-def migration : Sql (List Output) := send (sql r"SELECT 1; SELECT 1")
+def migration : Sql (List Reply) := send (sql r"SELECT 1; SELECT 1")
 
 /-- Only the final application's outputs are returned, while all four steps execute. -/
-def surrounded : Sql (List Output) := repeated.bind fun _ => migration.bind fun _ => repeated
+def surrounded : Sql (List Reply) := repeated.bind fun _ => migration.bind fun _ => repeated
 
 /-- Only the two middle steps are quiet, even though all four outputs are equal. -/
 def surroundedView : Sql.View surrounded :=
@@ -37,13 +37,13 @@ def surroundedView : Sql.View surrounded :=
 theorem duplicate_outputs :
     let result := surrounded.runFrom daily.clock 0 initial.connection
     result.outputs = List.replicate 4 (Output.bag [[1]]) ∧
-    surroundedView.observation result = (some [Output.bag [[1]]], List.replicate 2 (Output.bag [[1]])) ∧
+    surroundedView.observation result = (some [.rows [[1]]], List.replicate 2 (.rows [[1]])) ∧
     (surroundedView.finish initial result).index = 4 := by decide +kernel
 
 /-- Quiet observation leaves a returned list of migration outputs unchanged. -/
 theorem migration_value :
     (Sql.View.quiet migration).observation (migration.runFrom daily.clock 0 initial.connection) =
-      (some [Output.bag [[1]], Output.bag [[1]]], []) := by decide +kernel
+      (some [.rows [[1]], .rows [[1]]], []) := by decide +kernel
 
 /-- An empty migration retains its returned value, starting trace and next index. -/
 theorem empty_segment :
@@ -67,7 +67,7 @@ theorem stopped_inside :
     let program := send (sql r"SELECT 1; SELECT random(); INSERT INTO t VALUES (3, 3)")
     let result := program.runFrom daily.clock 0 initial.connection
     result.value = none ∧ result.outputs.length = 2 ∧ (result.outputs[1]?).map Output.endsRun = some true ∧
-    (Sql.View.quiet program).project result.outputs = result.outputs.drop 1 ∧
+    (Sql.View.quiet program).project result.outputs result.replies = result.outputs.drop 1 ∧
     ((Sql.View.quiet program).finish initial result).index = 2 ∧
     result.connection.state.database.rowsAt 0 = sample.raw.rowsAt 0 := by decide +kernel
 
@@ -77,7 +77,7 @@ theorem stopped_outside :
     let program := before.bind fun _ => migration
     let view := (Sql.View.identity before).bind (fun _ => migration) (fun _ => Sql.View.quiet migration)
     let result := program.runFrom daily.clock 0 initial.connection
-    result.value = none ∧ result.outputs.length = 1 ∧ view.project result.outputs = result.outputs := by
+    result.value = none ∧ result.outputs.length = 1 ∧ view.project result.outputs result.replies = result.outputs := by
   decide +kernel
 
 /-- A hidden transaction and write retain the snapshot, counters and advanced statement
@@ -97,8 +97,8 @@ theorem clock_advances :
     let view := (Sql.View.quiet read).bind (fun _ => read) (fun _ => Sql.View.identity read)
     let result := program.runFrom daily.clock 0 initial.connection
     view.observation result =
-      (some [Output.bag [[("2025-01-02 00:00:00" : String)]]],
-        [Output.bag [[("2025-01-02 00:00:00" : String)]]]) ∧
+      (some [Reply.rows [[("2025-01-02 00:00:00" : String)]]],
+        [Reply.rows [[("2025-01-02 00:00:00" : String)]]]) ∧
     (view.finish initial result).index = 2 := by decide +kernel
 
 #print axioms duplicate_outputs

@@ -11,19 +11,6 @@ connection that a migration with such a statement reaches. -/
 namespace Belay.Sqlite
 open Belay.Sqlite Model
 
-/-- For every output that a branch selects from an execution: if the selected output is no
-error, the output of the execution is no error. Proof sketch: the selected output is the output
-itself, or the rows of a result that {name}`Output.oneOf` lists or that the predicate holds for
-after {name}`Output.permitted`; rows are no error, and neither of these two outputs is an
-error. -/
-theorem OutputChoice.not_error {permits : Bags.Ranked (List Value) → Prop}
-    {actual selected : Output}
-    (choice : OutputChoice permits actual selected)
-    (noError : selected.isError = false) : actual.isError = false := by
-  rcases choice with rfl | choice
-  · exact noError
-  · cases actual <;> simp_all [Output.isError]
-
 /-- For every list of statements and every property {lit}`Inv` of a position in the list and a connection:
 if
 * a branch of the sent statements returns a value and has only outputs that are no error and do not end the
@@ -40,12 +27,12 @@ succeeds. The statement says nothing about a branch that stops or has an error o
 index or the counters (the step premise holds for every index). Proof sketch: induction on the statements. A
 stopping step has no value. After a continuing step, the branch takes an execution
 ({name}`Sql.branch_continued_executions_iff`) whose output is no error
-({name}`OutputChoice.not_error`), the next connection is valid ({name}`runScriptStep_valid`) and the rest of
+by the trace hypothesis, the next connection is valid ({name}`runScriptStep_valid`) and the rest of
 the branch is a branch of the remaining statements ({name}`Sql.branch_map_iff`), to which the induction
 hypothesis applies with the property shifted by one position. -/
 theorem sendStatements_branch_invariant (statements : List (Syntax.Statement × List Value)) :
     ∀ (Inv : Nat → Connection → Prop) (clock : Option Clock) (index : Nat) (connection : Connection)
-      (result : SqlRun (List Output)),
+      (result : SqlRun (List Reply)),
       (sendStatements statements).Branch clock index connection result →
       result.value.isSome = true → result.outputs.allOk = true →
       connection.state.Holds (Database.Valid Profile.pinned) → Inv 0 connection →
@@ -73,8 +60,8 @@ theorem sendStatements_branch_invariant (statements : List (Syntax.Statement × 
         (Sql.branch_continued_executions_iff (rest := fun output => (sendStatements rest).map (output :: ·)) step _).mp
           branch
       obtain ⟨first, firstBranch, rfl⟩ := (Sql.branch_map_iff _ _ _ _ _ _).mp tailBranch
-      simp only [List.allOk, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at ok
-      have noError : found.output.isError = false := choice.not_error ok.1.1
+      simp only [List.allOk, ResponseStatus.ok, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at ok
+      have noError : found.output.isError = false := ok.1.1
       have reached := advance 0 (Nat.succ_pos _) index connection valid start output next others step found member noError
       have foundValid := runScriptStep_valid (profile := Profile.pinned) runContext clock index statement values rfl rfl
         valid found (by rw [step]; exact member)
@@ -94,11 +81,10 @@ position. It is the success counterpart of {lit}`sendStatements_branch_invariant
 {name}`Sql.ExecutionSucceeds` for two continuations that agree on every output are equivalent. Proof sketch: unfold
 and split on the output. -/
 theorem Sql.executionSucceeds_congr {permits : Bags.Ranked (List Value) → Prop}
-    {first second : Output → Prop}
+    {first second : Reply → Prop}
     (same : ∀ seen, first seen ↔ second seen) (output : Output) :
     Sql.ExecutionSucceeds permits first output ↔ Sql.ExecutionSucceeds permits second output := by
-  unfold Sql.ExecutionSucceeds
-  cases output <;> simp [same]
+  rw [show first = second from funext fun r => propext (same r)]
 
 /-- For every list of statements and every property {lit}`Inv` of a position in the list and a connection: the
 sent statements succeed from a connection that is valid and has the property at position 0 if, for every position
@@ -139,8 +125,8 @@ theorem sendStatements_succeedsFrom (statements : List (Syntax.Statement × List
         (later (fun n => Inv (n + 1)) clock (index + 1) found.next foundValid reached
           (fun n inList index' connection' valid' holds' => advance (n + 1) (Nat.succ_lt_succ inList) index'
             connection' valid' holds'))
-    refine ⟨noError, tail _, ?_⟩
-    cases found.output <;> simp [tail]
+    exact ⟨noError, (Reply.checked_iff _ _ _ (Reply.continued_sample step found member)).mpr
+      fun r _ => tail r⟩
 
 /-! The send of one statement through a kind rule (statement rule pilot). A kind rule of the model, such as
 {lit}`runScriptStep_createTable_eq`, gives the step of every statement that resolves to its kind as an equation
@@ -148,23 +134,15 @@ theorem sendStatements_succeedsFrom (statements : List (Syntax.Statement × List
 the check of a program that sends the statement. It does not depend on the kind: the cases of {lit}`result` carry
 all that is special to the kind, and a proof, or {lit}`sql_run`, reads them by a case split on {lit}`result`. -/
 
-/-- What a program that sends one statement asks of one continuing case of the step, for the post
-and the context: for every execution of the case (the output and the next connection first, then
-each further execution), if the next connection of the execution is valid, then the post holds for
-the list of the output and the context after it, and, when the output is a choice between results,
-also for each result, and, when the output is {name}`Output.permitted`, for the rows of each result
-that {lit}`permits` holds for ({name}`OutputChoice.Checked`). A connection is valid when its state
-holds {name}`SqlState.Holds` for {lean}`Database.Valid Profile.pinned`: its database is valid, and,
-when the state has the snapshot of an open transaction, the snapshot is valid too; a state without a
-snapshot asks only for the database. An execution whose next connection is not valid requires
-nothing. -/
+/-- At every valid next connection, the postcondition holds for every
+allowed concrete reply. Keep the raw descriptor in the diagnostic trace. -/
 def Sql.SendReached (permits : Bags.Ranked (List Value) → Prop)
-    (post : List Output → ExecutionContext → Prop) (ctx : ExecutionContext) (output : Output)
+    (post : List Reply → ExecutionContext → Prop) (ctx : ExecutionContext) (output : Output)
     (next : Connection) (others : List StatementExecution) : Prop :=
   ∀ found ∈ (RunStep.continued output next others).executions,
     found.next.state.Holds (Database.Valid Profile.pinned) →
-      OutputChoice.Checked permits (fun selected => post [selected]
-          (ctx.next selected found.next)) found.output
+      ∀ selected, Reply.Allowed permits found.output selected →
+        post [selected] (ctx.next found.output selected found.next)
 
 /-- The bridge from a kind rule to the check of a send. For every context, statement, values, post and step
 {lit}`result`: the program that sends the one statement checks the post at the context when all of these hold.
@@ -182,7 +160,7 @@ and {name}`runScriptStep_valid` gives the validity of each next connection that 
 for.
 -/
 theorem Sql.check_send_of_rule {ctx : ExecutionContext} {statement : Syntax.Statement} {values : List Value}
-    {post : List Output → ExecutionContext → Prop} {result : RunStep}
+    {post : List Reply → ExecutionContext → Prop} {result : RunStep}
     (rule : runScriptStep runContext ctx.clock ctx.index ctx.connection statement values = result)
     (valid : ctx.connection.state.Holds (Database.Valid Profile.pinned))
     (modeled : result.continues = true)
@@ -199,58 +177,41 @@ theorem Sql.check_send_of_rule {ctx : ExecutionContext} {statement : Syntax.Stat
   | ended reason => simp [RunStep.continues] at modeled
   | continued output next others =>
     intro found member
-    obtain ⟨raw, alternatives⟩ := reached found member (kept found member)
-    obtain ⟨output, next⟩ := found
-    refine ⟨by simpa [Sql.map, Sql.check_pure] using raw, ?_⟩
-    cases output with
-    | oneOf results => exact fun rows listed => by simpa [Sql.map, Sql.check_pure] using alternatives rows listed
-    | permitted _ =>
-      exact fun rows holds => by simpa [Sql.map, Sql.check_pure, rule] using alternatives rows holds
-    | done _ | rows _ | error _ | unmodeled _ => trivial
+    apply (Reply.checked_iff _ _ _ (Reply.continued_sample rule found member)).mpr
+    intro reply allowed
+    simpa [Sql.map, Sql.check_pure] using reached found member (kept found member) reply allowed
 
-/-- For every predicate of permitted results, postcondition, context and continued step with an
-output, next connection and further executions, suppose that for every member of its
-{name}`RunStep.executions` whose next state satisfies {name}`SqlState.Holds` for
-{lean}`Database.Valid Profile.pinned`, and for each output selected from that execution by
-{name}`OutputChoice`, the postcondition holds for the singleton selected output and the context
-advanced with that output and the execution's next connection. Then the continued step satisfies
-{name}`RunStep.Continuing` for {name}`Sql.SendReached` at that postcondition and context. Proof
-sketch: use the universal form of {name}`OutputChoice.Checked` for each valid execution. -/
+/-- A continuing step meets the send rule when each valid execution meets
+the postcondition for each permitted reply. Proof sketch: unfold the rule. -/
 theorem Sql.sendReached_each {permits : Bags.Ranked (List Value) → Prop}
-    {post : List Output → ExecutionContext → Prop} {ctx : ExecutionContext}
+    {post : List Reply → ExecutionContext → Prop} {ctx : ExecutionContext}
     {output : Output} {next : Connection} {others : List StatementExecution}
     (holds : ∀ execution ∈ (RunStep.continued output next others).executions,
       execution.next.state.Holds (Database.Valid Profile.pinned) →
-      ∀ selected, OutputChoice permits execution.output selected →
-        post [selected] (ctx.next selected execution.next)) :
+      ∀ selected, Reply.Allowed permits execution.output selected →
+        post [selected] (ctx.next execution.output selected execution.next)) :
     (RunStep.continued output next others).Continuing (Sql.SendReached permits post ctx) := by
-  intro execution member valid
-  exact (OutputChoice.forall_iff _ _ _).1 (holds execution member valid)
+  exact holds
 
-/-- For every predicate of permitted results, post, context, output and next connection: if the
-output is no choice between results and is not {name}`Output.permitted` (the premise {lit}`listed`,
-which {lit}`cases` proves for a concrete output), and the post holds for the list of the output and
-the context after it whenever the state of the next connection holds {name}`SqlState.Holds` for
-{lean}`Database.Valid Profile.pinned` (a valid database and, when the state has the snapshot of an
-open transaction, a valid snapshot), then the step that continues with that output, that connection
-and no further execution meets {name}`Sql.SendReached` ({name}`RunStep.Continuing`). Proof sketch:
-the step has one execution, and {name}`OutputChoice.Checked` of such an output is the post for it.
--/
+/-- For a single execution of a completion or an error, the post holds
+for its one reply. For a ranked result it must hold for every arrangement.
+Proof sketch: reduce singleton membership and inspect the descriptor. -/
 theorem Sql.sendReached_single {permits : Bags.Ranked (List Value) → Prop}
-    {post : List Output → ExecutionContext → Prop} {ctx : ExecutionContext}
+    {post : List Reply → ExecutionContext → Prop} {ctx : ExecutionContext}
     {output : Output} {next : Connection} (plain : ∀ results, output ≠ .oneOf results)
-    (holds : next.state.Holds (Database.Valid Profile.pinned) → post [output]
-        (ctx.next output next))
+    (holds : next.state.Holds (Database.Valid Profile.pinned) → Reply.Checked permits
+        (fun reply => post [reply] (ctx.next output reply next)) output)
     (listed : ∀ result, output ≠ .permitted result := by intro _ same; cases same) :
     (RunStep.continued output next []).Continuing (Sql.SendReached permits post ctx) := by
   intro found member valid
   simp only [RunStep.executions, List.mem_singleton] at member
   subst member
-  refine ⟨holds valid, ?_⟩
+  have checked := holds valid
   cases output with
   | oneOf results => exact absurd rfl (plain results)
   | permitted result => exact absurd rfl (listed result)
-  | done _ | rows _ | error _ | unmodeled _ => trivial
+  | unmodeled _ => contradiction
+  | done _ | rows _ | error _ => exact (Reply.checked_iff _ _ _ ⟨_, rfl⟩).mp checked
 
 /-- For every admitted database and environment: the connection of the fresh start satisfies the validity
 condition that the step rules ask of the connection of their context. In plain words, a run that starts from
@@ -270,7 +231,7 @@ Proof sketch: use the prefix state as the indexed branch invariant. Resolution a
 each prefix gives the next state, and every successful execution reaches it. -/
 theorem sendStatements_branch_resolveState {statements : List (Syntax.Statement × List Value)}
     {initial final : ResolveState} {resolved : List Resolved.Statement} {clock : Option Clock} {index : Nat}
-    {c : Connection} {result : SqlRun (List Output)}
+    {c : Connection} {result : SqlRun (List Reply)}
     (checked : resolveFrom runContext 0 initial (statements.map Prod.fst) = .ok (resolved, final))
     (start : c.resolveState = initial) (valid : c.state.Holds (Database.Valid Profile.pinned))
     (branch : (sendStatements statements).Branch clock index c result)
@@ -296,7 +257,7 @@ schema prefix and the table frame together through the branch. The final compute
 position selects the table from the invariant. -/
 theorem sendStatements_branch_keepsTable {statements : List (Syntax.Statement × List Value)}
     {initial final : ResolveState} {resolved : List Resolved.Statement} {clock : Option Clock} {index : Nat}
-    {c : Connection} {result : SqlRun (List Output)} {position destination : Nat} {table : Table}
+    {c : Connection} {result : SqlRun (List Reply)} {position destination : Nat} {table : Table}
     (checked : resolveFrom runContext 0 initial (statements.map Prod.fst) = .ok (resolved, final))
     (kept : initial.tablePosition resolved statements.length position = some destination)
     (start : c.resolveState = initial) (valid : c.state.Holds (Database.Valid Profile.pinned))

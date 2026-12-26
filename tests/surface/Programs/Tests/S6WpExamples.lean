@@ -69,7 +69,7 @@ theorem dependent_check : check true dependent
     (initial sample daily) := by decide +kernel
 
 /-- The other permitted row selects a failing query, although the canonical choice succeeds. -/
-def alternativeFails : Sql (List Output) := do
+def alternativeFails : Sql (List Reply) := do
   match ← single (sql r"SELECT x FROM t LIMIT 1") with
   | some (.integer 1) => pure []
   | _ => send (sql r"SELECT x FROM missing")
@@ -78,15 +78,15 @@ def alternativeFails : Sql (List Output) := do
 theorem alternative_refutes : (sample.run alternativeFails daily).outputs.allOk = true ∧
     ¬ check true alternativeFails (fun _ _ => True) (initial sample daily) := by decide +kernel
 
-/-- A continuation can fail only for the actual raw output wrapper. -/
-def rawFails : Sql (List Output) :=
+/-- The first reply selects a failing query. -/
+def firstFails : Sql (List Reply) :=
   let (statement, values) := (sql r"SELECT x FROM t LIMIT 1").statements[0]
   .exec statement values fun output => match output with
-    | .oneOf _ => send (sql r"SELECT x FROM missing")
-    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => .pure []
+    | .rows [[.integer 1]] => send (sql r"SELECT x FROM missing")
+    | _ => .pure []
 
-/-- Checking only concrete row continuations would miss this actual failure. -/
-theorem raw_refutes : ¬ check true rawFails (fun _ _ => True) (initial sample daily) := by decide +kernel
+/-- The failing first reply refutes success. -/
+theorem first_refutes : ¬ check true firstFails (fun _ _ => True) (initial sample daily) := by decide +kernel
 
 /-- Two reads must use consecutive clock indices. -/
 def twoTimes : Sql (Option Value × Option Value) := do
@@ -147,7 +147,7 @@ theorem later_unmodeled : ¬ ifOk (send (sql r"SELECT x FROM missing; SELECT ran
 #print axioms lemma_triple
 #print axioms dependent_check
 #print axioms alternative_refutes
-#print axioms raw_refutes
+#print axioms first_refutes
 #print axioms clock_check
 #print axioms counter_check
 #print axioms transaction_check

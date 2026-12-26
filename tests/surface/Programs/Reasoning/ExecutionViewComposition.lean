@@ -15,27 +15,26 @@ def another : Sql Nat :=
 Proof sketch: invert the deterministic step and pure continuation. -/
 theorem another_unique (result : SqlRun Nat) :
     another.Branch initial.clock initial.index initial.connection result ↔
-      result = { outputs := [Output.bag [[2]]], connection := initial.connection, value := some 7 } := by
+      result = { outputs := [Output.bag [[2]]], replies := [.rows [[2]]], connection := initial.connection, value := some 7 } := by
   have step : let (statement, values) := (sql r"SELECT 2").statements[0]
       runScriptStep runContext initial.clock initial.index initial.connection statement values =
         .continued (Output.bag [[2]]) initial.connection [] := rfl
   constructor
   · intro branch
     obtain ⟨selected, later, choice, tail, rfl⟩ := (Sql.branch_continued_iff step result).mp branch
-    have selectedEq : selected = Output.bag [[2]] := by simpa [OutputChoice, Output.bag] using choice
+    have selectedEq : selected = .rows [[2]] :=
+      (Reply.allowed_rows_iff_of_unique (r := [Bags.Bag.ofList [[2]]]) (by decide +kernel) selected).mp choice
     subst selected
     have laterEq := (Sql.branch_pure_iff 7 _ _ _ later).mp tail
     subst later
     rfl
   · rintro rfl
-    exact Sql.Branch.continued_own (rest := fun _ => .pure 7) step (.actual _) (.pure 7 _ _ _)
+    exact Sql.Branch.continued_own (rest := fun _ => .pure 7) step (selected := .rows _) (arrange_sampleRows _) (.pure 7 _ _ _)
 
 /-- Quiet prefixes compare fully despite different raw traces. Both connections, raw
 counts and returned values agree. Proof sketch: classify the two deterministic branches. -/
 theorem quiet_prefixes : (Sql.View.quiet one).EquivAt (Sql.View.quiet another) initial := by
   apply observationProfile_eq_iff.mpr
-  constructor
-  · rfl
   · intro observed
     change (∃ result, one.Branch initial.clock initial.index initial.connection result ∧ _) ↔
       (∃ result, another.Branch initial.clock initial.index initial.connection result ∧ _)
@@ -70,7 +69,7 @@ theorem raw_domain_composition :
     subst result
     rfl
 
-/-- Result-dependent continuations compose on every raw and concrete prefix choice,
+/-- Result-dependent continuations compose on every concrete prefix choice,
 using raw trace length for their reached domain. Proof sketch: invert the finite prefix
 choices and retain the continuation's value-dependent arithmetic equality. -/
 theorem all_choice_composition :

@@ -2,22 +2,30 @@ import Belay.Sqlite.Claims.ScopedAgreement
 
 set_option doc.verso true
 
-/-! Programs with one branch (ADR 0017, S8). A branch can choose among the concrete results of a
-statement whose rows have no promised order ({name}`Belay.Sqlite.Model.Output.oneOf`). A program whose
-steps have no further executions and give no such output has exactly one branch, its actual run. The check is a computation, so a proof for a concrete
-program can use {lit}`decide +kernel` or {lit}`rfl` for it. Equivalence of two such programs at a
-context then reduces to equality of their actual runs. -/
+/-! Certify single-branch programs without enumerating arrangements. -/
 
 namespace Belay.Sqlite
-
 open Belay.Sqlite.Model
 
-/-- Whether an output stands for a choice between results: a list of results
-({name}`Belay.Sqlite.Model.Output.oneOf`), or one permitted result of a query whose results the
-model does not list ({name}`Belay.Sqlite.Model.Output.permitted`). -/
+/-- A conservative test for choice. Even one ranking may admit different lists. -/
 def Model.Output.choosesResults : Output → Bool
   | .oneOf _ | .permitted _ => true
-  | .rows _ | .done _ | .error _ | .unmodeled _ => false
+  | .rows r => !r.uniqueRows
+  | .done _ | .error _ | .unmodeled _ => false
+
+/-- A certified descriptor permits only its sampled reply.
+Proof sketch: apply full-prefix uniqueness for rows, and inspect counts and errors. -/
+private theorem sample_only {out : Output} (unique : out.choosesResults = false)
+    {permits : Bags.Ranked (List Value) → Prop} {x : Reply} (h : Reply.Allowed permits out x) :
+    Reply.sample? out = some x := by
+  cases out with
+  | rows r =>
+    simp [Output.choosesResults] at unique
+    rw [(Reply.allowed_rows_iff_of_unique unique x).mp h]
+    rfl
+  | oneOf | permitted => contradiction
+  | done | error | unmodeled =>
+    cases x <;> simp [Reply.Allowed, Output.Permits, Reply.sample?] at h ⊢ <;> assumption
 
 /-- Whether the program has one branch from the clock, index and connection: every continued step
 along the actual run has no further execution ({name}`RunStep.executions` is the one execution of the
@@ -30,7 +38,9 @@ def Sql.hasOneBranch {α : Type} (clock : Option Clock) : Sql α → Nat → Con
     match runScriptStep runContext clock index connection statement values with
     | .ended _ => true
     | .continued output next others =>
-      others.isEmpty && !Model.Output.choosesResults output && (rest output).hasOneBranch clock (index + 1) next
+      others.isEmpty && !Model.Output.choosesResults output && (match Reply.sample? output with
+        | none => false
+        | some x => (rest x).hasOneBranch clock (index + 1) next)
 
 /-- For every program that has one branch from a context, a result is a branch of the program exactly
 when it is the actual run. Proof sketch: induction on the program. A pure program and a stopped step
@@ -54,32 +64,41 @@ theorem Sql.branch_iff_actual {α : Type} (program : Sql α) :
     | continued output next others =>
       simp only [Sql.hasOneBranch, step, Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_iff] at one
       obtain ⟨⟨rfl, notChoice⟩, restOne⟩ := one
-      have only : ∀ selected, OutputChoice (runScriptPermits runContext clock index connection
-          statement values) output selected → selected = output := by
-        intro selected choice
-        rcases choice with same | other
-        · exact same
-        · cases output <;> simp_all [Model.Output.choosesResults]
-      rw [Sql.branch_continued_iff step _ rfl]
-      simp only [Sql.runFrom, step]
       constructor
-      · rintro ⟨selected, tail, choice, branch, rfl⟩
-        obtain rfl := only selected choice
-        rw [(later selected clock (index + 1) next tail restOne).1 branch]
+      · intro branch
+        obtain ⟨x, tail, allowed, laterBranch, rfl⟩ := (Sql.branch_continued_iff step _ rfl).mp branch
+        have sample := sample_only notChoice allowed
+        rw [sample] at restOne
+        rw [(later x clock (index + 1) next tail restOne).mp laterBranch]
+        simp only [Sql.runFrom, step, sample]
       · rintro rfl
-        exact ⟨output, _, .inl rfl, (Sql.Branch.actual (rest output) clock (index + 1) next), rfl⟩
+        exact Sql.Branch.actual _ _ _ _
 
-/-- Two programs that each have one branch at a context are equivalent there when their actual runs
-are equal. Proof sketch: both sides have the same single result, so the actual runs and the branch
-sets agree. -/
+/-- A certified single branch permits precisely the sampled semantic record.
+Proof sketch: recover the host branch and use its uniqueness. -/
+theorem Sql.executions_one {α : Type} {p : Sql α} {s : Interaction.State}
+    (one : p.hasOneBranch s.clock s.index s.connection = true) :
+    p.executions s = fun u => p.record s (p.runFrom s.clock s.index s.connection) = u := by
+  funext u
+  apply propext
+  constructor
+  · intro h
+    obtain ⟨r, branch, rfl⟩ := Sql.exists_branch h
+    rw [(branch_iff_actual _ _ _ _ r one).mp branch]
+  · rintro rfl
+    exact Sql.Branch.executes (s := s) (Sql.Branch.actual _ _ _ _)
+
+/-- Singleton executions are equivalent when their complete records agree.
+Proof sketch: rewrite both execution predicates to singletons. -/
 theorem Sql.EquivAt.of_one_branch {α : Type} {first second : Sql α} {state : ExecutionContext}
     (leftOne : first.hasOneBranch state.clock state.index state.connection = true)
     (rightOne : second.hasOneBranch state.clock state.index state.connection = true)
-    (same : first.runFrom state.clock state.index state.connection =
-      second.runFrom state.clock state.index state.connection) :
-    first.EquivAt second state :=
-  observationProfile_of_singletons (fun result => Sql.branch_iff_actual first _ _ _ result leftOne)
-    (fun result => Sql.branch_iff_actual second _ _ _ result rightOne) same
+    (same : first.record state.state (first.runFrom state.clock state.index state.connection) =
+      second.record state.state (second.runFrom state.clock state.index state.connection)) :
+    first.EquivAt second state := by
+  unfold EquivAt
+  rw [executions_one (s := state.state) leftOne, executions_one (s := state.state) rightOne]
+  exact congrArg (fun r => fun u => r = u) same
 
 /-- Two programs that each have one branch at a context have equal views there when the projected
 actual observations are equal. Proof sketch: each side realizes exactly its projected actual
@@ -106,8 +125,7 @@ theorem Sql.ScopedAt.of_one_branch {α : Type} {related : ExecutionContext → E
       (left.runFrom first.clock first.index first.connection)
       (right.runFrom second.clock second.index second.connection)) :
     Sql.ScopedAt related left right first second :=
-  ⟨agree,
-    fun one branch => ⟨_, Sql.Branch.actual right _ _ _, by
+  ⟨fun one branch => ⟨_, Sql.Branch.actual right _ _ _, by
       rw [(Sql.branch_iff_actual left _ _ _ one leftOne).1 branch]; exact agree⟩,
     fun one branch => ⟨_, Sql.Branch.actual left _ _ _, by
       rw [(Sql.branch_iff_actual right _ _ _ one rightOne).1 branch]
@@ -131,7 +149,11 @@ theorem Sql.hasOneBranch_index {α : Type} (program : Sql α) (clock : Option Cl
     simp only [Sql.hasOneBranch, same]
     cases runScriptStep runContext clock second connection statement values with
     | ended reason => rfl
-    | continued output next others => simp only [later output (first + 1) (second + 1) next]
+    | continued output next others =>
+      dsimp only
+      cases Reply.sample? output with
+      | none => rfl
+      | some x => simp only [later x (first + 1) (second + 1) next]
 
 /-- Two programs that each have one branch at a context have equal weak views there when the projected
 actual observations are equal. Proof sketch: each side realizes exactly its projected actual
@@ -145,5 +167,46 @@ theorem Sql.View.ObservationEquivAt.of_one_branch {α : Type} {first second : Sq
     left.ObservationEquivAt right state :=
   observationProfile_of_singletons (fun result => Sql.branch_iff_actual first _ _ _ result leftOne)
     (fun result => Sql.branch_iff_actual second _ _ _ result rightOne) same
+
+/-- The left sample must match the right sample when the latter is the
+only permitted branch. Proof sketch: specialize forward coverage and
+identify its witness with the unique right branch. -/
+theorem Sql.ScopedAt.samples {α : Type} {related : ExecutionContext → ExecutionContext → Prop}
+    {left right : Sql α} {first second : ExecutionContext}
+    (agree : Sql.ScopedAt related left right first second)
+    (one : right.hasOneBranch second.clock second.index second.connection = true) :
+    RunsAgree related first second
+      (left.runFrom first.clock first.index first.connection)
+      (right.runFrom second.clock second.index second.connection) := by
+  obtain ⟨r, branch, matchRun⟩ := agree.forward _ (Sql.Branch.actual left _ _ _)
+  rwa [(Sql.branch_iff_actual _ _ _ _ _ one).mp branch] at matchRun
+
+/-- If either side permits a single branch, differing samples witness a
+difference in the projected sets. Proof sketch: match the opposite sample
+on the singleton side and substitute its unique witness. -/
+theorem Sql.profile_samples {α β : Type} {p q : Sql α} {s : ExecutionContext}
+    {f g : SqlRun α → β}
+    (same : observationProfile (p.Branch s.clock s.index s.connection) f =
+      observationProfile (q.Branch s.clock s.index s.connection) g)
+    (one : (p.hasOneBranch s.clock s.index s.connection ||
+      q.hasOneBranch s.clock s.index s.connection) = true) :
+    f (p.runFrom s.clock s.index s.connection) = g (q.runFrom s.clock s.index s.connection) := by
+  rcases Bool.or_eq_true_iff.mp one with left | right
+  · obtain ⟨r, branch, eq⟩ := (observationProfile_eq_iff.mp same _).mpr
+      ⟨_, Sql.Branch.actual q _ _ _, rfl⟩
+    rwa [(Sql.branch_iff_actual _ _ _ _ _ left).mp branch] at eq
+  · obtain ⟨r, branch, eq⟩ := (observationProfile_eq_iff.mp same _).mp
+      ⟨_, Sql.Branch.actual p _ _ _, rfl⟩
+    rw [(Sql.branch_iff_actual _ _ _ _ _ right).mp branch] at eq
+    exact eq.symm
+
+/-- Full semantic equality permits the same sample comparison under a
+singleton certificate. Proof sketch: first transfer the evidence predicate. -/
+theorem Sql.EquivAt.samples {α : Type} {p q : Sql α} {s : ExecutionContext}
+    (same : p.EquivAt q s)
+    (one : (p.hasOneBranch s.clock s.index s.connection ||
+      q.hasOneBranch s.clock s.index s.connection) = true) :
+    p.runFrom s.clock s.index s.connection = q.runFrom s.clock s.index s.connection :=
+  Sql.profile_samples (p := p) (q := q) (s := s) (f := id) (g := id) (by rw [same.branches]) one
 
 end Belay.Sqlite

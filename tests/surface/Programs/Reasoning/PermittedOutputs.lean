@@ -4,7 +4,7 @@ set_option doc.verso true
 
 /-! A permitted output ({name}`Belay.Sqlite.Model.Output.permitted`, ADR 0035 D9) built by hand.
 Its condition is about every result that a predicate holds for, so the claims here are proved by
-hand over the predicate. The compiled check tests its raw branch. The kernel uses classical decision
+hand over the predicate. The compiled check tests its sampled reply. The kernel uses classical decision
 for the unlisted branches. -/
 
 namespace PermittedOutputs
@@ -22,28 +22,36 @@ def permits (result : Bags.Ranked (List Value)) : Prop := result = one ∨ resul
 /-- A permitted output, with {name}`one` as its sample. -/
 def sample : Output := .permitted one
 
-/-- A permitted result is an observation of the output. -/
-example : OutputChoice permits sample (.rows two) := OutputChoice.permitted (Or.inr rfl)
+/-- A result admitted by the predicate can differ from the stored sample. -/
+example : Reply.Allowed permits sample (.rows [[2]]) :=
+  Or.inr ⟨two, Or.inr rfl, by decide +kernel⟩
 
-/-- Every observation of the output is the output or the rows of a permitted result. -/
-theorem observations (selected : Output) (choice : OutputChoice permits sample selected) :
-    selected = sample ∨ selected = .rows one ∨ selected = .rows two := by
-  rcases choice with same | ⟨result, holds, rfl⟩
-  · exact Or.inl same
-  · rcases holds with rfl | rfl
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr rfl)
+/-- Each observation gives the single row of either the sample or the extra result. -/
+theorem observations (selected : Reply) (choice : Reply.Allowed permits sample selected) :
+    selected = .rows [[1]] ∨ selected = .rows [[2]] := by
+  cases selected with
+  | rows xs =>
+    have first (h : one.arrange xs) : Reply.rows xs = .rows [[1]] :=
+      (Reply.allowed_rows_iff_of_unique (r := one) (permits := permits)
+        (by decide +kernel) (.rows xs)).mp h
+    rcases choice with own | ⟨result, holds, allowed⟩
+    · exact Or.inl (first own)
+    rcases holds with rfl | rfl
+    · exact Or.inl (first allowed)
+    · exact Or.inr ((Reply.allowed_rows_iff_of_unique (r := two) (permits := permits)
+        (by decide +kernel) (.rows xs)).mp allowed)
+  | done | error => contradiction
 
-/-- The condition {name}`OutputChoice.Checked` at the output, proved by hand over the predicate:
-no observation is the empty result. -/
-theorem checked : OutputChoice.Checked permits (fun selected => selected ≠ .rows []) sample := by
-  refine ⟨by simp [sample], fun result holds => ?_⟩
-  rcases holds with rfl | rfl <;> simp [one, two]
+/-- The permission predicate and the stored sample both exclude the empty reply. -/
+theorem checked : Reply.Checked permits (fun selected => selected ≠ .rows []) sample := by
+  rw [Reply.checked_iff _ _ _ ⟨.rows [[1]], rfl⟩]
+  intro selected choice
+  rcases observations selected choice with rfl | rfl <;> simp
 
-/-- The same claim over every observation ({name}`OutputChoice.forall_iff`). -/
+/-- The same claim over every observation ({name}`Reply.checked_iff`). -/
 theorem all_observations :
-    ∀ selected, OutputChoice permits sample selected → selected ≠ .rows [] :=
-  (OutputChoice.forall_iff permits sample _).mpr checked
+    ∀ selected, Reply.Allowed permits sample selected → selected ≠ .rows [] :=
+  (Reply.checked_iff permits _ sample ⟨.rows [[1]], rfl⟩).mp checked
 
 /-- Success of one execution with this output ({name}`Sql.ExecutionSucceeds`), proved by hand:
 the output is no error and the continuation holds for each observation. -/
@@ -51,7 +59,7 @@ theorem execution_succeeds :
     Sql.ExecutionSucceeds permits (fun selected => selected ≠ .rows []) sample :=
   ⟨rfl, checked⟩
 
--- A passing raw continuation leaves an unlisted choice undecided. A failing raw continuation
+-- A passing sample leaves an unlisted choice undecided. A failing sample
 -- refutes the check. A listed choice with passing continuations passes.
 open Check in
 #guard (SufficientTest.choices permits (fun _ => True) (fun _ => inferInstance) sample).outcome ==
@@ -89,12 +97,11 @@ def decidedByFirstPart (count : Nat) : Check.TestOutcome × Check.TestOutcome :=
 
 -- Check that our decision procedure reaches the classical fallback for unlisted branches.
 /--
-After unfolding the instances `Classical.propDecidable`, `OutputChoice.decidableChecked`, and
-`PermittedResults.decideClassically`, reduction got stuck at
+reduction got stuck at
   Classical.choice ⋯
 -/
 #guard_msgs (whitespace := lax, substring := true, error, drop info) in
-example : OutputChoice.Checked permits (fun selected => selected ≠ .rows []) sample := by
+example : Reply.Checked permits (fun selected => selected ≠ .rows []) sample := by
   decide
 
 #print axioms checked

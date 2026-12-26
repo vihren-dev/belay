@@ -2,6 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Bags.Prefix
 import Belay.Sqlite.Model.Bags.ArrangeLaws
+import Belay.Sqlite.Model.Bags.WindowMappingLaws
+import Belay.Core.Nondeterminism
 import all Belay.Sqlite.Model.Bags.Prefix
 import all Belay.Sqlite.Model.Bags.Bag
 import all Belay.Sqlite.Model.Bags.Ranked
@@ -117,5 +119,38 @@ theorem uniquePrefix_iff (r : Ranked α) (n : Nat) :
           have size : xs.length = g.card := congrArg Bag.card (Bag.arrange_apply .. |>.mp hx)
           rw [List.take_append, List.take_append, size] at eq
           exact List.append_cancel_left eq
+
+/-- For every ranking, testing its prefix at the full row count succeeds
+exactly when it permits one list.
+Proof sketch: every arrangement has the full row count, so taking that
+prefix keeps the list. An arrangement always exists. -/
+theorem uniqueRows_iff (r : Ranked α) : r.uniqueRows = true ↔ ND.Certain r.arrange := by
+  rw [uniqueRows, uniquePrefix_iff, ND.certain_iff]
+  constructor
+  · intro agree
+    obtain ⟨xs, hx⟩ := r.arrange_nonempty
+    refine ⟨xs, hx, fun ys hy => ?_⟩
+    have same := agree ys xs hy hx
+    rwa [card_toBag_of_arrange hy, List.take_length,
+      ← card_toBag_of_arrange hy, card_toBag_of_arrange hx, List.take_length] at same
+  · rintro ⟨xs, _, fixed⟩ a b ha hb
+    rw [fixed a ha, fixed b hb]
+
+/-- Every ranking with at most one row permits exactly one list.
+Proof sketch: all arrangements are permutations of one another. A permutation
+of the empty list or a singleton leaves that list unchanged. -/
+theorem uniqueRows_of_card_le_one {r : Ranked α} (size : r.toBag.card ≤ 1) :
+    r.uniqueRows = true := by
+  rw [uniqueRows_iff, ND.certain_iff]
+  obtain ⟨xs, hx⟩ := r.arrange_nonempty
+  refine ⟨xs, hx, fun ys hy => ?_⟩
+  have perm := Bag.ofList_eq_iff.mp
+    (((Bag.arrange_apply ..).mp (arrange_toBag hy)).trans
+      ((Bag.arrange_apply ..).mp (arrange_toBag hx)).symm)
+  rw [card_toBag_of_arrange hx] at size
+  match xs with
+  | [] => exact List.Perm.eq_nil perm
+  | [_] => exact List.perm_singleton.mp perm
+  | _ :: _ :: _ => simp at size
 
 end Belay.Sqlite.Model.Bags.Ranked

@@ -1,7 +1,7 @@
 import Belay
 
 /-! A fixture module of `tests/surface_application_test.py`: the kinds of branches of an application
-(ADR 0017, S8). A query without an order gives a raw choice between results, and the application
+(ADR 0017, S8). A query without an order can return either row, and the application
 chooses its next call from the result, so the concrete alternatives lead to different next calls. A
 modeled error is an output, and the application goes on with its next call. A clock read without a
 clock stops the run, and the next call is never sent. A hidden BEGIN changes the transaction snapshot
@@ -43,16 +43,13 @@ inductive Call where
   Argument _ := Unit
   Result _ := Nat
 
-/-- The number in the only row of the only column of one output ({name}`sampleRows` of its ranked
-result), or zero. Every kind of output is named, so a new kind needs a decision here. -/
-def numberOfOutput : Output → Nat
-  | .rows result => match sampleRows result with
-    | [[.integer n]] => n.toNat
-    | _ => 0
-  | .done _ | .error _ | .oneOf _ | .unmodeled _ | .permitted _ => 0
+/-- Read a single integer reply, defaulting to zero for any other shape. -/
+def numberOfOutput : Reply → Nat
+  | .rows [[.integer n]] => n.toNat
+  | .rows _ | .done _ | .error _ => 0
 
 /-- The number in the output of a call with one statement, or zero when the call has another shape. -/
-def numberOf : List Output → Nat
+def numberOf : List Reply → Nat
   | [output] => numberOfOutput output
   | [] | _ :: _ :: _ => 0
 
@@ -84,25 +81,24 @@ def afterClock : Application signature Nat := do
   let _ ← Application.invoke (signature := signature) .stamp ()
   Application.invoke (signature := signature) .follow ()
 
-/-- The actual run of the application is the third choice: the raw output is a choice between
-results, and the reader of the number maps it to zero. Proof sketch: kernel evaluation. -/
-theorem chooser_actual_takes_the_default :
-    ((chooser.interp interface).runFrom start.clock start.index start.connection).value = some 300 := by
+/-- The sample selects row 1 and calls low. Proof sketch: kernel evaluation. -/
+theorem chooser_sample_takes_low :
+    ((chooser.interp interface).runFrom start.clock start.index start.connection).value = some 100 := by
   decide +kernel
 
 /-- The concrete row 1 selects the call {lit}`low`. -/
 theorem chooser_row_one_takes_low :
     ∃ result, (chooser.interp interface).Branch start.clock start.index start.connection result ∧
-      result.value = some 100 ∧ result.outputs = [Output.bag [[1]], Output.bag [[100]]] := by
-  refine ⟨_, Sql.Branch.continued_own (selected := Output.bag [[1]]) (by rfl)
-    (OutputChoice.rows (by decide +kernel)) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
+      result.value = some 100 ∧ result.replies = [.rows [[1]], .rows [[100]]] := by
+  refine ⟨_, Sql.Branch.continued_own (selected := .rows [[1]]) (by rfl)
+    (by unfold Reply.Allowed; decide +kernel) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
 
 /-- The concrete row 2 selects the call {lit}`high`. -/
 theorem chooser_row_two_takes_high :
     ∃ result, (chooser.interp interface).Branch start.clock start.index start.connection result ∧
-      result.value = some 200 ∧ result.outputs = [Output.bag [[2]], Output.bag [[200]]] := by
-  refine ⟨_, Sql.Branch.continued_own (selected := Output.bag [[2]]) (by rfl)
-    (OutputChoice.rows (by decide +kernel)) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
+      result.value = some 200 ∧ result.replies = [.rows [[2]], .rows [[200]]] := by
+  refine ⟨_, Sql.Branch.continued_own (selected := .rows [[2]]) (by rfl)
+    (by unfold Reply.Allowed; decide +kernel) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
 
 /-- A modeled error is an output, and the application sends its next call. Proof sketch: the program
 has one branch, so its actual run is the only run; kernel evaluation shows an error output, then the
@@ -152,12 +148,12 @@ contexts, and the kernel evaluates their snapshots. -/
 theorem opening_disagrees_when_the_snapshot_is_related :
     ¬ Sql.ScopedAt sameSnapshot opens keeps start start := by
   intro agree
-  have reached := agree.actual.2.2
+  have reached := (agree.samples (by decide +kernel)).2.2
   revert reached
   simp only [sameSnapshot, ExecutionContext.finish]
   decide +kernel
 
-#print axioms chooser_actual_takes_the_default
+#print axioms chooser_sample_takes_low
 #print axioms chooser_row_one_takes_low
 #print axioms chooser_row_two_takes_high
 #print axioms error_is_followed_by_the_next_call

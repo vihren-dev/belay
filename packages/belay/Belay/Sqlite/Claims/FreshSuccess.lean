@@ -92,7 +92,7 @@ theorem FreshTriple.bind_triple {α β : Type} {program : Sql α} {next : α →
       continuation db env value final held))
 
 /-! The branches of mapped programs and of sent statements (ADR 0017, S6). Sending statements
-does not choose later statements from earlier outputs, so every raw or concrete branch of a
+does not choose later statements from earlier outputs, so every permitted branch of a
 script reaches the connection of its actual run and has as many outputs as that run. -/
 
 open Model
@@ -135,7 +135,7 @@ theorem Sql.branch_map_iff {α β : Type} (function : α → β) (program : Sql 
       constructor
       · rintro ⟨found, member, selected, tail, choice, branch, rfl⟩
         obtain ⟨first, firstBranch, rfl⟩ := (later selected _ _ _ tail).mp branch
-        exact ⟨{ first with outputs := selected :: first.outputs },
+        exact ⟨{ first with outputs := found.output :: first.outputs, replies := selected :: first.replies },
           (Sql.branch_continued_executions_iff (rest := rest) step _).mpr
             ⟨found, member, selected, first, choice, firstBranch, rfl⟩, rfl⟩
       · rintro ⟨first, branch, rfl⟩
@@ -147,14 +147,14 @@ theorem Sql.branch_map_iff {α β : Type} (function : α → β) (program : Sql 
 /-- For every list of statements with inputs, none of which resolves to an INSERT from a query without
 rules ({name}`ScriptConditionsWith` for {lit}`fromQuery = false`), and every branch of the sent program, the
 branch reaches the connection of the model's script run and has as many outputs as that run. This holds
-for every raw and every concrete choice of a {lit}`oneOf` output, because a step's next connection does not
+for every concrete reply, because a step's next connection does not
 depend on the chosen output. With an INSERT from a query, another execution of the statement can reach another
 connection. Proof sketch: induction on the statements. A stopping step gives the
 same one-output result in both. After a continuing step, which has one execution
 ({name}`ScriptConditionsWith.single_step`), {name}`Sql.branch_map_iff` reduces the branch to a branch of the
 remaining statements. -/
 theorem sendStatements_branch_shape (statements : List (Syntax.Statement × List Value)) :
-    ∀ clock index connection (result : SqlRun (List Output)),
+    ∀ clock index connection (result : SqlRun (List Reply)),
       ScriptConditionsWith (fun _ => True) (fun _ _ _ resolved _ => resolved.fromQuery = false) runContext clock index connection statements →
       (sendStatements statements).Branch clock index connection result →
         result.connection = (runScriptFrom runContext clock index connection statements).connection ∧

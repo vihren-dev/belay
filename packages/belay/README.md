@@ -33,31 +33,36 @@ def closeAndCount : Sql (Option Value) := do
 ```
 
 - `Sql.pure v` sends no statement. `Sql.exec statement values rest` sends one statement and
-  gives its output to `rest`. All other programs are built from these two.
-- `send s : Sql (List Output)` sends each statement of `s`; the value is their outputs.
-- `query s : Sql (Except Nat (List (List Value)))` sends a script of exactly one statement; the
-  value is its rows, or its error code. For an output `oneOf`, it gives the first result. For
-  an output `permitted`, it gives the rows of its one result.
-- `single s : Sql (Option Value)` sends a script of exactly one statement; the value is the only
-  value of a result with one row of one column, and `none` otherwise.
+  gives `rest` one concrete `Reply`. The reply is `.rows xs` in the order received,
+  `.done n` with the change count, or `.error code` with the SQLite error code.
+- `send s : Sql (List Reply)` sends each statement of `s` and returns the replies in order.
+  It continues after an SQL error. Use `replies.allOk` to check that no reply was an error.
+- `query s : Sql (Except Nat (List (List Value)))` sends exactly one statement. It returns
+  `.ok xs` for rows, `.ok []` for a completion, or `.error code` for an SQL error.
+- `queryBag s` ignores row order and keeps duplicate rows and SQL errors.
+- `single s : Sql (Option Value)` returns `some v` for exactly one row with one value
+  and `none` otherwise. Use `scalar s` to distinguish `.error code` from `.ok none`.
 - A script on its own line in a `do` block is sent, and its value is dropped.
-- `outputs.allOk` tells whether no output is an error or `Output.unmodeled`.
 
 `Sql` has a `LawfulMonad` instance. `Sql.runFrom_bind` composes runs on the full connection
 left by the first program, including its transaction and counters, and at the next statement
 index. `send_append` and `Sql.runFrom_send_append` give this composition for two scripts.
 
 `db.run p` runs a program or a script on a database, and `p.run db` (`Sql.run`) is the same run
-of a program. A script runs as the program `send s`. The result is a `Run α`:
+of a program. A script runs as the program `send s`. A run samples one permitted path.
+For a listed choice it takes the first result. For a predicate it takes the stored sample.
+The result is a `Run α` with these fields.
 
-- `value : Option α`: the program's value, or `none` when a statement gives `Output.unmodeled`
-  (the rest of the program does not run);
-- `outputs`: one output for each statement that ran;
-- `db` and `start`: the valid databases at the end and at the start;
-- `transaction`, `foreignKeys` and `recursiveTriggers`: the state of the connection at the end.
+- `value : Option α` holds the program's value. If a statement gives `Output.unmodeled`,
+  the program stops and `value` is `none`.
+- `outputs : List Output` retains the model's descriptors for each statement that ran.
+  For example, a query can have a descriptor with several permitted results. Its reply
+  contains one list of rows.
+- `db` and `start` are the valid databases at the end and at the start.
+- `transaction`, `foreignKeys` and `recursiveTriggers` describe the final connection.
 
 The preservation theorem supplies the final database's validity proof. A run preserves the
-model's outputs and result fields directly; it does not decide validity at runtime.
+model's outputs and result fields directly. It does not decide validity at runtime.
 `Run.ofValid` takes this proof and the result predicate of the first statement.
 
 The last argument of a run is the environment, `env := e`, with `Env.default` when it is not
@@ -305,18 +310,16 @@ with the catalog of the database `shop` (`Database.HasCatalog`), or
 `program succeeds where query` for `Holds query` as the predicate. The query must be one
 read-only statement. `program succeeds on shop where query` needs both.
 
-Success checks the actual continuation and every concrete result listed by `Output.oneOf`.
-After `Output.permitted`, it checks every result that the predicate `runScriptPermits` holds
-for. To prove success for all these unlisted results, prove it over the predicate. The compiled screen traverses the program once. It uses the test of
-the postcondition on each returning branch. One failing branch refutes the claim, even when
-another branch has unlisted results. A passing raw branch at a permitted output leaves its
-other results undecided.
-This matters when a later statement depends on a `LIMIT` query without a fixed order:
-the first result can select a successful branch while another result selects a failure.
-Raw `Sql.exec` continuations can also distinguish `oneOf` from `rows`, so both are checked.
+Success checks the continuation for each permitted reply. This includes each row order
+within a tie, every result listed by `Output.oneOf`, and the sample and all results that
+`runScriptPermits` admits for `Output.permitted`. The continuation receives only the rows
+of the chosen result. For example, `LIMIT 1` without a fixed order can select a successful
+branch in the sample and a failing branch in another execution. A failing branch refutes
+the claim. A passing sample leaves untested alternatives undecided.
+
 `Succeeds.allOk` gives the guarantee for the actual public run. `Succeeds.script_iff` says
-that scripts need only this output check, because their later statements do not depend on
-earlier outputs. `Sql.SucceedsFrom` exposes the same branch predicate for a specific clock,
+that scripts without INSERT from a query need only this output check. Their later
+statements are fixed and each step has one successor. `Sql.SucceedsFrom` exposes the same branch predicate for a specific clock,
 statement index and connection, including incomplete environments.
 
 For a query, `Script.query_allOk_iff` characterizes the default run: `Fails` is false and
@@ -330,6 +333,23 @@ the new name, the terms and filter resolve, and a unique index has no conflictin
 `LiteralData.uniqueRows_of_column_groups` connects a no-duplicate GROUP BY claim to the
 column key check. This direction is sufficient: repeated NULLs group together but do not
 conflict in a unique index. The grouping and index must use the same collation.
+
+## Compare programs
+
+`Sql.EquivAt` compares the sets of complete executions at a starting context.
+These include the requests, concrete replies, return value and final connection.
+An unsupported execution keeps its attempted request and earlier events.
+The wording of the diagnostic and the choice of a sample do not affect equality.
+
+For a rewrite that changes the SQL, use `Sql.ObservationEquivAt` to compare
+return values and replies. To check that later code can use the same connection,
+compare the two identity views with `Sql.View.EquivAt`. This also checks the
+clock and next statement index. A quiet view hides successful replies, while
+errors and the program's return value remain visible.
+
+`Sql.pre_iff_branches` relates host branches to the core precondition on
+event traces. `Sql.pre_iff_check` specializes it to host postconditions
+that inspect the replies and reached state.
 
 ## Prove claims about a SELECT
 
@@ -508,9 +528,11 @@ search of `sql_auto`. A false claim adds these lines to the report:
   sends. The failing result is then the result of the model for the whole program,
   and not the result of one statement in SQLite.
 
-The replay sends the scripts that the programs send first. A relation that holds
-for the actual runs and fails only on another branch is not refuted: the result is
-unknown. The explanation, the replay and the shrinking of a witness each use a part
+The replay sends the scripts that the programs send first. A difference between samples
+refutes an equivalence when at least one side has a certified single branch.
+For example, two opposite choices from the same unordered pair can disagree
+on the sample while permitting exactly the same values. Without a certificate
+the comparison remains open. The explanation, the replay and the shrinking of a witness each use a part
 of `sql.checkBudget`. A false claim about an equivalence can need a budget of
 about 250000 units to show its explanation and its regression example.
 

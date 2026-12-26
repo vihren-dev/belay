@@ -36,22 +36,18 @@ customers, and no argument. -/
     | .count => Nat
     | .recount => Nat
 
-/-- Read the number from one output of a count query ({name}`sampleRows` of its ranked result), or
-zero. Every kind of output is named. -/
-def countOfOutput : Output → Nat
-  | .rows result => match sampleRows result with
-    | [[.integer n]] => n.toNat
-    | _ => 0
-  | .done _ | .error _ | .oneOf _ | .unmodeled _ | .permitted _ => 0
+/-- Read a single integer reply, defaulting to zero for any other shape. -/
+def countOfOutput : Reply → Nat
+  | .rows [[.integer n]] => n.toNat
+  | .rows _ | .done _ | .error _ => 0
 
 /-- Read the number from the output of a count query with one statement, or zero. -/
-def countOf : List Output → Nat
+def countOf : List Reply → Nat
   | [output] => countOfOutput output
   | [] | _ :: _ :: _ => 0
 
-/-- Whether the last output of a lookup has a row: its ranked result has a group, and a result in
-canonical form has no empty group. -/
-def hasRow : List Output → Bool
+/-- Whether the single lookup reply contains a row. -/
+def hasRow : List Reply → Bool
   | [.rows (_ :: _)] => true
   | _ => false
 

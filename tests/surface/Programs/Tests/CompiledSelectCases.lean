@@ -31,19 +31,19 @@ theorem reordered_conjunction (lo hi : Value) :
 selects row one, the second selects row two, and their conjunction selects neither.
 Proof sketch: compute the compiled SQL outputs with distinct bindings. -/
 theorem distinct_bindings :
-    let run := fun (s : Script) => ((s.compileLastOutput? items).map fun p => (p.val items Env.newConnection).1)
+    let run := fun (s : Script) => (s.compileScan? items).map fun p => p.val.run items.scanAt
     let one := Value.integer 1
     let two := Value.integer 2
-    run (sql r"SELECT id FROM items WHERE id = ?1" one) = some (some (Output.bag [[one]])) ∧
-    run (sql r"SELECT id FROM items WHERE id = ?1" two) = some (some (Output.bag [[two]])) ∧
-    run (sql r"SELECT id FROM items WHERE id = ?1 AND id = ?2" one two) = some (some (.rows [])) := by
+    run (sql r"SELECT id FROM items WHERE id = ?1" one) = some (Output.bag [[one]]) ∧
+    run (sql r"SELECT id FROM items WHERE id = ?1" two) = some (Output.bag [[two]]) ∧
+    run (sql r"SELECT id FROM items WHERE id = ?1 AND id = ?2" one two) = some (.rows []) := by
   decide +kernel
 
 /-- Check that the compiler preserves the bound operand and duplicate outputs on the
 two-row fixture. A missing or ignored binding would project NULL instead of seven. -/
 theorem bound_output :
-    ((((byId (.integer 7)).compileLastOutput? items).get (by rfl)).val items Env.newConnection).1 =
-      some (Output.bag [[.integer 7], [.integer 7]]) := by decide +kernel
+    (((byId (.integer 7)).compileLastOutput? items).get (by rfl)).val items Env.newConnection =
+      LastOutputPlan.rowBag [[.integer 7], [.integer 7]] := by rfl
 
 /-- The first compiler case declines sequences and SELECTs with ordering. -/
 theorem unsupported :
@@ -94,8 +94,8 @@ Proof sketch: compare the resulting bag with the two expected rows. -/
 theorem sum_output :
     let input := db! r"CREATE TABLE t(a, b); INSERT INTO t VALUES (2, 3), (NULL, 7);"
     let script := sql r"SELECT a + b FROM t"
-    (((script.compileLastOutput? input).get (by rfl)).val input Env.newConnection).1 =
-      (LastOutputPlan.rowBag [[.integer 5], [.null]]).1 := by decide +kernel
+    ((script.compileLastOutput? input).get (by rfl)).val input Env.newConnection =
+      LastOutputPlan.rowBag [[.integer 5], [.null]] := by rfl
 
 #print axioms reordered_conjunction
 #print axioms distinct_bindings

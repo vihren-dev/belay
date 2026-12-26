@@ -1,3 +1,4 @@
+import Belay.Sqlite.Program.Interaction
 import Belay.Sqlite.Program.Script
 import Lean.Elab.Tactic.Basic
 
@@ -23,9 +24,15 @@ inductive Sql (α : Type) where
   /-- The program that sends the statement with the values bound to its parameters, then runs
   the program that {lit}`rest` gives for the statement's output. A run gives {lit}`rest` only
   the outputs that do not end a run: {name}`Output.unmodeled` ends the program. -/
-  | exec (statement : Syntax.Statement) (values : List Value) (rest : Output → Sql α)
+  | exec (statement : Syntax.Statement) (values : List Value) (rest : Reply → Sql α)
 
 namespace Sql
+
+/-- Interpret the host syntax as a core program. Only a concrete reply
+can reach the next command. -/
+def program {α : Type} : Sql α → Belay.Core.Program Interaction.Command α
+  | .pure a => .done a
+  | .exec statement values k => .ask (.issue ⟨statement, values⟩) fun reply => (k reply).program
 
 /-- The program, then the program that the function gives for its value: each statement of
 the first program, in order, and then the statements of the second. -/
@@ -46,19 +53,29 @@ instance : Monad Sql where
   bind := Sql.bind
   map := Sql.map
 
+/-- For every host program and continuation, translation to the core
+preserves sequencing. Proof sketch: induction on the host syntax. In the
+request case apply the induction hypothesis to each possible reply. -/
+theorem program_bind {α β : Type} (p : Sql α) (k : α → Sql β) :
+    (p.bind k).program = p.program.bind fun x => (k x).program := by
+  induction p with
+  | pure => rfl
+  | exec statement values rest ih =>
+    simp only [Sql.bind, program, Belay.Core.Program.bind, ih]
+
 end Sql
 
 /-- The program that sends the statements in order, each with its values; its value is their
 outputs, one for each statement. -/
-def sendStatements : List (Syntax.Statement × List Value) → Sql (List Output)
+def sendStatements : List (Syntax.Statement × List Value) → Sql (List Reply)
   | [] => .pure []
   | (statement, values) :: rest => .exec statement values fun output => (sendStatements rest).map (output :: ·)
 
 /-- {lit}`send s`: the program that sends each statement of script {lit}`s` in order, with its
 values; its value is the outputs of the statements. Its run is the run of the script
 ({lit}`Sql.runFrom_send`). For example, {lit}`send (sql r"SELECT 1")` gives
-{lean}`[Output.bag [[.integer 1]]]`. -/
-def send (script : Script) : Sql (List Output) := sendStatements script.statements
+{lean}`[Reply.rows [[.integer 1]]]`. -/
+def send (script : Script) : Sql (List Reply) := sendStatements script.statements
 
 /-- A script on its own line in a {lit}`do` block is sent ({name}`send`), and its value is
 dropped. -/
@@ -157,6 +174,8 @@ open Belay.Sqlite.Model
 the outputs and the connection, as for a script, and the program's value, which is none when the
 run ended with {name}`Output.unmodeled`. -/
 structure SqlRun (α : Type) extends ScriptRun where
+  /-- Concrete replies delivered to the host. A stopped request has no reply. -/
+  replies : List Reply := []
   /-- The program's value, or none when a statement ended the run. -/
   value : Option α
 
@@ -171,8 +190,11 @@ def Sql.runFrom {α : Type} (clock : Option Clock) (index : Nat) (connection : C
     match runScriptStep runContext clock index connection statement values with
     | .ended reason => { outputs := [.unmodeled reason], connection, value := none }
     | .continued output next _ =>
-      let later := (rest output).runFrom clock (index + 1) next
-      { later with outputs := output :: later.outputs }
+      match Reply.sample? output with
+      | none => { outputs := [output], connection := next, value := none }
+      | some reply =>
+        let later := (rest reply).runFrom clock (index + 1) next
+        { later with outputs := output :: later.outputs, replies := reply :: later.replies }
 
 /-- For every program, clock, index and connection: if the state of the connection satisfies
 {name}`Belay.Sqlite.Model.SqlState.Holds` for {name}`Database.Valid` under the pinned profile (its database, and
@@ -197,7 +219,12 @@ theorem Sql.runFrom_valid {α : Type} (clock : Option Clock) (program : Sql α) 
         { output, next } (by rw [found]; simp [RunStep.executions])
     cases found : runScriptStep runContext clock index connection statement values with
     | ended reason => exact holds
-    | continued output next others => exact hypothesis output (index + 1) (step output next others found)
+    | continued output next others =>
+      have valid := step output next others found
+      dsimp only
+      cases Reply.sample? output with
+      | none => exact valid
+      | some reply => exact hypothesis reply (index + 1) valid
 
 /-- For every program, database and environment: the database of the connection at the end of the run of
 {lit}`Sql.run` is valid under the pinned profile. This proof supplies the final bundled database.
@@ -269,7 +296,7 @@ class Runnable (σ : Type) (α : outParam Type) where
 @[default_instance] instance {α : Type} : Runnable (Sql α) α := ⟨id⟩
 
 /-- A script is the program that sends its statements ({name}`send`). -/
-instance : Runnable Script (List Output) := ⟨send⟩
+instance : Runnable Script (List Reply) := ⟨send⟩
 
 /-- Run the program or the script on the database in the environment ({name}`Sql.run`), with
 the database first, so that a {lit}`do` block needs no parentheses: {lit}`db.run do ...`.
@@ -281,7 +308,7 @@ def Database.run {σ α : Type} [Runnable σ α] (db : Database) (program : σ) 
 /-- Run the script on the database up to and including its first statement that fails
 ({name}`Output.isError`), as {lit}`sqlite3_exec` does: the run of the statements before the
 first error and of the failed statement, or of the whole script without an error. -/
-def Script.runUntilError (script : Script) (db : Database) : Run (List Output) :=
+def Script.runUntilError (script : Script) (db : Database) : Run (List Reply) :=
   match (db.run script).outputs.findIdx? Output.isError with
   | some position => db.run (⟨script.statements.take (position + 1)⟩ : Script)
   | none => db.run script

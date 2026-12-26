@@ -74,10 +74,13 @@ theorem addCustomer_adds (name email : String) :
       repeat' split
       all_goals first
         | exact trivial
-        | refine Sql.sendReached_single (fun _ same => by cases same) fun valid => (Sql.check_pure _ _ _).2 ?_
+        | refine Sql.sendReached_single (fun _ same => by cases same) fun valid => ?_
+      all_goals
+        simp only [Reply.Checked]
+        refine (Sql.check_pure _ _ _).2 ?_
       · exact fun _ => customer_named_after_insert site next _ valid rfl
       · intro allOk
-        simp [List.allOk, Output.isError] at allOk
+        simp [List.allOk, ResponseStatus.ok] at allOk
 
 #print axioms addCustomer_adds
 

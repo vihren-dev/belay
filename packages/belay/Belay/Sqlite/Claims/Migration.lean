@@ -8,7 +8,7 @@ They compare queries and the effects of running an application before or after a
 namespace Belay.Sqlite.Migration
 
 /-- The supplied predicate holds and the migration succeeds at this original context
-on its actual and every raw/concrete branch. Earlier trace errors impose no extra
+on every branch. Earlier trace errors impose no extra
 condition. A moved application can make the later migration fail without removing
 this original context from the domain. Keep migration success as a separate claim. -/
 def Domain {μ : Type} (migration : Sql μ) (pre : ExecutionContext → Prop)
@@ -47,7 +47,7 @@ def beforeView {μ α : Type} (application : Sql α) (migration : Sql μ) : Sql.
 
 /-- At this original context, if the explicit predicate holds and the migration
 succeeds, the original application and its replacement after the migration have
-equal projected actual values/traces and branch observations. Final state is omitted.
+equal sets of projected branch observations. Final state is omitted.
 If the original migration fails or the predicate is false, this proposition is vacuous.
 This flexible primitive accepts arbitrary programs; query helpers add read-only admission. -/
 def TranslatesAt {μ α : Type} (migration : Sql μ) (pre : ExecutionContext → Prop)
@@ -73,7 +73,7 @@ def PreservesOn {μ α : Type} (migration : Sql μ) (pre : ExecutionContext → 
     (application : Sql α) : Prop := TranslatesOn migration pre application application
 
 /-- On the original migration-success domain at this context, application-then-migration
-and migration-then-replacement have equal projected full actual and branch observations.
+and migration-then-replacement have equal sets of projected full branch observations.
 Both orders return the application's value, and retain full connection, clock and raw
 index. A failure introduced by moving the application remains observable and cannot
 remove the original context from the domain. Success of that later migration is
@@ -99,7 +99,7 @@ def CommutesOn {μ α : Type} (migration : Sql μ) (pre : ExecutionContext → P
 
 /-- Query translation on every valid bundled database satisfying the predicate and
 every complete fresh environment, whenever the migration succeeds at that original
-context. Both scripts must be single read-only statements. Application output lists
+context. Both scripts must be single read-only statements. Application reply lists
 are also their returned values; only the migration's trace segment is quiet.
 Failure of the original migration makes that instance vacuous. Use {name}`TranslatesAt`
 for arbitrary supplied contexts, programs or a different returned application value. -/

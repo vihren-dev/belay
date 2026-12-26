@@ -18,10 +18,10 @@ private def sample : Database := db! r"
   CREATE TABLE other (x INTEGER);
   INSERT INTO other VALUES (9);"
 
-/-- Inspect the certified plan's actual output on the example database. -/
+/-- Inspect the certified plan's final descriptor on the example database. -/
 private def last? (script : Script) : Option Output := do
-  let plan ← script.compileLastOutput? sample
-  (plan.val sample Env.newConnection).1
+  let plan ← script.compileScan? sample
+  return plan.val.run sample.scanAt
 
 /-- Terminal DELETE counts matches, including duplicates, and a second DELETE counts survivors.
 Proof sketch: compute on the sample. A NULL comparison does not remove the NULL row. -/

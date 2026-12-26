@@ -79,7 +79,7 @@ abbrev Sql.ifOk {α : Type} (program : Sql α) (post : α → ExecutionContext �
   program.check (fun value final => final.outputs.allOk = true → post value final) state
 
 /-- Checking an error-free final trace is exactly an error-free prefix and S4 success from
-the supplied clock, index and connection. This quantifies both raw and concrete branches.
+the supplied clock, index and connection. This quantifies all concrete branches.
 Proof sketch: induction on the program; the finite step law appends each chosen output,
 while S4 success checks its error flag and the same continuations. -/
 theorem Sql.check_allOk_iff {α : Type} (program : Sql α) : ∀ state : ExecutionContext,
@@ -89,46 +89,36 @@ theorem Sql.check_allOk_iff {α : Type} (program : Sql α) : ∀ state : Executi
   | pure value => intro state; simp [Sql.check_pure, Sql.SucceedsFrom]
   | exec statement values rest later =>
     intro state
-    rw [Sql.check_exec]
     cases step : runScriptStep runContext state.clock state.index state.connection statement values with
-    | ended reason => simp [Sql.SucceedsFrom, step]
+    | ended reason => simp [Sql.check_stopped step, Sql.SucceedsFrom, step]
     | continued output connection others =>
-      have continues := runScriptStep_executions_continue step
-      try dsimp only
-      simp only [Sql.SucceedsFrom, step]
-      have each : ∀ found ∈ (RunStep.continued output connection others).executions,
-          ((rest found.output).check (fun _ final => final.outputs.allOk = true)
-              (state.next found.output found.next) ∧ match found.output with
-            | .oneOf alternatives => ∀ rows ∈ alternatives,
-              (rest (.rows rows)).check (fun _ final => final.outputs.allOk = true)
-                (state.next (.rows rows) found.next)
-            | .permitted _ => ∀ rows, runScriptPermits runContext state.clock state.index
-                state.connection statement values rows →
-              (rest (.rows rows)).check (fun _ final => final.outputs.allOk = true)
-                (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ↔
-          state.outputs.allOk = true ∧ Sql.ExecutionSucceeds
-            (runScriptPermits runContext state.clock state.index state.connection statement values)
-            (fun seen => (rest seen).SucceedsFrom state.clock (state.index + 1) found.next) found.output := by
-        intro found member
-        have endsRun := continues found member
-        obtain ⟨seen, next⟩ := found
-        simp only at endsRun ⊢
-        unfold Sql.ExecutionSucceeds
-        have nextOk (chosen : Output) : (state.next chosen next).outputs.allOk = true ↔
-            state.outputs.allOk = true ∧ chosen.isError = false ∧ chosen.endsRun = false := by
-          simp only [ExecutionContext.next, List.allOk, List.all_append, List.all_cons,
-            List.all_nil, Bool.and_true, Bool.and_eq_true, Bool.not_eq_true']
-        simp only [later, nextOk]
-        cases seen <;> simp_all [ExecutionContext.next, Output.isError, Output.endsRun, and_assoc]
+      rw [Sql.check_continued step]
+      simp only [Sql.SucceedsFrom, step, Sql.ExecutionSucceeds]
+      have each (found : StatementExecution)
+          (member : found ∈ (RunStep.continued output connection others).executions) (reply : Reply) :
+          (rest reply).check (fun _ final => final.outputs.allOk = true)
+              (state.next found.output reply found.next) ↔
+          (state.outputs.allOk = true ∧ found.output.isError = false) ∧
+            (rest reply).SucceedsFrom state.clock (state.index + 1) found.next := by
+        rw [later]
+        simp [ExecutionContext.next, List.allOk, ResponseStatus.ok,
+          runScriptStep_executions_continue step found member]
       constructor
       · intro all
-        have ownMember : ({ output, next := connection } : StatementExecution) ∈
-            (RunStep.continued output connection others).executions := by simp [RunStep.executions]
-        have own := (each _ ownMember).1 (all _ ownMember)
-        exact ⟨own.1, fun found member => ((each found member).1 (all found member)).2⟩
-      · rintro ⟨prefixOk, all⟩ found member
-        exact (each found member).2 ⟨prefixOk, all found member⟩
+        have good (found : StatementExecution)
+            (member : found ∈ (RunStep.continued output connection others).executions) :
+            state.outputs.allOk = true ∧ found.output.isError = false := by
+          obtain ⟨r, hs⟩ := Reply.continued_sample step found member
+          exact ((each found member r).mp (all found member r (Reply.sample_allowed _ _ hs))).1
+        refine ⟨(good {output, next := connection} List.mem_cons_self).1, ?_⟩
+        intro found member
+        refine ⟨(good found member).2, ?_⟩
+        apply (Reply.checked_iff _ _ _ (Reply.continued_sample step found member)).mpr
+        exact fun r hr => ((each found member r).mp (all found member r hr)).2
+      · rintro ⟨prefixOk, all⟩ found member r hr
+        obtain ⟨ok, checked⟩ := all found member
+        exact (each found member r).mpr ⟨⟨prefixOk, ok⟩,
+          (Reply.checked_iff _ _ _ (Reply.continued_sample step found member)).mp checked r hr⟩
 
 /-- Total success with a true final property is exactly the prefix condition and S4 success
 from this full context. Proof sketch: remove the true conjunct and apply the trace theorem. -/
@@ -176,13 +166,13 @@ theorem Sql.check_map {α β : Type} (program : Sql α) (function : α → β)
 
 /-- Sending an empty script checks the empty returned output list at the unchanged context.
 Proof sketch: the empty sender is pure. -/
-theorem check_send_empty (post : List Output → ExecutionContext → Prop) (state : ExecutionContext) :
+theorem check_send_empty (post : List Reply → ExecutionContext → Prop) (state : ExecutionContext) :
     (send (⟨[]⟩ : Script)).check post state ↔ post [] state := Sql.check_pure [] post state
 
 /-- Sending appended scripts checks the first script, then the second from each exact
 reached context. The returned output lists concatenate. Errors can continue and unmodeled
 stops cannot. Proof sketch: send-append is bind followed by mapping concatenation. -/
-theorem check_send_append (first second : Script) (post : List Output → ExecutionContext → Prop)
+theorem check_send_append (first second : Script) (post : List Reply → ExecutionContext → Prop)
     (state : ExecutionContext) :
     (send (first ++ second)).check post state ↔
       (send first).check (fun before reached =>
@@ -192,7 +182,7 @@ theorem check_send_append (first second : Script) (post : List Output → Execut
     (fun after => .pure (before ++ after)))).check post state ↔ _
   simp only [Sql.check_bind, Sql.check_pure]
 
-/-- A one-statement query checks its converted result for every raw or concrete output of
+/-- A one-statement query checks its converted result for every concrete reply of
 every execution of the step, using the full next context of that execution. SQL errors become Except errors; an unmodeled
 step fails. Proof sketch: unfold query and apply the execution-step and pure rules. -/
 theorem check_query (script : Script) (one : script.statements.length = 1)
@@ -203,10 +193,10 @@ theorem check_query (script : Script) (one : script.statements.length = 1)
       | .ended _ => False
       | .continued actual connection others =>
         ∀ found ∈ (RunStep.continued actual connection others).executions, ∀ selected,
-          OutputChoice
+          Reply.Allowed
               (runScriptPermits runContext state.clock state.index state.connection statement
                   values) found.output selected →
-            post (queryResult selected) (state.next selected found.next) := by
+            post (queryResult selected) (state.next found.output selected found.next) := by
   unfold query
   generalize selected : script.statements[0] = entry
   rcases entry with ⟨statement, values⟩
@@ -230,7 +220,7 @@ theorem check_single (script : Script) (one : script.statements.length = 1)
 /-- The arbitrary checked postcondition for a sent script supplies a standard triple.
 This rule works for BEGIN, COMMIT and ROLLBACK without resetting contexts or handling errors
 implicitly. Proof sketch: the standard transformer is exactly the public branch check. -/
-@[spec] theorem send_spec (script : Script) (post : List Output → ExecutionContext → Prop) :
+@[spec] theorem send_spec (script : Script) (post : List Reply → ExecutionContext → Prop) :
     ⦃fun state => ⌜(send script).check post state⌝⦄ send script
       ⦃⇓ value state => ⌜post value state⌝⦄ := fun _ checked => checked
 

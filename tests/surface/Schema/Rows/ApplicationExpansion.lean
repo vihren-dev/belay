@@ -96,16 +96,16 @@ def lookupTwice (first second : Value) : Application lookupSignature Bool :=
   .call () first fun found =>
     match found with
     | [.rows (_ :: _)] => .pure true
-    | [] | [.rows []] | [.done _] | [.error _] | [.oneOf _] | [.unmodeled _] | [.permitted _]
+    | [] | [.rows []] | [.done _] | [.error _]
     | _ :: _ :: _ =>
       .call () second fun other => .pure (other == [.rows []])
 
 /-- On the sample, every branch of the expansion gives an agreement of the application with original
 lookups and the application with stored lookups, for every pair of values. It is an instance of the
 universal theorem {name}`Plan.lookups_agree_after_expansion`. -/
-theorem lookups_agree_at_sample (first second : Value) (run : SqlRun (List Output))
+theorem lookups_agree_at_sample (first second : Value) (run : SqlRun (List Reply))
     (branch : plan.migration.Branch initial.clock initial.index initial.connection run)
-    (value : List Output) (returned : run.value = some value) :
+    (value : List Reply) (returned : run.value = some value) :
     Sql.ScopedAt plan.Related ((lookupTwice first second).interp plan.pairing.old)
       ((lookupTwice first second).interp plan.pairing.new) initial
       ((Sql.View.quiet plan.migration).finish initial run) :=

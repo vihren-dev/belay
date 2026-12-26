@@ -1,6 +1,7 @@
 import Belay.Sqlite.Check.Sufficient
 import Belay.Sqlite.Check.ProgramTests
 import Belay.Sqlite.Claims.Assertions
+import Belay.Sqlite.Claims.ReplySingleton
 
 set_option doc.verso true
 
@@ -93,7 +94,8 @@ theorem Fails.test_exact (q : Script) (db : Database) (query : q.isQuery = true)
 end Belay.Sqlite
 
 /-! The kernel decisions for program claims use classical logic at a permitted output.
-These compiled tests visit each branch once to check a postcondition, success or migration domain. -/
+These compiled screens use one sample per listed ranking. Unchecked arrangements
+leave a passing sample undecided. -/
 
 namespace Belay.Sqlite.Check
 
@@ -108,22 +110,38 @@ when another member has an undecided test. The empty list satisfies the claim. -
   | a :: rest => (@SufficientTest.and _ _ (test a) (allMem test rest)).transfer
       (by simp only [List.forall_mem_cons])
 
-/-- Test the raw output and each listed choice. A permitted output has additional choices
-that the test cannot enumerate. A failing raw continuation skips the other choices. -/
+/-- A failing sample witnesses a counterexample. An affirmative answer
+requires a unique arrangement. No permutation enumeration is needed. -/
+@[instance_reducible] private def SufficientTest.arrangements (p : Reply → Prop)
+    (test : ∀ reply, SufficientTest (p reply)) (r : Bags.Ranked (List Value)) :
+    SufficientTest (∀ xs, r.arrange xs → p (.rows xs)) := by
+  let sample := test (.rows (sampleRows r))
+  if unique : r.uniqueRows then
+    refine sample.transfer ⟨?_, fun all => all _ (arrange_sampleRows r)⟩
+    intro holds xs arranged
+    have same := (Reply.allowed_rows_iff_of_unique (permits := fun _ => False)
+      unique (.rows xs)).mp arranged
+    exact same.symm ▸ holds
+  else if fails : sample.outcome = .fails then
+    exact ⟨.fails, by simp, fun _ all => sample.false_of_outcome fails (all _ (arrange_sampleRows r))⟩
+  else exact ⟨.undecided, by simp, by simp⟩
+
+/-- Check each listed ranking using its sample and a proof of uniqueness.
+A permitted result has additional choices, so its sample can only refute. -/
 @[instance_reducible] def SufficientTest.choices (permits : Bags.Ranked (List Value) → Prop)
-    (p : Output → Prop)
-    (test : ∀ out, SufficientTest (p out)) (out : Output) :
-    SufficientTest (∀ selected, OutputChoice permits out selected → p selected) := by
-  apply SufficientTest.transfer _ (OutputChoice.forall_iff permits out p).symm
-  refine @SufficientTest.and _ _ (test out) ?_
-  cases out with
-  | oneOf rs => exact allMem (fun r => test (.rows r)) rs
-  | permitted _ => exact ⟨.undecided, by simp, by simp⟩
-  | done _ | rows _ | error _ | unmodeled _ => exact ofDecidable True
+    (p : Reply → Prop) (test : ∀ reply, SufficientTest (p reply)) (out : Output) :
+    SufficientTest (Reply.Checked permits p out) :=
+  match out with
+  | .done n => test (.done n)
+  | .error code => test (.error code)
+  | .rows r => arrangements p test r
+  | .oneOf [] | .unmodeled _ => ofDecidable False
+  | .oneOf (r :: rs) => allMem (arrangements p test) (r :: rs)
+  | .permitted r => @SufficientTest.and _ _ (arrangements p test r) ⟨.undecided, by simp, by simp⟩
 
 /-- Test {name}`Sql.check` from the supplied context. A pure program uses the test of its
-postcondition. A stopped branch fails. Each continuing branch tests the continuation from its
-next context. Every branch must hold, and any failing branch refutes the check. -/
+postcondition. A stopped branch fails. Each sample tests the continuation from its next context.
+A failed sample refutes the check. Success requires coverage of every branch. -/
 instance SufficientTest.check {α : Type} (prog : Sql α) (post : α → ExecutionContext → Prop)
     [tests : ∀ v s, SufficientTest (post v s)] (state : ExecutionContext) :
     SufficientTest (prog.check post state) :=
@@ -136,17 +154,17 @@ instance SufficientTest.check {α : Type} (prog : Sql α) (post : α → Executi
     | .continued actual conn others =>
       (allMem (fun (found : StatementExecution) =>
         choices (runScriptPermits runContext state.clock state.index state.connection st vs)
-          (fun out => (rest out).check post (state.next out found.next))
-          (fun out => check (rest out) post (state.next out found.next)) found.output)
+          (fun out => (rest out).check post (state.next found.output out found.next))
+          (fun out => check (rest out) post (state.next found.output out found.next)) found.output)
         (RunStep.continued actual conn others).executions).transfer
-          (Sql.check_continued step post).symm
+          (by rw [Sql.check_exec, step])
 termination_by structural prog
 
 /-- Test {name}`Sql.SucceedsFrom` by checking that the final trace has no error, starting
 with an empty trace. The proof uses {name}`Sql.check_allOk_iff`. -/
 instance SufficientTest.succeedsFrom {α : Type} (prog : Sql α) (clock : Option Clock) (index : Nat)
     (connection : Connection) : SufficientTest (prog.SucceedsFrom clock index connection) :=
-  let state : ExecutionContext := ⟨clock, index, connection, []⟩
+  let state : ExecutionContext := ⟨clock, index, connection, [], []⟩
   (check prog (fun _ final => final.outputs.allOk = true) state).transfer
     (by simpa only [state, List.allOk, List.all_nil, true_and] using prog.check_allOk_iff state)
 
@@ -163,9 +181,9 @@ end Belay.Sqlite.Check
 namespace Belay.Sqlite
 
 /-- What a report shows of a run: whether the program returned a value, and the outputs of its statements. -/
-def Sql.runSummary {α : Type} (program : Sql α) (state : ExecutionContext) : Bool × List Output :=
+def Sql.runSummary {α : Type} (program : Sql α) (state : ExecutionContext) : Bool × List Reply :=
   let run := program.runFrom state.clock state.index state.connection
-  (run.value.isSome, run.outputs)
+  (run.value.isSome, run.replies)
 
 /-- The check of a program at one run: the actual run of the program from the context must return a value that
 satisfies the postcondition at the context that the run reaches. This is the check of {name}`Sql.check`

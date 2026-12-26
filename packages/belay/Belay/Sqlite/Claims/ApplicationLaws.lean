@@ -18,7 +18,7 @@ and argument it requires two facts about the old call at the contexts that satis
 where the migration succeeds at the original context ({name}`Migration.Domain`).
 
 * The call commutes with the migration ({name}`Migration.CommutesAsOn`): the old call and then the
-  migration have the same projected actual run and branch outcomes as the migration and then the
+  migration have the same projected branch outcomes as the migration and then the
   new call. Both orders return the call's result and keep the complete connection, the clock and the
   statement index. The projection hides only the outputs of the migration.
 * The call keeps the domain: every branch of the old call that returns a value ends at a context that
@@ -42,8 +42,8 @@ variable {Name : Type} {signature : Signature Name} {μ : Type} {migration : Sql
 /-- For every full-state simulation and every application, the application in the old interface
 commutes with the migration, with the same application in the new interface as its replacement. The
 conclusion has the meaning of {name}`Simulation.commutes` for a whole program: both orders return the
-application's value and keep the complete final connection, clock, statement index and every actual,
-raw and concrete branch, including stopped branches. Later calls and their arguments can depend on
+application's value and keep the complete final connection, clock, statement index and every
+concrete branch, including stopped branches. Later calls and their arguments can depend on
 earlier results. Proof sketch: induction on the application. A pure application uses
 {name}`Migration.commutes_pure_application`. A call uses {name}`Migration.CommutesAsOn.bind` with the
 call's own commutation, the induction hypothesis for each continuation, and domain preservation. -/

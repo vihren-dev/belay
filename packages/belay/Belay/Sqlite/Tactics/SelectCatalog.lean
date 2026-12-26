@@ -16,13 +16,12 @@ open Belay.Sqlite.Model
 property and postcondition, {name}`query` checks the postcondition at that context if:
 * {name}`Script.isSelect` holds and the script consists of that statement with those values;
 * the output of {name}`runScriptStep` at the starting clock, index and connection satisfies
-  {name}`Output.returnsResult` for the property of the rows of a result in the order of its sample
-  ({name}`sampleRows`): every choice returns a ranked result whose sample rows have the property;
+  {name}`Output.returnsResult` for every arrangement of every ranked result;
 * for every row list satisfying the property, including lists outside the actual outputs,
   the postcondition holds for its successful result at every context with the starting connection.
 
 An error requires no postcondition proof because the output premise excludes it. Proof sketch:
-apply {name}`Sql.check_query_select` and {name}`OutputChoice.forall_queryResult_of_returnsResult`.
+apply {name}`Sql.check_query_select` and {name}`Reply.forall_queryResult_of_returnsResult`.
 -/
 theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.length = 1}
     {statement : Syntax.Statement} {parameters : List Value} (select : script.isSelect = true)
@@ -30,7 +29,7 @@ theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.
     {property : List (List Value) → Prop}
     (returns : (runScriptStep runContext state.clock state.index state.connection statement parameters).output.returnsResult
       (runScriptPermits runContext state.clock state.index state.connection statement parameters)
-      fun result => property (sampleRows result))
+      fun result => ∀ xs, result.arrange xs → property xs)
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (holds : ∀ rows, property rows → ∀ final : ExecutionContext, final.connection = state.connection →
       post (.ok rows) final) : (query script one).check post state := by
@@ -46,7 +45,7 @@ theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.
   | continued output next others =>
     refine Sql.check_query_select head rfl ⟨output, next, others, step⟩ fun selected choice => ?_
     rw [step] at returns choice
-    have each := OutputChoice.forall_queryResult_of_returnsResult
+    have each := Reply.forall_queryResult_of_returnsResult
       _ returns selected choice
     revert each
     cases queryResult selected with
@@ -149,10 +148,6 @@ and post {lit}`P`, the program {name}`query` of the script checks {lit}`P` at {l
   that the result permits ({name}`Bags.Ranked.arrange`), {lit}`P` holds for the list and every
   context whose connection is the connection of {lit}`state`.
 
-The program gives one of these lists: the rows of the result in the order of its sample
-({name}`sampleRows`). So the rule asks for {lit}`P` on more lists than the program gives, and it
-cannot prove a post that holds only for the order of the sample; use
-{name}`Sql.check_query_of_step_rows` for such a post.
 
 The state can be any context, for example the context that a write reached; the clock, the statement
 index, the counters and the outputs of {lit}`state` do not matter. Proof sketch: {name}`select_resolution_of_same_catalog` transfers the output equation to {lit}`state`, whose
@@ -206,7 +201,7 @@ theorem Sql.check_query_catalog_rows_at {script : Script} {one : script.statemen
       simp [h, k, Except.map] at equal ⊢ <;> simp [equal]
   rw [out, observed]
   exact (resolvedStepOutput_calm_scan _ _ _ _ sources table calm single limitParameter offsetParameter
-    noOverflow listed _).2 fun result member => ⟨result, member, arrange_sampleRows result⟩
+    noOverflow listed _).2 fun result member _ arranged => ⟨result, member, arranged⟩
 
 /-- Catalog check rule: for every script of one SELECT ({name}`Script.isSelect`) with its values, proof
 that it has one statement, context {lit}`state`, database {lit}`db` with counters such that the
@@ -225,10 +220,6 @@ program {name}`query` of the script checks {lit}`P` at {lit}`state` when:
   that the result permits ({name}`Bags.Ranked.arrange`), {lit}`P` holds for the list and every
   context whose connection is the connection of {lit}`state`.
 
-The program gives one of these lists: the rows of the result in the order of its sample
-({name}`sampleRows`). So the rule asks for {lit}`P` on more lists than the program gives, and it
-cannot prove a post that holds only for the order of the sample; use
-{name}`Sql.check_query_of_step_rows` for such a post.
 
 The clock, the statement index and the outputs of {lit}`state` do not matter. Proof sketch: the
 catalog premise transfers directly to the connection of {lit}`db`, and its scan is the source rows of the table

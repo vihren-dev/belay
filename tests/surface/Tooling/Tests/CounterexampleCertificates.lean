@@ -24,7 +24,7 @@ theorem successFailure : ¬ Succeeds (sql "INSERT INTO absent VALUES (1)") (fun 
 def sample : Database := db! "CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1), (2)"
 
 /-- The canonical first row succeeds; the other permitted row selects a failing query. -/
-def alternativeFails : Sql (List Output) := do
+def alternativeFails : Sql (List Reply) := do
   match ← single (sql "SELECT x FROM t LIMIT 1") with
   | some (.integer 1) => pure []
   | _ => send (sql "SELECT x FROM missing")
@@ -34,15 +34,41 @@ example : (sample.run alternativeFails Check.candidateEnvironment).outputs.allOk
 theorem alternativeFailure : ¬ Succeeds alternativeFails (fun db => (db.rows "t").isSome = true) := by
   sql_refute (db := sample)
 
-/-- The actual oneOf wrapper fails even though every concrete rows continuation succeeds. -/
-def actualFails : Sql (List Output) :=
+/-- The sampled row fails while the other permitted row succeeds. -/
+def actualFails : Sql (List Reply) :=
   let (statement, values) := (sql "SELECT x FROM t LIMIT 1").statements[0]
   .exec statement values fun output => match output with
-    | .oneOf _ => send (sql "SELECT x FROM missing")
+    | .rows [[.integer 1]] => send (sql "SELECT x FROM missing")
     | _ => .pure []
 
 theorem actualFailure : ¬ Succeeds actualFails (fun db => (db.rows "t").isSome = true) := by
   sql_refute (db := sample)
+
+/-- Reversing two listed alternatives changes the sample but preserves
+the set on which every host continuation is checked. -/
+example (a b : Model.Bags.Ranked (List Value)) :
+    Reply.Allowed (fun _ => False) (.oneOf [a, b]) =
+      Reply.Allowed (fun _ => False) (.oneOf [b, a]) := by
+  funext reply
+  apply propext
+  cases reply with
+  | rows xs =>
+    simp only [Reply.Allowed, Model.Output.Permits, List.mem_cons, List.not_mem_nil, or_false]
+    constructor <;> rintro ⟨r, mem, arr⟩ <;> exact ⟨r, mem.symm, arr⟩
+  | done | error => simp [Reply.Allowed]
+
+example : Reply.sample? (.oneOf [orderedResult [[1]], orderedResult [[2]]]) ≠
+    Reply.sample? (.oneOf [orderedResult [[2]], orderedResult [[1]]]) := by decide +kernel
+
+/-- Keeping the first alternative while dropping the second preserves
+the sample and removes a concrete reply. -/
+example : Reply.sample? (.oneOf [orderedResult [[1]], orderedResult [[2]]]) =
+    Reply.sample? (.rows (orderedResult [[1]])) := rfl
+
+example : Reply.Allowed (fun _ => False) (.oneOf [orderedResult [[1]], orderedResult [[2]]]) (.rows [[2]]) ∧
+    ¬ Reply.Allowed (fun _ => False) (.rows (orderedResult [[1]])) (.rows [[2]]) := by
+  unfold Reply.Allowed
+  decide +kernel
 
 theorem checkedClaim : True := True.intro
 theorem indirectClaim : True := checkedClaim

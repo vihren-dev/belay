@@ -13,10 +13,10 @@ namespace AssertionExamples
 open Belay.Sqlite Belay.Sqlite.Model Std.Do
 
 /-- A write whose single output the fixtures inspect. -/
-def insertThree : Sql (List Output) := send (sql r"INSERT INTO t VALUES (3, 3)")
+def insertThree : Sql (List Reply) := send (sql r"INSERT INTO t VALUES (3, 3)")
 
 /-- An actual rows result selects an unmodeled continuation for the second concrete row. -/
-def alternateStops : Sql (List Output) := do
+def alternateStops : Sql (List Reply) := do
   match ← single (sql r"SELECT x FROM t LIMIT 1") with
   | some (.integer value) => if value = 1 then pure [] else send (sql r"SELECT random()")
   | some .null | some (.real _) | some (.text _) | some (.blob _) | none => send (sql r"SELECT random()")

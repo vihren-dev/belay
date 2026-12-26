@@ -104,11 +104,12 @@ theorem Sql.check_single_select {ctx : ExecutionContext} {script : Script}
       .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound)
     (modeled : ∃ output next others,
       runScriptStep runContext ctx.clock ctx.index ctx.connection statement values = .continued output next others)
-    (reached : ∀ selected : Output,
-      OutputChoice (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
+    (reached : ∀ selected : Reply,
+      Reply.Allowed (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
         (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output
             selected →
-        post (singleValue (queryResult selected)) (ctx.next selected ctx.connection)) :
+        post (singleValue (queryResult selected)) (ctx.next (runScriptStep runContext ctx.clock ctx.index ctx.connection
+          statement values).output selected ctx.connection)) :
     (single script one).check post ctx := by
   refine (check_single_of_statement script one isStatement post ctx).2 ?_
   obtain ⟨output, next, others, step⟩ := modeled
@@ -116,7 +117,7 @@ theorem Sql.check_single_select {ctx : ExecutionContext} {script : Script}
   obtain ⟨rfl, rfl⟩ := runScriptStep_select_keeps (isSelect ▸ step)
   intro found member selected choice
   obtain rfl := Sql.Branch.found_eq step member
-  exact reached selected (by rw [step]; exact choice)
+  simpa only [step, RunStep.output] using reached selected (by rw [step]; exact choice)
 
 /-- For every context, script of one SELECT statement and post: a program that reads the rows of the script
 checks the post when the step continues, and the post holds for every output that SQLite may select from the
@@ -132,11 +133,12 @@ theorem Sql.check_query_select {ctx : ExecutionContext} {script : Script}
       .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound)
     (modeled : ∃ output next others,
       runScriptStep runContext ctx.clock ctx.index ctx.connection statement values = .continued output next others)
-    (reached : ∀ selected : Output,
-      OutputChoice (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
+    (reached : ∀ selected : Reply,
+      Reply.Allowed (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
         (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output
             selected →
-        post (queryResult selected) (ctx.next selected ctx.connection)) :
+        post (queryResult selected) (ctx.next (runScriptStep runContext ctx.clock ctx.index ctx.connection
+          statement values).output selected ctx.connection)) :
     (query script one).check post ctx := by
   rw [check_query]
   obtain ⟨output, next, others, step⟩ := modeled
@@ -146,7 +148,7 @@ theorem Sql.check_query_select {ctx : ExecutionContext} {script : Script}
   obtain ⟨rfl, rfl⟩ := runScriptStep_select_keeps (isSelect ▸ step)
   intro found member selected choice
   obtain rfl := Sql.Branch.found_eq step member
-  exact reached selected (by rw [step]; exact choice)
+  simpa only [step, RunStep.output] using reached selected (by rw [step]; exact choice)
 
 /-- For every context, SELECT statement with its values, and post: a program that sends the statement checks the
 post when the step of the statement continues, and the post holds for every output that SQLite may select from
@@ -157,16 +159,17 @@ sent read whose result is a choice between results. Proof sketch: {name}`Sql.che
 program is pure. -/
 theorem Sql.check_send_select {ctx : ExecutionContext} {statement : Syntax.Statement} {values : List Value}
     {columns source joins filter groupBy orderBy limit offset subqueries having distinct compound}
-    {post : List Output → ExecutionContext → Prop}
+    {post : List Reply → ExecutionContext → Prop}
     (isSelect : statement =
       .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound)
     (modeled : ∃ output next others,
       runScriptStep runContext ctx.clock ctx.index ctx.connection statement values = .continued output next others)
-    (reached : ∀ selected : Output,
-      OutputChoice (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
+    (reached : ∀ selected : Reply,
+      Reply.Allowed (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
         (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output
             selected →
-        post [selected] (ctx.next selected ctx.connection)) :
+        post [selected] (ctx.next (runScriptStep runContext ctx.clock ctx.index ctx.connection
+          statement values).output selected ctx.connection)) :
     (send ⟨[(statement, values)]⟩).check post ctx := by
   obtain ⟨output, next, others, step⟩ := modeled
   obtain ⟨rfl, rfl⟩ := runScriptStep_select_keeps (isSelect ▸ step)
@@ -176,68 +179,51 @@ theorem Sql.check_send_select {ctx : ExecutionContext} {statement : Syntax.State
   intro found member selected choice
   obtain rfl := Sql.Branch.found_eq step member
   simp only [Sql.check_map, Sql.check_pure]
-  exact reached selected (by rw [step]; exact choice)
+  simpa only [step, RunStep.output] using reached selected (by rw [step]; exact choice)
 
 /-! The check of a program at a step whose output is a permitted result ({lit}`Output.permitted`,
-ADR 0035 D9 (p2)): the program continues with the raw output and with the rows of each result
+ADR 0035 D9 (p2)): the program continues with every arrangement of each result
 that the step permits ({lit}`runScriptPermits`). For a query, these results are the results that
 the meaning of the query permits, so that a proof continues with goals over the meaning
 ({lit}`Resolved.Query.meaning`), which the rules of {lit}`sql_select` read. -/
 
 open Model
 
-/-- For every program step with an output {lit}`Output.permitted sample` and no other execution,
-continuation and post: the program checks the post at the context exactly when
-
-* the continuation checks the post on the raw output, at the context after the step with it, and
-* for each result that the step permits ({name}`runScriptPermits`), the continuation checks the
-  post on {lit}`Output.rows result`, at the context after the step with that output.
-
-Proof sketch: the case {lit}`.permitted` of {name}`Sql.check_exec` with one execution. -/
+/-- A predicate result requires the continuation on every arrangement of the
+sample and of each additional permitted ranking. Proof sketch: specialize
+the one-execution case of {name}`Sql.check_exec`. -/
 theorem Sql.check_exec_permitted {α : Type} {statement : Syntax.Statement} {values : List Value}
-    {rest : Output → Sql α} {post : α → ExecutionContext → Prop} {state : ExecutionContext}
+    {rest : Reply → Sql α} {post : α → ExecutionContext → Prop} {state : ExecutionContext}
     {sample : Bags.Ranked (List Value)} {next : Connection}
     (step : runScriptStep runContext state.clock state.index state.connection statement values =
       .continued (.permitted sample) next []) :
     (Sql.exec statement values rest).check post state ↔
-      (rest (.permitted sample)).check post (state.next (.permitted sample) next) ∧
+      (∀ xs, sample.arrange xs → (rest (.rows xs)).check post (state.next (.permitted sample) (.rows xs) next)) ∧
         ∀ result, runScriptPermits runContext state.clock state.index state.connection statement
-          values result → (rest (.rows result)).check post (state.next (.rows result) next) := by
+          values result → ∀ xs, result.arrange xs →
+            (rest (.rows xs)).check post (state.next (.permitted sample) (.rows xs) next) := by
   rw [Sql.check_exec]
   simp only [step, RunStep.executions, List.mem_singleton, forall_eq]
+  rfl
 
-/-- For every program step with an output {lit}`Output.permitted sample` and no other execution,
-and continuation: the program succeeds from the clock, index and connection
-({name}`Sql.SucceedsFrom`) exactly when
-
-* the continuation succeeds on the raw output from the next index and connection, and
-* for each result that the step permits ({name}`runScriptPermits`), the continuation succeeds on
-  {lit}`Output.rows result` from the next index and connection.
-
-Proof sketch: {name}`Sql.succeedsFrom_continued`; a permitted output is no error. -/
+/-- Success requires every permitted concrete continuation to succeed.
+Proof sketch: unfold success for the single predicate descriptor. -/
 theorem Sql.succeedsFrom_permitted {α : Type} {clock : Option Clock} {index : Nat}
     {connection : Connection} {statement : Syntax.Statement} {values : List Value}
-    {rest : Output → Sql α} {sample : Bags.Ranked (List Value)} {next : Connection}
+    {rest : Reply → Sql α} {sample : Bags.Ranked (List Value)} {next : Connection}
     (step : runScriptStep runContext clock index connection statement values =
       .continued (.permitted sample) next []) :
     (Sql.exec statement values rest).SucceedsFrom clock index connection ↔
-      (rest (.permitted sample)).SucceedsFrom clock (index + 1) next ∧
+      (∀ xs, sample.arrange xs → (rest (.rows xs)).SucceedsFrom clock (index + 1) next) ∧
         ∀ result, runScriptPermits runContext clock index connection statement values result →
-          (rest (.rows result)).SucceedsFrom clock (index + 1) next := by
+          ∀ xs, result.arrange xs → (rest (.rows xs)).SucceedsFrom clock (index + 1) next := by
   rw [Sql.succeedsFrom_continued step rfl]
   simp [Sql.ExecutionSucceeds, Output.isError]
+  rfl
 
-/-- For every script of one statement, post and context at which the step of the statement has
-an output {lit}`Output.permitted sample` and no other execution: the program {name}`query` of the
-script checks the post exactly when
-
-* the post holds for the rows of the sample ({name}`sampleRows`), at the context after the step
-  with the raw output, and
-* for each result that the step permits ({name}`runScriptPermits`), the post holds for its rows,
-  at the context after the step with {lit}`Output.rows result`.
-
-Proof sketch: {name}`check_query` at the step, then the case {lit}`.permitted` of
-{name}`OutputChoice.forall_iff`. -/
+/-- A predicate query checks its postcondition on all arrangements, retaining
+the original evidence in the context. Proof sketch: use {name}`Reply.checked_iff`
+with the available sample. -/
 theorem check_query_permitted_iff {script : Script} {one : script.statements.length = 1}
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop} {state : ExecutionContext}
     {sample : Bags.Ranked (List Value)} {next : Connection}
@@ -246,53 +232,25 @@ theorem check_query_permitted_iff {script : Script} {one : script.statements.len
       (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2 =
         .continued (.permitted sample) next []) :
     (query script one).check post state ↔
-      post (.ok (sampleRows sample)) (state.next (.permitted sample) next) ∧
+      (∀ xs, sample.arrange xs → post (.ok xs) (state.next (.permitted sample) (.rows xs) next)) ∧
         ∀ result, runScriptPermits runContext state.clock state.index state.connection
             (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
             (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2 result →
-          post (.ok (sampleRows result)) (state.next (.rows result) next) := by
+          ∀ xs, result.arrange xs → post (.ok xs) (state.next (.permitted sample) (.rows xs) next) := by
   rw [check_query]
   revert step
   generalize script.statements[0]'(by rw [one]; exact Nat.one_pos) = entry
   rcases entry with ⟨statement, values⟩
   intro step
   simp only [step, RunStep.executions, List.mem_singleton, forall_eq]
-  rw [OutputChoice.forall_iff]
-  simp [OutputChoice.Checked, queryResult]
+  rw [← Reply.checked_iff _ _ _ ⟨_, rfl⟩]
+  rfl
 
-/-- For each output that shows a result ({name}`Output.Shows`), the query result of the output
-({name}`queryResult`) is the list of the rows of the result in the order of its sample
-({name}`sampleRows`). Proof sketch: by the three cases of the formula. -/
-theorem queryResult_of_shows {output : Output} {result : Bags.Ranked (List Value)}
-    (shows : output.Shows result) : queryResult output = .ok (sampleRows result) := by
-  rcases shows with rfl | rfl | ⟨rest, rfl⟩ <;> rfl
-
-/-- The bridge rule of a ready read (ADR 0035, D9): for every context, script of one SELECT
-statement with its values and post, if
-
-* the statement resolves to a query with its subqueries, the clock of the statement at the index
-  of the context is a clock value ({name}`statementClock`), and the statement reads no unknown
-  counter,
-* the root expressions contain no subquery, the meaning covers the statement
-  ({name}`Resolved.Query.coveredWith`), and the readiness check
-  of the query in the context of the statement ({name}`Connection.queryContextAt`) gives
-  {name}`Resolved.Readiness.noneFails`,
-* the sources of the query give source rows in that context on the database of the connection,
-  and
-* for each ranked result that the meaning of the query block on the bag of these rows permits
-  ({name}`Resolved.Query.meaningOn`), each list of rows that it permits
-  ({name}`Bags.Ranked.arrange`) and each output that shows its canonical form
-  ({name}`Output.Shows`, {name}`Bags.Ranked.canon`), the post holds for the list at the context
-  after the step with that output and the connection of the start,
-
-then the program {name}`query` of the script checks the post at the context. A post can inspect
-the chosen output in the
-trace through {name}`Output.Shows`. The rule covers both listed and permitted outputs, also
-on a database that is a variable. Proof sketch: {name}`runScriptStep_query_meaning`
-gives the step and its results; each output that a program can select shows one of them
-({name}`OutputChoice`, {name}`runScriptPermits_of_output`); the rows of a canonical form are a list
-that the result permits ({name}`Bags.Ranked.arrange_canon`); {name}`Sql.check_query_select` gives
-the rest. -/
+/-- A ready SELECT checks a postcondition if it holds for every arrangement
+of every result in the query meaning. The reached context keeps both the
+step descriptor and the concrete list. Proof sketch: identify the permitted
+ranking by {name}`runScriptStep_query_meaning`, then transfer its arrangement
+through canonicalization. -/
 theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
     {one : script.statements.length = 1} {statement : Syntax.Statement} {values : List Value}
     {columns source joins filter groupBy orderBy limit offset subqueries having distinct compound}
@@ -314,8 +272,8 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
       ctx.connection.state.database = some rows)
     (reached : ∀ meant, selected.meaningOn (ctx.connection.queryContextAt value values selected
         nested) (Bags.Bag.ofList rows.rows) meant → ∀ list, meant.arrange list →
-      ∀ chosen : Output, chosen.Shows meant.canon →
-        post (.ok list) (ctx.next chosen ctx.connection)) :
+      post (.ok list) (ctx.next (runScriptStep runContext ctx.clock ctx.index ctx.connection
+        statement values).output (.rows list) ctx.connection)) :
     (query script one).check post ctx := by
   obtain ⟨output, next, others, step, ⟨first, shows⟩, admits⟩ :=
     runScriptStep_query_meaning (parameters := values) resolved clocked known (fun _ => clean) covered ready
@@ -325,9 +283,8 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
   have each : ∀ result, ((output = .rows result ∨
         ∃ choices, output = .oneOf choices ∧ result ∈ choices) ∨
       runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values result) →
-      ∀ chosen : Output, chosen.Shows result →
-        post (queryResult chosen) (ctx.next chosen ctx.connection) := by
-    intro result holds chosen chosenShows
+      ∀ xs, result.arrange xs → post (.ok xs) (ctx.next output (.rows xs) ctx.connection) := by
+    intro result holds xs arranged
     obtain ⟨meant, meaning, rfl⟩ := (admits result).mp holds
     obtain ⟨⟨empty, simple⟩, _⟩ := Bool.and_eq_true_iff.mp covered |>.imp_left Bool.and_eq_true_iff.mp
     have noBodies := List.isEmpty_iff.mp empty
@@ -336,43 +293,36 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
       simp [clean]
     rw [Resolved.Query.meaning_iff (Option.isNone_iff_eq_none.mp simple) plain cleanAll found _
       rfl] at meaning
-    rw [queryResult_of_shows chosenShows]
-    refine reached meant meaning _ ?_ chosen chosenShows
-    rw [← Bags.Ranked.arrange_canon]
-    exact Bags.Ranked.arrange_flatMap_sample _ _
+    have valid := reached meant meaning xs (by rw [← Bags.Ranked.arrange_canon]; exact arranged)
+    simpa only [step, RunStep.output] using valid
   refine Sql.check_query_select isStatement isSelect ⟨_, _, _, step⟩ fun chosen choice => ?_
-  rw [step] at choice
-  simp only [RunStep.output] at choice
-  rcases choice with rfl | choice
-  · refine each first ?_ _ shows
-    rcases shows with rfl | rfl | ⟨rest, rfl⟩
-    · exact Or.inl (Or.inl rfl)
-    · exact Or.inr (runScriptPermits_of_output (by
-        intro q subs after h _
-        rw [resolved] at h
-        cases h
-        exact clean) (by rw [step]; rfl))
-    · exact Or.inl (Or.inr ⟨_, rfl, List.mem_cons_self⟩)
-  · cases output with
-    | oneOf choices =>
-      obtain ⟨result, member, rfl⟩ := choice
-      exact each result (Or.inl (Or.inr ⟨choices, rfl, member⟩)) _ (Or.inl rfl)
-    | permitted _ =>
-      obtain ⟨result, holds, rfl⟩ := choice
-      exact each result (Or.inr holds) _ (Or.inl rfl)
-    | rows _ | done _ | error _ | unmodeled _ => exact choice.elim
+  simp only [step, RunStep.output] at choice ⊢
+  rcases shows with rfl | rfl | ⟨rest, rfl⟩
+  · cases chosen with
+    | rows xs => exact each first (.inl (.inl rfl)) xs choice
+    | done | error => contradiction
+  · cases chosen with
+    | rows xs =>
+      rcases choice with arr | ⟨r, permitted, arr⟩
+      · exact each first (.inr (runScriptPermits_of_output (by
+          intro q subs after h _
+          rw [resolved] at h
+          cases h
+          exact clean) (by rw [step]; rfl))) xs arr
+      · exact each r (.inr permitted) xs arr
+    | done | error => contradiction
+  · cases chosen with
+    | rows xs =>
+      obtain ⟨r, mem, arr⟩ := choice
+      exact each r (.inl (.inr ⟨_, rfl, mem⟩)) xs arr
+    | done | error => contradiction
 
 /-! The check of a read whose step gives the rows of one result ({lit}`Output.rows`): the program
 continues with these rows and no other output. At a concrete context evaluation gives the output,
 so {lit}`sql_run` reads a later read after a permitted read with this rule. -/
 
-/-- For every context, script of one SELECT statement with its values, ranked result and post:
-if the output of the step of the statement is {lit}`Output.rows result`, and the post holds for
-the rows of the result in the order of its sample ({name}`sampleRows`) at the context after the
-step with that output and the connection of the start, then the program {name}`query` of the
-script checks the post at the context. Proof sketch: the step continues with the output, and
-{name}`OutputChoice` of {name}`Output.rows` permits only the output itself;
-{name}`Sql.check_query_select` gives the rest. -/
+/-- For a SELECT producing a single ranking it suffices to check every
+arrangement. Proof sketch: invert the descriptor, which permits row replies only. -/
 theorem Sql.check_query_of_rows {ctx : ExecutionContext} {script : Script}
     {one : script.statements.length = 1} {statement : Syntax.Statement} {values : List Value}
     {columns source joins filter groupBy orderBy limit offset subqueries having distinct compound}
@@ -383,7 +333,7 @@ theorem Sql.check_query_of_rows {ctx : ExecutionContext} {script : Script}
       subqueries having distinct compound)
     (output : (runScriptStep runContext ctx.clock ctx.index ctx.connection statement
       values).output = .rows result)
-    (reached : post (.ok (sampleRows result)) (ctx.next (.rows result) ctx.connection)) :
+    (reached : ∀ xs, result.arrange xs → post (.ok xs) (ctx.next (.rows result) (.rows xs) ctx.connection)) :
     (query script one).check post ctx := by
   obtain ⟨next, others, step⟩ : ∃ next others,
       runScriptStep runContext ctx.clock ctx.index ctx.connection statement values =
@@ -393,9 +343,9 @@ theorem Sql.check_query_of_rows {ctx : ExecutionContext} {script : Script}
     | ended _ => simp [RunStep.output]
     | continued out next others => intro equal; cases equal; exact ⟨next, others, rfl⟩
   refine Sql.check_query_select isStatement isSelect ⟨_, _, _, step⟩ fun chosen choice => ?_
-  rw [step] at choice
-  rcases choice with rfl | absurd
-  · exact reached
-  · exact absurd.elim
+  simp only [step, RunStep.output] at choice ⊢
+  cases chosen with
+  | rows xs => exact reached xs choice
+  | done | error => contradiction
 
 end Belay.Sqlite

@@ -66,9 +66,9 @@ open Belay.Sqlite Belay.Sqlite.SqlDoc
   | .error (.textNotListed index) => index == 1
   | .error (.sqlError _ _) | .error (.unmodeled _ _) | .error (.noAlternatives _)
   | .error (.textMismatch _ _) | .error (.outputsMismatch _ _) | .ok () => false
-#guard match queryResult (.permitted (orderedResult [[1], [2]])) with
-  | .ok rows => rows == [[1], [2]]
-  | .error _ => false
+#guard match (Reply.sample? (.permitted (orderedResult [[1], [2]]))).map queryResult with
+  | some (.ok rows) => rows == [[1], [2]]
+  | _ => false
 -- The table of such an output says that its result is one that SQLite may give, and shows the
 -- rows as the table of the same result does.
 #guard Model.Output.table ["x"] (.permitted (orderedResult [[1], [2]])) ==

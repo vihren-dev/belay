@@ -62,7 +62,11 @@ theorem Sql.runFrom_index {α : Type} (program : Sql α) (clock : Option Clock)
     simp only [Sql.runFrom, same]
     cases runScriptStep runContext clock second connection statement values with
     | ended reason => rfl
-    | continued output next others => simp only [later output (first + 1) (second + 1) next]
+    | continued output next others =>
+      dsimp only
+      cases Reply.sample? output with
+      | none => rfl
+      | some reply => simp only [later reply (first + 1) (second + 1) next]
 
 /-- For every program, every clock that gives one date at every index (or no clock), every pair of start
 indices and every connection: the program succeeds from the first index exactly when it succeeds from the
