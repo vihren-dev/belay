@@ -20,7 +20,9 @@ tables of the rebuild, suppose position 2 holds the STRICT table with no rows an
 customer fits its new types. The copy continues.
 Its main database changes only the target, which holds the old customers in scan order.
 Every execution has a successful output. Proof sketch: the prefix gives the source and empty
-target; their catalog definitions pass the checks of {name}`runScriptStep_copyOf`. -/
+target. Matching affinities transport storedness to the target. Its INTEGER and TEXT
+columns exclude the NUMERIC exception, so ordinary insertion preserves every cell.
+Apply {name}`runScriptStep_copyOf`. -/
 theorem copy_continues {clock : Option Clock} {index : Nat} {c : Connection} {customers : Table}
     (schema : c.resolveState = schemaAt 3) (tracked : Tracks customers 0 3 c)
     (presentNew : c.state.database.table 2 = some ⟨strictShape, []⟩) (valid : c.state.Holds (Database.Valid Profile.pinned))
@@ -43,9 +45,20 @@ theorem copy_continues {clock : Option Clock} {index : Nat} {c : Connection} {cu
   have compatible : customers.shape.copyCompatible strictShape (c.state.database.catalog.uniqueKeys 2 strictShape) =
       true := by rw [oldShape, catalog]; decide +kernel
   have newWidth : strictShape.columns.length = 3 := by decide +kernel
+  have affinities : strictShape.columns.map CatalogColumn.affinity =
+      customers.shape.columns.map CatalogColumn.affinity := by rw [oldShape]; decide +kernel
+  have ordinary : .numeric ∉ strictShape.columns.map CatalogColumn.affinity := by decide +kernel
+  have normalized : ∀ row ∈ customers.rows, ∀ (i : Nat) (col : CatalogColumn) (v : Value),
+      strictShape.columns[i]? = some col → row.values[i]? = some v → Value.Normalized col.affinity v := by
+    intro row member i col v column cell
+    have stored := (Table.RowsStored_iff_forall _).mp (valid.1.admitted.table present).rowsStored row member
+    have target := Row.Stored.of_affinities affinities stored
+    apply (target i col v column cell).normalized
+    intro numeric
+    exact ordinary (List.mem_map.mpr ⟨col, List.mem_of_getElem? column, numeric⟩)
   have copy := runScriptStep_copyOf (context := runContext) (clock := clock) (index := index)
     (statement := makeStrict.statements[3].1) (parameters := makeStrict.statements[3].2) (after := after)
-    ["id", "name", "email"] present presentNew compatible oldAlias rfl valid fits
+    ["id", "name", "email"] present presentNew compatible oldAlias rfl valid fits normalized
   dsimp only at copy
   rw [oldWidth, newWidth] at copy
   obtain ⟨output, next, others, step, ok, database, _, alternatives⟩ := copy found
