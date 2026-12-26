@@ -8,7 +8,8 @@ import pytest
 from conformance import authored_insert_queries
 from conformance.model_assertions import FOOTER, HEADER, case_assertions
 from conformance.model_check import compiled_many, kernel_check, prove_all
-from conformance.native_replay import prepare
+from conformance.native_record import record_sql
+from conformance.native_replay import model_case, prepare
 from conformance.requirement_coverage import resolved_ids
 from conformance.sql_text import runtime_translator
 
@@ -16,10 +17,10 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kern
               pytest.mark.requires_lean, pytest.mark.requires_native("translation-program", "sqlite3")]
 ROOT = Path(__file__).resolve().parents[1]
 """The repository root, from which the test reads conformance/requirements-3.51.0.json."""
-UNMODELED = {"insert-query-group-by", "insert-query-compound", "insert-query-sorted-without-index",
+UNMODELED = {"insert-query-compound", "insert-query-sorted-without-index",
              "insert-query-sorted-with-index", "insert-query-transfer-with-rowid-gap",
              "insert-query-transfer-column-list", "insert-query-trigger-two-orders"}
-"""The cases whose source the model does not describe: grouping and compounds give rows in an order
+"""The cases whose source the model does not describe: compounds give rows in an order
 that the model does not know, an ORDER BY over a source that may fail has no known failing row, and
 SQLite's transfer optimization copies rows under the rowids of the source. A trigger with a source
 that SQLite may read in two orders has no description either: its log depends on the order."""
@@ -62,3 +63,28 @@ def test_insert_query_native_and_kernel_verdicts(runtime_root: Path, tmp_path: P
     destination.write_text(HEADER + "".join(boundaries) + FOOTER)
     output = kernel_check(runtime_root, destination)
     assert output.count("sourceUnsupported' depends on axioms") == len(UNMODELED)
+
+
+@pytest.mark.timeout(20)
+@pytest.mark.parametrize("indexed", [False, True])
+def test_insert_select_tie_before_limit(runtime_root: Path, indexed: bool) -> None:
+    """Check Query.windowProductions through compiled_many against both native access paths."""
+    setup = ("CREATE TABLE src(x INT,k INT); CREATE TABLE dst(x INT);"
+             "INSERT INTO src VALUES (10,0),(20,0);")
+    if indexed:
+        setup += "CREATE INDEX idx_kx_desc ON src(k ASC,x DESC);"
+    translator = runtime_translator(runtime_root)
+    for offset, expected in enumerate((20, 10, None) if indexed else (10, 20, None)):
+        sql = (f"INSERT INTO dst SELECT x FROM src ORDER BY k ASC LIMIT 1 OFFSET {offset};"
+               "SELECT x FROM dst;")
+        # Capture state directly. The output recorder requires visible ORDER BY keys.
+        record = record_sql(setup, sql, name="tied-insert", outputs=False)
+        trace = record["trace"]
+        assert isinstance(trace, list) and len(trace) == 2
+        assert all(isinstance(event, dict) and event["primaryCode"] == 0 for event in trace)
+        assert isinstance(trace[1], dict)
+        assert trace[1]["rows"] == ([] if expected is None else [[{"integer": {"value": expected}}]])
+        # Both commands succeeded. The same trace applies to the continuing runner,
+        # which checks the recorded database against every permitted execution.
+        case = {**model_case(record, translator), "continues": True}
+        assert compiled_many([case], runtime_root)[0]["verdict"] == "AGREE"

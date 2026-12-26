@@ -44,6 +44,7 @@ public import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 public import Belay.Sqlite.Model.Mutation.Writes.ConstraintMessageLaws
 public import Belay.Sqlite.Model.Mutation.Writes.CopyInsertLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
+public import Belay.Sqlite.Model.Mutation.Writes.InsertConsumerLaws
 public import Belay.Sqlite.Model.Mutation.Writes.InsertProductionLaws
 public import Belay.Sqlite.Model.Mutation.Writes.IntegrityCheckLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralInsertFitsLaws

@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Mutation.Writes.InsertConsumerLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 import all Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
@@ -138,7 +139,7 @@ private theorem outcome_empty (db : Database) (target : Nat) (t : Table)
     insertSelectOutcome x a db target t cells [] algorithm rules plain ⟨[], none⟩ =
       insertSelectOutcome y b db target t cells [] algorithm rules plain ⟨[], none⟩ := by
   cases rules <;>
-    simp only [insertSelectOutcome, insertSelectRows, List.map_nil, LiteralData.upsertSteps,
+    simp only [insertSelectOutcome, LiteralData.insertStream_eq, insertSelectRows, List.map_nil, LiteralData.upsertSteps,
       Option.map_none, Option.map_some, insertKeys, rowsKeys, automaticWork, Resolved.WriteRules.frame,
       runRows, runFocused, ↓reduceIte, runLocalRows, List.foldlM_nil]
 

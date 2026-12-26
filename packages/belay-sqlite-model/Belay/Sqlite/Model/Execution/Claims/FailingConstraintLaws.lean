@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Mutation.Writes.InsertConsumerLaws
 public import Belay.Sqlite.Model.Execution.Claims.FailingConstraints
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Exec
@@ -105,7 +106,7 @@ theorem failingConstraints_ne_nil {clock : Int} {counters : Counters} {parameter
         cases list with
         | nil => simp [productions] at failed; cases failed.1; simp [ExecutionError.isConstraint] at constraint
         | cons first others =>
-          simp only [productions, insertSelectOutcome, StatementRun.withKeys, Option.map_none] at failed ⊢
+          simp only [productions, insertSelectOutcome, LiteralData.insertStream_eq, StatementRun.withKeys, Option.map_none] at failed ⊢
           generalize Resolved.statementContext clock counters parameters database subqueries = context at *
           cases summary : LiteralData.upsertSummary table (LiteralData.upsertSteps context (database.keys target table)
               (database.catalog.writePolicy target table.shape algorithm) clauses table
