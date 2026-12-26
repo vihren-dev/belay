@@ -1,4 +1,4 @@
-"""The files of the model's bag module import each other, shared ND facades and Lean's prelude.
+"""Bags imports its own files, approved Core facades and Lean's prelude.
 
 The module `Belay.Sqlite.Model.Bags` gives the meaning of query results as bags, without SQLite
 values or syntax. So it must not depend on the rest of the model, and the rest of the model can use
@@ -96,20 +96,33 @@ def test_problems_name_each_other_module_and_each_unknown_file() -> None:
         "Belay/Sqlite/Model/Bags.Other", "Init.Extra", "/other/Init.olean: outside the search path"]
 
 
+def core_facades(path: Path) -> tuple[tuple[str, ...], ...]:
+    """ADR 0037 D10 lets assignment laws use the shared representation contract."""
+    if path.stem.endswith("Laws"):
+        return (*ND_FACADES, ("Belay", "Core", "Symbolic"))
+    return ND_FACADES
+
+
 @pytest.mark.unit
-def test_bags_can_import_only_the_two_nd_facades_from_core() -> None:
-    """The compiler path check rejects a shared proof file even when the ND facade is allowed."""
+def test_bags_reserve_symbolic_for_laws() -> None:
+    """Executable files cannot import Symbolic. Neither kind may use private Core modules."""
     roots = (Path("/core"),)
     printed = ("/core/Belay/Core/Nondeterminism.olean\n/core/Belay/Core/Nondeterminism/Exec.olean\n"
-               "/core/Belay/Core/Nondeterminism/Laws.olean\n")
-    assert import_problems(printed, roots, (BAG_PARTS,), ND_FACADES) == ["Belay/Core/Nondeterminism/Laws"]
+               "/core/Belay/Core/Nondeterminism/Laws.olean\n/core/Belay/Core/Symbolic.olean\n"
+               "/core/Belay/Core/Symbolic/Private.olean\n")
+    laws = core_facades(Path("AssignmentLaws.lean"))
+    executable = core_facades(Path("Assignment.lean"))
+    assert import_problems(printed, roots, (BAG_PARTS,), laws) == [
+        "Belay/Core/Nondeterminism/Laws", "Belay/Core/Symbolic/Private"]
+    assert import_problems(printed, roots, (BAG_PARTS,), executable) == [
+        "Belay/Core/Nondeterminism/Laws", "Belay/Core/Symbolic", "Belay/Core/Symbolic/Private"]
 
 
 @pytest.mark.integration
 @pytest.mark.kernel
 @pytest.mark.requires_lean("compiler")
-def test_bag_files_import_only_bags_shared_nd_and_the_prelude(runtime_root: Path, lean_sysroot: Path) -> None:
-    """Check direct imports of installed bag sources against exact ND facades, bags and Init."""
+def test_bag_files_import_only_bags_core_facades_and_the_prelude(runtime_root: Path, lean_sysroot: Path) -> None:
+    """Check installed bag sources against the exact Core facades permitted for each file."""
     package = runtime_root / "packages/belay-sqlite-model"
     library = package / ".lake/build/lib/lean"
     require_file(library / "Belay/Sqlite/Model.olean")
@@ -123,5 +136,5 @@ def test_bag_files_import_only_bags_shared_nd_and_the_prelude(runtime_root: Path
     for path in files:
         printed = printed_imports(path, package, library, lean_sysroot)
         problems += [f"{path.relative_to(sources)}: {problem}"
-                     for problem in import_problems(printed, search_roots, (BAG_PARTS,), ND_FACADES)]
+                     for problem in import_problems(printed, search_roots, (BAG_PARTS,), core_facades(path))]
     assert problems == [], f"invalid imports of the bag module: {problems}"
