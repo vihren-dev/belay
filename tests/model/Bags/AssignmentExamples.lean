@@ -13,13 +13,28 @@ independently of its position in the list of pairs. -/
 private def completions (s : Assignment Nat) : List (List (Nat × Nat)) :=
   (permutationsOf s.pool).map fun rows => s.pins ++ s.slots.zip rows
 
+/-- Compare {name}`Assignment.answers` with the concrete replies before
+conditioning, then {name}`Assignment.observe` with the filtered layouts.
+An unknown slot outside the group must return a single absent reply. -/
+private def point (s : Assignment Nat) (tables : List (List (Nat × Nat))) (k : Nat) : Bool :=
+  let read := fun (t : List (Nat × Nat)) => (t.find? (fun p => p.1 == k)).map Prod.snd
+  let expected := (tables.map read).eraseDups
+  (s.answers k).eraseDups.isPerm expected &&
+  (none :: expected).all fun o =>
+    let kept := (s.observe k (· == o)).flatMap completions
+    let matching := tables.filter (fun t => read t == o)
+    kept.all (fun a => matching.any (a.isPerm ·)) && matching.all (fun a => kept.any (a.isPerm ·))
+
 /-- Check both inclusions for {name}`Assignment.pin` and check that
 {name}`Assignment.sample` gives a surviving table. At each read the
-reference calculation filters concrete tables by the observed pair. -/
+reference calculation filters concrete tables by the observed pair.
+Compare {name}`Assignment.answers` and {name}`Assignment.observe` at each
+key in the probes, including after the last pin. -/
 private def agrees (probes : List (Nat × Nat)) (depth : Nat)
     (s : Assignment Nat) (tables : List (List (Nat × Nat))) : Bool :=
   let actual := completions s
-  tables.any (fun t => t.isPerm s.sample) &&
+  (probes.map Prod.fst).eraseDups.all (point s tables) &&
+    tables.any (fun t => t.isPerm s.sample) &&
     tables.all (fun t => actual.any (fun u => t.isPerm u)) &&
     actual.all (fun t => tables.any (fun u => t.isPerm u)) &&
     match depth with
