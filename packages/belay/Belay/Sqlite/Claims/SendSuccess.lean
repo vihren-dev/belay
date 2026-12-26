@@ -3,7 +3,7 @@ import Belay.Sqlite.Claims.DerivedColumnMigration
 set_option doc.verso true
 
 /-! Fresh-run claims about sent scripts that succeed (ADR 0017, S6). When a script succeeds from the start
-of a fresh run, every raw or concrete branch of the sent program reaches the connection of the model run, so
+of a fresh run, every permitted branch of the sent program reaches the connection of the model run, so
 a claim about the final database needs only the database of that run. A migration that adds a derived column has an
 exact reached database. -/
 
@@ -20,8 +20,8 @@ success gives a value and an error-free trace to every branch ({name}`Sql.succee
 theorem Sql.ifOk_send_of_success (db : Database) (env : Env) (statements : List (Syntax.Statement × List Value))
     (single : ∀ entry ∈ statements, entry.1.isInsertSelect = false)
     (success : (sendStatements statements).SucceedsFrom env.clock 0 (db.raw.connection env.counters))
-    {post : List Output → ExecutionContext → Prop}
-    (reached : ∀ (outputs : List Output) (final : ExecutionContext),
+    {post : List Reply → ExecutionContext → Prop}
+    (reached : ∀ (outputs : List Reply) (final : ExecutionContext),
       final.connection = (runScriptFrom runContext env.clock 0 (db.raw.connection env.counters) statements).connection →
       final.connection.state.database.Valid Profile.pinned → post outputs final) :
     (send ⟨statements⟩).ifOk post (ExecutionContext.initial db env) := by
@@ -54,8 +54,8 @@ theorem ifOk_send_derivedColumn (tableName : Identifier) (definition : Syntax.Co
     (db : Database) (env : Env) (site : Site db.raw tableName definition value)
     (success : (send (migration tableName definition value addValues updateValues triggers)).SucceedsFrom
       env.clock 0 (db.raw.connection env.counters))
-    {post : List Output → ExecutionContext → Prop}
-    (reached : ∀ (outputs : List Output) (final : ExecutionContext),
+    {post : List Reply → ExecutionContext → Prop}
+    (reached : ∀ (outputs : List Reply) (final : ExecutionContext),
       final.connection.state.database = site.reached (triggers.map (·.1)) →
       final.connection.state.database.Valid Profile.pinned → post outputs final) :
     (send (migration tableName definition value addValues updateValues triggers)).ifOk post

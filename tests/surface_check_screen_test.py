@@ -59,7 +59,7 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
         "SQL check: unknown; the check cannot decide the claim on the database `"), \
         blocks["undecided"]
     assert "Prove the claim with sql_run or sql_select" in blocks["undecided"], blocks["undecided"]
-    assert "reaches a query step whose permitted results the check cannot list" in \
+    assert "A sample can miss other permitted rows, row orders or execution paths" in \
         " ".join(blocks["undecided"].split()), blocks["undecided"]
     false_answer(blocks["listed"])
     false_answer(blocks["conjunction"])

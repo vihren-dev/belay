@@ -25,7 +25,7 @@ inductive ShopCall where
 /-- Both calls take no argument and give the outputs of their statement. -/
 @[reducible] def shopSignature : Signature ShopCall where
   Argument _ := Unit
-  Result _ := List Output
+  Result _ := List Reply
 
 /-- The write that adds a customer. It names its columns, so it also works after the stored column
 exists. -/
@@ -47,7 +47,7 @@ def shopPairing : Pairing shopSignature where
     | .findBob => { script := fun _ => findNew, result := id }
 
 /-- The application that adds the customer and looks it up. -/
-def addThenFind : Application shopSignature (List Output) :=
+def addThenFind : Application shopSignature (List Reply) :=
   .call .addBob () fun _ => .call .findBob () fun found => .pure found
 
 /-- The expansion without its two CREATE TRIGGER statements. -/
@@ -64,11 +64,11 @@ expansion, the application in the new interface finds nothing. After the full ex
 customer. Proof sketch: kernel evaluation of the three runs. -/
 theorem missing_trigger_witness :
     ((addThenFind.interp shopPairing.old).runFrom initial.clock initial.index initial.connection).value =
-      some [Output.bag [[.integer 2]]] ∧
+      some [.rows [[.integer 2]]] ∧
     ((Migration.after (send buggyExpansion) (addThenFind.interp shopPairing.new)).runFrom initial.clock
       initial.index initial.connection).value = some [.rows []] ∧
     ((Migration.after (send expansion) (addThenFind.interp shopPairing.new)).runFrom initial.clock
-      initial.index initial.connection).value = some [Output.bag [[.integer 2]]] := by
+      initial.index initial.connection).value = some [.rows [[.integer 2]]] := by
   decide +kernel
 
 /-- The broken expansion does not translate the application, although it succeeds. Plain words: at the
@@ -79,7 +79,7 @@ theorem missing_trigger_is_not_a_translation :
     ¬ Migration.TranslatesAt (send buggyExpansion) (fun _ => True) (addThenFind.interp shopPairing.old)
       (addThenFind.interp shopPairing.new) initial := by
   intro claim
-  have same := congrArg Prod.fst (observationProfile_actual (claim buggy_domain))
+  have same := congrArg Prod.fst (Sql.profile_samples (s := initial) (claim buggy_domain) (by decide +kernel))
   change ((addThenFind.interp shopPairing.old).runFrom initial.clock initial.index initial.connection).value =
     ((Migration.after (send buggyExpansion) (addThenFind.interp shopPairing.new)).runFrom initial.clock
       initial.index initial.connection).value at same
@@ -123,7 +123,7 @@ shop pairing is not a scoped simulation under it. Proof sketch: the scoped agree
 related pair requires the relation after the write, which {name}`relation_after_write` refutes. -/
 theorem relation_is_not_closed : ¬ ScopedSimulation filledRelation shopPairing := by
   intro simulation
-  have closed := (simulation .addBob () initial buggyMigrated relation_holds_at_entry.1).actual.2.2
+  have closed := ((simulation .addBob () initial buggyMigrated relation_holds_at_entry.1).samples (by decide +kernel)).2.2
   have filled := closed.2
   rw [relation_after_write.2] at filled
   cases filled
@@ -157,7 +157,7 @@ theorem witness_outputs :
       ((send buggyExpansion).runFrom initial.clock initial.index initial.connection).connection).value =
         some [.done 1, .rows []] ∧
     ((send oldWitness).runFrom initial.clock initial.index initial.connection).value =
-        some [.done 1, Output.bag [[.integer 2]]] := by
+        some [.done 1, .rows [[.integer 2]]] := by
   decide +kernel
 
 #print axioms buggy_domain

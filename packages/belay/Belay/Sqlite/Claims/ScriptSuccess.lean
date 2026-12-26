@@ -20,28 +20,15 @@ theorem Script.run_outputs (script : Script) (db : Database) (env : Env) :
 /-- For every list of statements, clock, index and connection, if sending the statements succeeds on
 every branch, the model's own run of the statements has no error or ending output. The converse holds
 for statements that have one execution each ({lit}`Sql.succeedsFrom_sendStatements`). Proof sketch:
-induction on the statements; the model's own execution is one of the executions of the first statement, so
-it succeeds, and mapping the accumulated outputs leaves success unchanged. -/
+the sample run succeeds by {name}`Sql.SucceedsFrom.allOk`. Sending the statements preserves the
+model's output list by {name}`Sql.runFrom_send`. -/
 theorem Sql.allOk_of_succeedsFrom_send (statements : List (Syntax.Statement × List Value)) :
     ∀ (clock : Option Clock) (index : Nat) (connection : Connection),
       (sendStatements statements).SucceedsFrom clock index connection →
         (runScriptFrom runContext clock index connection statements).outputs.allOk = true := by
-  induction statements with
-  | nil => intro clock index connection _; simp [runScriptFrom, List.allOk]
-  | cons head tail later =>
-    rcases head with ⟨statement, values⟩
-    intro clock index connection success
-    cases step : runScriptStep runContext clock index connection statement values with
-    | ended reason => simp [sendStatements, Sql.SucceedsFrom, step] at success
-    | continued output next others =>
-      have quiet := (runScriptStep_continued step).2
-      simp only [sendStatements, Sql.SucceedsFrom, step] at success
-      have own := success { output, next } (by simp [RunStep.executions])
-      unfold Sql.ExecutionSucceeds at own
-      have rest := later clock (index + 1) next
-        ((Sql.succeedsFrom_map _ _ _ _ _).mp own.2.1)
-      simp only [runScriptFrom, step]
-      cases output <;> simp_all [List.allOk, Output.isError, Output.endsRun]
+  intro clock index connection success
+  simpa only [Sql.runFrom_send, SqlRun.ofScript] using
+    Sql.SucceedsFrom.allOk _ _ _ _ success
 
 /-- For every list of statements with one execution each ({name}`ScriptConditionsWith` for statements that
 are no INSERT from a query without rules), clock, index and connection, sending the statements
@@ -55,21 +42,24 @@ theorem Sql.succeedsFrom_sendStatements (statements : List (Syntax.Statement × 
       ScriptConditionsWith (fun _ => True) (fun _ _ _ resolved _ => resolved.fromQuery = false) runContext clock index connection statements →
       ((sendStatements statements).SucceedsFrom clock index connection ↔
         (runScriptFrom runContext clock index connection statements).outputs.allOk = true) := by
-  induction statements with
-  | nil => intro clock index connection _; simp [sendStatements, Sql.SucceedsFrom, runScriptFrom, List.allOk]
+  intro clock index connection single
+  refine ⟨Sql.allOk_of_succeedsFrom_send statements clock index connection, ?_⟩
+  induction statements generalizing index connection with
+  | nil => simp [sendStatements, Sql.SucceedsFrom]
   | cons head tail later =>
     rcases head with ⟨statement, values⟩
-    intro clock index connection single
     simp only [sendStatements, runScriptFrom]
     cases step : runScriptStep runContext clock index connection statement values with
-    | ended reason => simp [Sql.SucceedsFrom, step, List.allOk, Output.isError, Output.endsRun]
+    | ended reason => simp [List.allOk, ResponseStatus.ok, Output.endsRun]
     | continued output next others =>
-      have quiet := (runScriptStep_continued step).2
       obtain ⟨noOthers, restSingle⟩ := ScriptConditionsWith.single_step single step
       rw [Sql.succeedsFrom_continued step noOthers]
-      unfold Sql.ExecutionSucceeds
-      simp only [Sql.succeedsFrom_map, later clock (index + 1) next restSingle]
-      cases output <;> simp_all [List.allOk, Output.isError, Output.endsRun]
+      simp only [List.allOk, List.all_cons, ResponseStatus.ok, Bool.and_eq_true]
+      rintro ⟨⟨ok, _⟩, tailOk⟩
+      refine ⟨by simpa using ok, ?_⟩
+      apply (Reply.checked_iff _ _ output (Reply.continued_sample step {output, next} List.mem_cons_self)).mpr
+      intro reply _
+      exact (Sql.succeedsFrom_map _ _ _ _ _).mpr (later _ _ restSingle tailOk)
 
 /-- For every script and database predicate, when no statement of the script is written as INSERT from a query,
 the script succeeds exactly when its public
@@ -168,7 +158,7 @@ theorem Script.createIndex_allOk_iff {script : Script} {name tableName : Identif
     CreateIndexConditions runContext db.raw name unique tableName terms filter at output
   cases step : runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
       (.createIndex name unique tableName terms filter ifNotExists) parameters <;>
-    simpa [runScriptFrom, step, RunStep.output, List.allOk, Output.isError, Output.endsRun] using output
+    simpa [runScriptFrom, step, RunStep.output, List.allOk, ResponseStatus.ok, Output.isError, Output.endsRun] using output
 
 /-- For every one-statement CREATE INDEX script, with or without {lit}`IF NOT EXISTS`, and
 database predicate, the script succeeds exactly when every database satisfying the predicate

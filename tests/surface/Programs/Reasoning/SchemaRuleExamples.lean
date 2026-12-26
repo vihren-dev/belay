@@ -26,12 +26,12 @@ example (state : ResolveState) (renamed : Catalog) :
 example (ctx : ExecutionContext) (stmt : Syntax.Statement) (target : Nat) (name : Identifier)
     (shape : CatalogTable) (after : ResolveState) (valid : ctx.connection.state.Holds (Model.Database.Valid Profile.pinned))
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.createTable target name shape, after)) :
-    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.all (fun o => !o.isError) = true) ctx := by
+    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.allOk = true) ctx := by
   obtain ⟨atEnd, aligned⟩ := step_guards_hold found rfl valid.1
   refine Sql.check_send_of_rule (runScriptStep_createTable_eq found) valid (by simp [atEnd, aligned, RunStep.continues])
     ?_
   simp only [atEnd, aligned, and_self, ite_true]
-  refine Sql.sendReached_single ?_ fun _ => by simp [Output.isError]
+  refine Sql.sendReached_single ?_ fun _ => by rfl
   intro _ same
   cases same
 
@@ -40,14 +40,14 @@ example (ctx : ExecutionContext) (stmt : Syntax.Statement) (target : Nat) (name 
 example (ctx : ExecutionContext) (stmt : Syntax.Statement) (target : Nat) (name : Identifier)
     (shape : CatalogTable) (after : ResolveState) (valid : ctx.connection.state.Holds (Model.Database.Valid Profile.pinned))
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.createTable target name shape, after)) :
-    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.all (fun o => !o.isError) = true) ctx := by
+    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.allOk = true) ctx := by
   sql_run [found]
   case success => rfl
 
 example (ctx : ExecutionContext) (stmt : Syntax.Statement) (renamed : Catalog) (after : ResolveState)
     (valid : ctx.connection.state.Holds (Model.Database.Valid Profile.pinned))
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.rewrite renamed, after)) :
-    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.all (fun o => !o.isError) = true) ctx := by
+    (send ⟨[(stmt, [])]⟩).check (fun outputs _ => outputs.allOk = true) ctx := by
   sql_run [found]
   case success => rfl
 

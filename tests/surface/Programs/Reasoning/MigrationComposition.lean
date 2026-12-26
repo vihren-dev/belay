@@ -11,26 +11,27 @@ open Belay.Sqlite Belay.Sqlite.Model ExecutionViewComparisonExamples
 on this fixture's connection. Proof sketch: invert its deterministic output and pure tail. -/
 theorem one_unique (clock : Option Clock) (index : Nat) (result : SqlRun Nat) :
     one.Branch clock index initial.connection result ↔
-      result = { outputs := [Output.bag [[1]]], connection := initial.connection, value := some 7 } := by
+      result = { outputs := [Output.bag [[1]]], replies := [.rows [[1]]], connection := initial.connection, value := some 7 } := by
   have step : let (statement, values) := (sql r"SELECT 1").statements[0]
       runScriptStep runContext clock index initial.connection statement values =
         .continued (Output.bag [[1]]) initial.connection [] := rfl
   constructor
   · intro branch
     obtain ⟨selected, later, choice, tail, rfl⟩ := (Sql.branch_continued_iff step result).mp branch
-    have selectedEq : selected = Output.bag [[1]] := by simpa [OutputChoice, Output.bag] using choice
+    have selectedEq : selected = .rows [[1]] :=
+      (Reply.allowed_rows_iff_of_unique (r := [Bags.Bag.ofList [[1]]]) (by decide +kernel) selected).mp choice
     subst selected
     have laterEq := (Sql.branch_pure_iff 7 _ _ _ later).mp tail
     subst later
     rfl
   · rintro rfl
-    exact Sql.Branch.continued_own (rest := fun _ => .pure 7) step (.actual _) (.pure 7 _ _ _)
+    exact Sql.Branch.continued_own (rest := fun _ => .pure 7) step (selected := .rows _) (arrange_sampleRows _) (.pure 7 _ _ _)
 
 /-- Two copies of the constant query also have one complete branch, with two raw steps.
 Proof sketch: split bind and use the one-step classification for both segments. -/
 theorem two_unique (clock : Option Clock) (index : Nat) (result : SqlRun Nat) :
     (Migration.after one one).Branch clock index initial.connection result ↔
-      result = { outputs := [Output.bag [[1]], Output.bag [[1]]], connection := initial.connection, value := some 7 } := by
+      result = { outputs := [Output.bag [[1]], Output.bag [[1]]], replies := [.rows [[1]], .rows [[1]]], connection := initial.connection, value := some 7 } := by
   rw [Migration.after, Sql.branch_bind_iff]
   simp only [one_unique, exists_eq_left]
   rfl
@@ -45,9 +46,6 @@ theorem one_preserves : Migration.PreservesOn one connected one := by
   intro state entry
   have connection : state.connection = initial.connection := entry.1
   apply observationProfile_eq_iff.mpr
-  constructor
-  · cases state with
-    | mk clock index current outputs => cases connection; rfl
   · intro observed
     change (∃ result, one.Branch state.clock state.index state.connection result ∧ _) ↔
       (∃ result, (Migration.after one one).Branch state.clock state.index state.connection result ∧ _)

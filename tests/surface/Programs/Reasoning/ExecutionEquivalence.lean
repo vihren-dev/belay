@@ -1,3 +1,4 @@
+import Belay.Sqlite.Claims.Determinism
 import ExecutionBranches
 import Belay.Sqlite.Claims.Equivalence
 import Belay.Sqlite.Claims.ExecutionObservations
@@ -9,16 +10,16 @@ set_option exponentiation.threshold 2048
 namespace ExecutionExamples
 open Belay.Sqlite Belay.Sqlite.Model
 
-/-- Only a selected concrete second row executes this suffix; the actual raw wrapper returns. -/
+/-- Only a selected concrete second row executes this suffix; the first row returns. -/
 def alternateSuffix (suffix : Script) : Sql Unit := observe.bind fun output =>
-  if output == Output.bag [[2]] then (send suffix).map fun _ => () else .pure ()
+  if output == Reply.rows [[2]] then (send suffix).map fun _ => () else .pure ()
 
 /-- One alternative stops at random, while the actual branch returns unit. -/
 def failsRandom : Sql Unit := alternateSuffix (sql r"SELECT random()")
 /-- The same alternative stops for a distinct unsupported OFFSET. -/
 def failsOffset : Sql Unit := alternateSuffix (sql r"SELECT 1 LIMIT 1 OFFSET -1")
 
-/-- The actual raw branch cannot distinguish these programs. -/
+/-- The sampled branch cannot distinguish these programs. -/
 theorem same_actual : failsRandom.runFrom daily.clock 0 initial.connection =
     failsOffset.runFrom daily.clock 0 initial.connection := rfl
 
@@ -34,14 +35,16 @@ theorem same_failed_checks (post : Unit → ExecutionContext → Prop) :
 def randomOutcome : SqlRun Unit :=
   let suffix := ((send (sql r"SELECT random()")).map fun _ => ()).runFrom
     daily.clock 1 initial.connection
-  { suffix with outputs := Output.bag [[2]] :: suffix.outputs }
+  { suffix with
+    outputs := .oneOf [orderedResult [[1]], orderedResult [[2]]] :: suffix.outputs
+    replies := .rows [[2]] :: suffix.replies }
 
 /-- The raw-step relation includes the alternative stopped trace. -/
 theorem random_branch : failsRandom.Branch daily.clock 0 initial.connection randomOutcome := by
   exact second_branch.bind_return rfl _ (Sql.Branch.actual _ _ _ _)
 
 /-- The same full outcome is not a branch of the other program: its failure reason differs.
-Proof sketch: invert bind and the three LIMIT observations. Only the second concrete row
+Proof sketch: invert bind and the two LIMIT observations. Only the second concrete row
 runs a suffix; its unique stopped outcome has the OFFSET reason rather than the random reason. -/
 theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connection randomOutcome := by
   intro branch
@@ -50,7 +53,7 @@ theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connec
   unfold observe at first
   cases first with
   | stopped step => contradiction
-  | continued step member choice later =>
+  | @continued _ _ _ _ _ _ _ _ _ _ selected _ step member choice later =>
     have actual : runScriptStep runContext daily.clock 0 initial.connection
         (sql r"SELECT x FROM t LIMIT 1").statements[0].1 [] =
         .continued (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]) initial.connection [] := rfl
@@ -58,16 +61,21 @@ theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connec
     cases equal
     cases Sql.Branch.found_eq step member
     cases later
-    simp only [OutputChoice, List.mem_cons, List.not_mem_nil, or_false] at choice
-    rcases choice with rfl | ⟨rows, (rfl | rfl), rfl⟩
+    have candidates : selected = Reply.rows [[1]] ∨ selected = Reply.rows [[2]] := by
+      cases selected with
+      | rows xs =>
+        obtain ⟨ranked, mem, arr⟩ := choice
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+        rcases mem with rfl | rfl
+        · exact Or.inl ((Reply.allowed_rows_iff_of_unique (r := orderedResult [[1]])
+            (permits := fun _ => False) (by decide +kernel) (.rows xs)).mp arr)
+        · exact Or.inr ((Reply.allowed_rows_iff_of_unique (r := orderedResult [[2]])
+            (permits := fun _ => False) (by decide +kernel) (.rows xs)).mp arr)
+      | done | error => contradiction
+    rcases candidates with rfl | rfl
     all_goals simp [Sql.branch_pure_iff, randomOutcome,
-      show (Output.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]] == Output.bag [[2]]) = false from
-        by decide +kernel,
-      show (Output.rows [Bags.Bag.ofList [[1]]] == Output.bag [[2]]) = false from by decide +kernel,
-      show Output.rows [Bags.Bag.ofList [[2]]] = Output.bag [[2]] from by decide +kernel,
-      show Output.bag [[2]] ≠ Output.rows [Bags.Bag.ofList [[1]]] from by decide +kernel,
-      show Output.bag [[2]] ≠ Output.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]] from
-        by decide +kernel] at after
+      show (Reply.rows [[1]] == Reply.rows [[2]]) = false from by decide +kernel] at after
+    · exact (by decide +kernel : (2 : Value) ≠ 1) after.2.1.1
     obtain ⟨last, branch, same⟩ := after
     simp only [send, sendStatements, Sql.map] at branch
     have stopped := (Sql.branch_stopped_iff (reason :=
@@ -78,13 +86,13 @@ theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connec
       daily.clock 1 initial.connection).outputs ≠ [.unmodeled
         "a negative literal OFFSET is not modeled; write OFFSET 0 or more, or bind the value to a parameter"] := by
       decide +kernel
-    exact different same.1.1
+    exact different same.1.1.2
 
 /-- Actual equality and equal successful transformers still do not imply complete equivalence. -/
 theorem failed_traces_distinguish : ¬ failsRandom.EquivAt failsOffset initial := by
   intro same
   apply other_branch_absent
-  apply ((observationProfile_id_eq_iff.mp same).2 randomOutcome).mp
+  apply same.transfer
   exact random_branch
 
 /-- A deterministic done step followed by pure has one complete branch. -/
@@ -92,9 +100,13 @@ private theorem unit_step_branch {statement values clock index connection next}
     (step : runScriptStep runContext clock index connection statement values = .continued (.done 0) next [])
     (result : SqlRun Unit) :
     (Sql.exec statement values (fun _ => .pure ())).Branch clock index connection result ↔
-      result = { outputs := [.done 0], connection := next, value := some () } := by
+      result = { outputs := [.done 0], replies := [.done 0], connection := next, value := some () } := by
   rw [Sql.branch_continued_iff step _ rfl]
-  simp [OutputChoice, Sql.branch_pure_iff]
+  have only (selected : Reply) : Reply.Allowed
+      (runScriptPermits runContext clock index connection statement values) (.done 0) selected ↔
+      selected = .done 0 := by
+    cases selected <;> simp [Reply.Allowed, Output.Permits, eq_comm]
+  simp [only, Sql.branch_pure_iff]
 
 /-- Set the connection's enforcement flag and return unit, retaining the done output. -/
 def foreignOn : Sql Unit :=
@@ -112,8 +124,6 @@ theorem same_observations : foreignOn.ObservationEquivAt foreignOff initial := b
   have disabledBranch (result) : foreignOff.Branch daily.clock 0 initial.connection result ↔
       result = foreignOff.runFrom daily.clock 0 initial.connection := unit_step_branch (by rfl) result
   apply observationProfile_eq_iff.mpr
-  constructor
-  · rfl
   · intro observation
     change (∃ result, foreignOn.Branch daily.clock 0 initial.connection result ∧ _) ↔
       (∃ result, foreignOff.Branch daily.clock 0 initial.connection result ∧ _)
@@ -123,7 +133,7 @@ theorem same_observations : foreignOn.ObservationEquivAt foreignOff initial := b
 /-- Full equivalence retains the pragma setting even though all weaker observations agree. -/
 theorem settings_distinguish : ¬ foreignOn.EquivAt foreignOff initial := by
   intro same
-  have setting := congrArg (fun result : SqlRun Unit => result.connection.foreignKeys) (observationProfile_actual same)
+  have setting := congrArg (fun result : SqlRun Unit => result.connection.foreignKeys) (same.samples (by decide +kernel))
   contradiction
 
 /-- A shared continuation reads the omitted setting, refuting unrestricted weaker bind congruence. -/
@@ -131,7 +141,7 @@ theorem observations_do_not_compose :
     ¬ (foreignOn.bind fun _ => single (sql r"PRAGMA foreign_keys")).ObservationEquivAt
       (foreignOff.bind fun _ => single (sql r"PRAGMA foreign_keys")) initial := by
   intro same
-  have value := congrArg Prod.fst (observationProfile_actual same)
+  have value := congrArg Prod.fst (Sql.profile_samples (s := initial) same (by decide +kernel))
   have different : ((foreignOn.bind fun _ => single (sql r"PRAGMA foreign_keys")).runFrom
       daily.clock 0 initial.connection).value ≠
       ((foreignOff.bind fun _ => single (sql r"PRAGMA foreign_keys")).runFrom

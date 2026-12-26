@@ -86,7 +86,7 @@ def tryProof (proposition : Expr) (excluded : Array Name := #[])
   let (profile, observation) ← forallTelescopeReducing proposition fun _ conclusion => do
     let reducible ← whnfR conclusion
     let conclusion ← withTransparency .default <| whnf conclusion
-    pure (conclusion.eq?.any fun (_, left, _) => left.isAppOf ``observationProfile,
+    pure (conclusion.eq?.any fun (_, left, _) => left.isAppOf ``observationProfile || left.isAppOf ``Sql.executions,
       reducible.isAppOf ``Run.returnsResult || reducible.isAppOf ``Run.returnsError)
   let reflexivity ← if profile then `(tactic| (change _ = _; congr; done)) else `(tactic| rfl)
   let triviality ← if profile || observation then `(tactic| with_reducible trivial) else `(tactic| trivial)
@@ -136,10 +136,9 @@ def undecidedReason (database : Database) : String :=
     | some "" => " on the empty database"
     | some text => s!" on the database `{text}`"
     | none => ""
-  s!"the check cannot decide the claim{shown}: a run of the claim reaches a query step whose \
-    permitted results the check cannot list, for example group_concat over rows in any order, \
-    and the search decides only queries that list their results. Prove the claim with \
-    sql_run or sql_select, or supply a counterexample with (db := ...)"
+  s!"the check cannot decide the claim{shown}. A sample can miss other permitted rows, \
+    row orders or execution paths. Prove the claim with sql_run or sql_select, \
+    or supply a counterexample with (db := ...)"
 
 /-! The default proof attempt of the SQL checker: a derived-column law for a claim with a schema premise, the short closing tactics of {name}`Belay.Sqlite.Check.tryProof`, then the
 search of {lit}`sql_auto` on the check of a program or on a claim about the results of a run of a query

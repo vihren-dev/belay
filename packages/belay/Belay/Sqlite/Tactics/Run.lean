@@ -21,16 +21,15 @@ def meaningPremises : List Name := [`resolved, `clocked, `known, `clean, `covere
 
 /-- The names of the hypotheses that the last premise of {name}`Sql.check_query_meaning`
 introduces: the result of the meaning, the fact of the meaning, the list of rows, the fact that
-the result permits the list, the output of the step, and the fact that the output shows the
-canonical form of the result. -/
-def meaningNames : List Name := [`meant, `meaning, `rows, `arranged, `chosen, `shows]
+the result permits the list. -/
+def meaningNames : List Name := [`meant, `meaning, `rows, `arranged]
 
 /-- Apply {name}`Sql.check_query_meaning` to the check of a query of one SELECT statement with
 its values, and close each premise in {name}`meaningPremises` with the procedure of
 {lit}`sql_select` ({name}`Select.closeSide`), after the projections of the context are reduced,
 so that a premise at the context after an earlier read has no free variable. The result is the
-goal for each permitted ranked result, each arrangement and each output that shows its
-canonical form. A post that reads the trace can use that last hypothesis. The hypotheses are
+goal for each permitted ranked result, and each arrangement. The context retains both
+the descriptor and the reply. The hypotheses are
 introduced ({name}`meaningNames`), and the next context unfolded
 ({name}`ExecutionContext.next`) in the goal and in each hypothesis: its clock, index and
 connection do not depend on the output, so evaluation can read them in the facts of the meaning
@@ -95,6 +94,10 @@ def rowsRead? (goal : MVarId) (statement values : Term) :
     for other in goals do
       unless other == reached || (← other.isAssigned) do throwError "open argument"
     setGoals [reached]
+    evalTactic (← `(tactic| first
+      | refine Reply.all_of_unique ?_ ?_
+        · decide +kernel
+      | intro rows arranged))
     evalTactic (← `(tactic| try dsimp only [ExecutionContext.next]))
     return some (← getMainGoal)
   catch _ =>

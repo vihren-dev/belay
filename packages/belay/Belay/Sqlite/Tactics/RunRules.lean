@@ -93,6 +93,9 @@ partial def ruleCases (hints : Hints) (goal : MVarId) : TacticM (List MVarId) :=
       unless (← getGoals).isEmpty do
         throwError "sql_run: the output can be a choice between results or a permitted result"
       let (_, leaf) ← holds.intro `valid
+      setGoals [leaf]
+      evalTactic (← `(tactic| dsimp only [Reply.Checked]))
+      let leaf ← getMainGoal
       leaf.setTag (if output.isAppOf ``Model.Output.error then `failure else `success)
       return [leaf]
     catch _ =>

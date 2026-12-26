@@ -21,17 +21,17 @@ and the post holds for the output {lean}`Output.done 1` in the context after the
 {name}`itemRow` and counts one change with the id as the last rowid, then the insert checks the post. Proof sketch:
 the bridge with the kind rule of plain INSERT; the site facts and {name}`insertOutcome_of_fits` with
 {name}`items_fits` select the success case of the rule. -/
-theorem insert_new_check {clock : Option Clock} {index : Nat} {counters : Counters} {outputs : List Output}
-    {rows : List (List Row)} {id : Int64} {name : String} {post : List Output → ExecutionContext → Prop}
+theorem insert_new_check {clock : Option Clock} {index : Nat} {counters : Counters} {outputs : List Output} {replies : List Reply}
+    {rows : List (List Row)} {id : Int64} {name : String} {post : List Reply → ExecutionContext → Prop}
     (valid : (Database.Raw.connection { catalog := itemsCatalog, rows } counters).state.Holds
       (Model.Database.Valid Profile.pinned))
     (fresh : ∀ row ∈ rows.getD 0 [], row.rowid ≠ id.toInt)
     (holds : post [.done 1] (ExecutionContext.next ⟨clock, index, Database.Raw.connection { catalog := itemsCatalog, rows }
-      counters, outputs⟩ (.done 1) ((Database.Raw.connection { catalog := itemsCatalog, rows } counters).afterWrite
+      counters, outputs, replies⟩ (.done 1) (.done 1) ((Database.Raw.connection { catalog := itemsCatalog, rows } counters).afterWrite
         (({ catalog := itemsCatalog, rows } : Model.Database).setRows 0 (rows.getD 0 [] ++ [itemRow id name]))
         { changes := some 1, total := 1, lastRowid := some id.toInt }))) :
     (send (insertItem id name)).check post ⟨clock, index, Database.Raw.connection { catalog := itemsCatalog, rows } counters,
-      outputs⟩ := by
+      outputs, replies⟩ := by
   unfold insertItem
   refine Sql.check_send_of_rule (runScriptStep_plainInsert_eq (target := 0) (rows := itemCells) (subqueries := [])
     (by rfl)) valid ?_ ?_
@@ -68,17 +68,17 @@ and for all counts with no change the post holds for the output {lean}`Output.er
 connection with the same database and those counts, then the insert checks the post. Proof sketch: the bridge with
 the kind rule of plain INSERT; the site facts and {name}`items_taken_outcome` select the failure case of the rule.
 -/
-theorem insert_taken_check {clock : Option Clock} {index : Nat} {counters : Counters} {outputs : List Output}
-    {rows : List (List Row)} {id : Int64} {name : String} {post : List Output → ExecutionContext → Prop}
+theorem insert_taken_check {clock : Option Clock} {index : Nat} {counters : Counters} {outputs : List Output} {replies : List Reply}
+    {rows : List (List Row)} {id : Int64} {name : String} {post : List Reply → ExecutionContext → Prop}
     (valid : (Database.Raw.connection { catalog := itemsCatalog, rows } counters).state.Holds
       (Model.Database.Valid Profile.pinned))
     (taken : ∃ row ∈ rows.getD 0 [], row.rowid = id.toInt)
     (holds : ∀ counts : Counts, counts.changes = some 0 → post [.error 19] (ExecutionContext.next ⟨clock, index,
-      Database.Raw.connection { catalog := itemsCatalog, rows } counters, outputs⟩ (.error 19)
+      Database.Raw.connection { catalog := itemsCatalog, rows } counters, outputs, replies⟩ (.error 19) (.error 19)
       ((Database.Raw.connection { catalog := itemsCatalog, rows } counters).afterWrite { catalog := itemsCatalog, rows }
         counts))) :
     (send (insertItem id name)).check post ⟨clock, index, Database.Raw.connection { catalog := itemsCatalog, rows } counters,
-      outputs⟩ := by
+      outputs, replies⟩ := by
   unfold insertItem
   refine Sql.check_send_of_rule (runScriptStep_plainInsert_eq (target := 0) (rows := itemCells) (subqueries := [])
     (by rfl)) valid ?_ ?_
@@ -108,7 +108,7 @@ theorem taken_key_fails (id : Int64) (name : String) :
 def createItems : Script := sql r"CREATE TABLE items(id INTEGER PRIMARY KEY, name TEXT)"
 
 /-- The program that creates the table {lit}`items` and then inserts one item. -/
-def createAndInsert (id : Int64) (name : String) : Sql (List Output) := do
+def createAndInsert (id : Int64) (name : String) : Sql (List Reply) := do
   let _ ← send createItems
   send (insertItem id name)
 
@@ -134,7 +134,7 @@ theorem create_then_insert (id : Int64) (name : String) :
   refine Sql.check_send_of_rule (runScriptStep_createTable_eq (target := 0) (name := name! "items")
     (table := itemsShape) (by with_unfolding_all rfl)) (ExecutionContext.initial_holds_valid ⟨_, valid⟩ env) rfl ?_
   refine Sql.sendReached_single (fun _ same => by cases same) fun createdValid => ?_
-  simp only [ExecutionContext.next, ExecutionContext.initial, Connection.withDatabase,
+  simp only [Reply.Checked, ExecutionContext.next, ExecutionContext.initial, Connection.withDatabase,
     Database.createTableWithSequence, Catalog.needsSequence, show itemsShape.autoIncrement = false from rfl,
     Bool.false_and, Bool.false_eq_true, ite_false, Database.createTable,
     Database.Raw.connection, created, List.nil_append] at createdValid ⊢

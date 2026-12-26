@@ -50,8 +50,8 @@ theorem noninitial_bridge (program : Sql Nat) :
 /-- The total-success bridge still requires an unmodeled concrete alternative. -/
 theorem total_alternate : ¬ alternateStops.andOk (fun _ _ => True) initial := by decide +kernel
 
-/-- The total-success bridge still requires an unmodeled actual raw-wrapper continuation. -/
-theorem total_raw : ¬ rawStops.andOk (fun _ _ => True) initial := by decide +kernel
+/-- The total-success bridge still requires a modeled continuation for the first reply. -/
+theorem total_first : ¬ firstStops.andOk (fun _ _ => True) initial := by decide +kernel
 
 /-- A fresh pure program retains its initial database, starts at zero and has an empty trace.
 The postcondition can also use the same complete environment that the helper quantifies. -/
@@ -91,7 +91,7 @@ theorem universal_bridge (program : Sql Nat) (pre : Database → Prop) :
 #print axioms total_prefix
 #print axioms noninitial_bridge
 #print axioms total_alternate
-#print axioms total_raw
+#print axioms total_first
 #print axioms fresh_pure
 #print axioms fresh_as_triples
 #print axioms arbitrary_context_is_not_fresh

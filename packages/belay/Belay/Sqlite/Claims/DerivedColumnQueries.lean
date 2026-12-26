@@ -217,7 +217,7 @@ first statement translates into the second after the migration, when neither sta
 INSERT from a query (such a statement has one execution, and so has each statement of the
 migration). The equal-outputs premise must hold for every clock index after the migration and gets
 the table's row facts; so must the premise of equal predicates of permitted results
-({name}`runScriptPermits`, ADR 0035 D9). The result covers the actual run and every raw or concrete
+({name}`runScriptPermits`, ADR 0035 D9). The result covers every permitted
 branch. Proof sketch: success of the sent script gives the model run; {name}`derivedColumn_state`
 gives its reached connection; every branch reaches the same connection
 ({name}`sendStatements_branch_shape`); and equal step outputs give equal observations
@@ -270,7 +270,7 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
         (migration_noInsertSelect _ _ _ _ _ _)) reached
   have database : run.connection.state.database = site.reached (triggers.map (·.1)) := by
     rw [hconn]
-  obtain ⟨actual, branches⟩ := sendStatements_single_observations original replacement originalParameters
+  obtain ⟨_, branches⟩ := sendStatements_single_observations original replacement originalParameters
     replacementParameters env.clock env.clock 0 (0 + run.outputs.length) (db.raw.connection env.counters)
     run.connection
     (fun _ _ _ step => by
@@ -285,7 +285,6 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
     env.clock 0 (db.raw.connection env.counters)
   obtain ⟨sameConnection, sameCount⟩ := uniform _ actualBranch
   refine Migration.translatesAt_of_observations _ _ _ (ExecutionContext.initial db env) success
-    (by dsimp only [ExecutionContext.initial]; rw [sameConnection, sameCount]; exact actual)
     fun observation => (branches observation).trans ⟨?_, ?_⟩
   · intro ⟨result, branch, seen⟩
     exact ⟨_, actualBranch, result, by dsimp only [ExecutionContext.initial]; rw [sameConnection, sameCount]; exact branch, seen⟩
@@ -295,8 +294,7 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
 
 /-- For every class of valid databases that each give a {name}`Site`, complete environment and read
 that is moved by {name}`Site.LookupMove` for the site of the database, if the migration succeeds,
-then the original statement and the replacement statement have equal actual values and traces and
-the same set of branch observations. The statements are read-only. The class of databases and its
+then the original statement and the replacement statement have the same set of branch observations. The statements are read-only. The class of databases and its
 site for each database are arguments, so a caller can use a narrower description of a site than the
 general one, such as one that names the id and the source column. Plain words: for every such
 database and environment, if the migration succeeds, the read before it gives the same result as the
@@ -330,8 +328,7 @@ theorem queryTranslates (tableName : Identifier) (definition : Syntax.ColumnDefi
           (lookup.listed env.clock 0 rfl)
 
 /-- For every class of valid databases that each give a {name}`Site`, complete environment and read that
-{name}`Site.ReadPreserved` keeps for the site of the database, if the migration succeeds, then the read gives the same actual
-value and trace and the same set of branch observations after the migration as before it. Proof sketch:
+{name}`Site.ReadPreserved` keeps for the site of the database, if the migration succeeds, then the read gives the same set of branch observations after the migration as before it. Proof sketch:
 {name}`translatesAt_of_outputs` with {name}`Model.derivedColumn_preserved_outputs` and
 {name}`runScriptPermits_iff_of_output_eq`. -/
 theorem queryPreserves (tableName : Identifier) (definition : Syntax.ColumnDefinition) (value : Syntax.Expr)

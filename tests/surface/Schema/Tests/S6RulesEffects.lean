@@ -97,7 +97,7 @@ theorem add_note_keeps_old_cells :
       addNoteStatement = .ok (.addColumn 0 noteColumn false, after) := ⟨_, rfl⟩
   refine Sql.check_send_of_rule (statement := addNoteStatement) (values := []) (runScriptStep_addColumn_eq found)
     (ExecutionContext.initial_holds_valid _ _) rfl ?_
-  apply Sql.sendReached_single (by intro _ same; cases same)
+  refine Sql.sendReached_single (by intro _ same; cases same) ?_
   intro _ _
   rfl
 

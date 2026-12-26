@@ -103,7 +103,7 @@ theorem signup_keeps_global (e : String) :
     | exact trivial
     | refine Sql.sendReached_single (fun _ same => by cases same) fun valid allOk => ?_
   · exact (Holds.reached_iff_holds_of_valid _ _ _ valid.1).2 (site.keeps_of_valid valid.1 rfl)
-  · simp [ExecutionContext.next, List.allOk, Output.isError] at allOk
+  · simp [ExecutionContext.next, List.allOk, ResponseStatus.ok, Output.isError] at allOk
 
 /-- In {name}`nullableUnique` no email has two live accounts before the signup of {lit}`a@x`, the signup succeeds, and
 afterwards two live accounts have the email: an ordinary {lit}`UNIQUE` over a column that can be NULL does not keep the

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Claims.Determinism
 import Belay.Sqlite.Program.Database
 import Belay.Sqlite.Check.AssertionTests
 
@@ -145,14 +146,7 @@ def decideCertified (proposition : Expr) (excluded : Array Name := #[])
   let trueRefl := mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Bool) (mkConst ``Bool.true)
   certify proposition (mkApp3 (mkConst ``of_decide_eq_true) reduced decision trueRefl) excluded excludedLocals
 
-/-! Refute an equivalence claim by the runs that differ. The equivalence relations between programs
-are equalities of profiles, whose first components are their actual observations. A false claim at a
-concrete context can have actual runs that differ, and a decision procedure shows the difference. A claim
-whose actual runs agree and whose branches differ is not refuted here. -/
-
-/-- The equivalence relations between two programs at a context. Each compares profiles whose first components
-observe the actual runs of the programs. The two programs are the second and third explicit arguments,
-and the context is the last. -/
+/-- Relations eligible for a sample comparison with a singleton certificate. -/
 def programRelationNames : Array Name :=
   #[``Sql.EquivAt, ``Sql.ObservationEquivAt, ``Sql.View.EquivAt, ``Sql.View.ObservationEquivAt]
 
@@ -188,15 +182,22 @@ def refuteDifference (excluded : Array Name) (excludedLocals : Array FVarId) :
 state of the connection and its database. -/
 def actualRunNesting : Nat := 6
 
-/-- A proof of {lit}`False` from a proof of an equivalence claim, when the actual runs of the claim differ at
-its concrete context. The difference is decided and certified in the kernel. The result is none when the
-claim is no such relation. A relation whose actual runs agree, or that no decision procedure compares,
-throws, because it gives no refutation. -/
+/-- The comparison is conditional on one side admitting only its sample.
+The screen computes the condition and the certificate proves it independently. -/
+def sampleComparison (claimed : Expr) : MetaM Expr := do
+  let proposition ← instantiateMVars (← inferType claimed)
+  if proposition.isAppOf ``Sql.EquivAt then mkAppM ``Sql.EquivAt.samples #[claimed]
+  else mkAppM ``Sql.profile_samples #[claimed]
+
+/-- Certify a differing witness when one side has a unique execution.
+Failure to certify uniqueness leaves the comparison open. -/
 def refuteByActualRun? (claimed : Expr) (excluded : Array Name := #[]) (excludedLocals : Array FVarId := #[]) :
     MetaM (Option Expr) := do
   let proposition ← instantiateMVars (← inferType claimed)
   unless programRelationNames.any proposition.getAppFn.isConstOf do return none
-  let actual ← mkAppM ``observationProfile_actual #[claimed]
+  let comparison ← sampleComparison claimed
+  let type ← inferType comparison
+  let actual := mkApp comparison (← decideCertified type.bindingDomain! excluded excludedLocals)
   let some (_, left, right) := (← inferType actual).eq?
     | throwError "Cannot compare actual observations for this SQL relation; supply an explicit proof"
   let different ← refuteDifference excluded excludedLocals actualRunNesting left right

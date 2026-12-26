@@ -81,7 +81,7 @@ theorem deleteStep {catalog : Database} {stmt : Syntax.Statement} {p : Option Re
     Resolved.subqueriesPlain, List.all_nil, Bool.true_and,
     show Resolved.statementContext 0 {} args s.connection.state.database [] = ctx from rfl, ready, ite_true] at step
   apply Sql.check_send_of_rule step input.valid rfl
-  apply Sql.sendReached_single (by intros; simp)
+  refine Sql.sendReached_single (by intros; simp) ?_
   intro valid
   constructor
   · simp only [ExecutionContext.next, List.getLast?_append, List.getLast?_cons, Option.some_or]
@@ -110,21 +110,25 @@ namespace Belay.Sqlite
 open Model hiding Database
 open CompiledScript
 
-/-- The profile of an unordered SELECT that succeeds with a given bag of rows.
-The actual output is the bag of the rows ({name}`Output.bag`), and it is the sole permitted output. -/
-def LastOutputPlan.rowBag (rows : List (List Value)) : Option Output × (Option Output → Prop) :=
-  let last := some (Output.bag rows)
-  (last, fun o => last = o)
+/-- All final replies of an unordered SELECT with this bag of rows. -/
+def LastOutputPlan.rowBag (rows : List (List Value)) : Option (Option Reply) → Prop :=
+  listed (Output.bag rows)
 
-/-- For any two bags of rows, their deterministic last-output profiles agree exactly when
-the lists are permutations. Proof sketch: compare the actual outputs and use the
-characterization of {name}`Output.bag_eq_iff_perm` in both directions. -/
+/-- A bag admits precisely its permutations. Proof sketch: remove canonicalization
+and unpack the single tie group. -/
+theorem LastOutputPlan.rowBag_rows_iff (xs ys : List (List Value)) :
+    rowBag xs (some (some (.rows ys))) ↔ ys.Perm xs := by
+  simp [rowBag, listed, Reply.Allowed, Output.Permits, Output.bag, Bags.Ranked.arrange_canon,
+    Bags.Bag.ofList_eq_iff]
+
+/-- Last-reply profiles of two bags agree exactly when the lists are permutations.
+Proof sketch: the left list must be admitted by both. Conversely a permutation
+gives equal descriptors. -/
 theorem LastOutputPlan.rowBag_eq_iff (xs ys : List (List Value)) :
     rowBag xs = rowBag ys ↔ xs.Perm ys := by
   constructor
   · intro same
-    have actual := congrArg Prod.fst same
-    simpa only [rowBag, Option.some.injEq, Output.bag_eq_iff_perm] using actual
+    rw [← rowBag_rows_iff, ← same, rowBag_rows_iff]
   · intro perm
     simp only [rowBag, (Output.bag_eq_iff_perm xs ys).mpr perm]
 
@@ -183,10 +187,7 @@ private theorem selectStep {catalog : Database} {stmt : Syntax.Statement} {args 
     | ended => rw [step] at output; cases output
     | continued => exact ⟨_, _, _, rfl⟩
   · intro selected choice
-    rw [output] at choice
-    obtain rfl | impossible := choice
-    · simp [ExecutionContext.next]
-    · exact impossible.elim
+    simp [ExecutionContext.next, output]
 
 /-- Resolve each statement on the catalog. Compose a plain DELETE with the remaining plan,
 or return its affected-row count when it is the final statement. -/

@@ -70,13 +70,30 @@ theorem no_single_result :
 abbrev itemsScript : Script := sql r"SELECT value FROM items"
 
 /-- The SELECT result bridge applies to this script for every database, environment and
-property of the sample row list. Proof sketch: specialize {name}`Run.returnsResult_query_iff`. -/
+property of each allowed row list. Proof sketch: specialize {name}`Run.returnsResult_query_iff`. -/
 theorem bridge_instance (db : Database) (env : Env)
     (property : List (List Value) → Prop) :
-    (db.run (query itemsScript) env).returnsResult (fun result => property (sampleRows result)) ↔
+    (db.run (query itemsScript) env).returnsResult (fun result => ∀ xs, result.arrange xs → property xs) ↔
       (query itemsScript).check (fun result _ => match result with
         | .ok rows => property rows | .error _ => False) (ExecutionContext.initial db env) :=
   Run.returnsResult_query_iff rfl db env property
+
+open Check
+
+/-- Screen a continuation against the concrete replies of a descriptor.
+No additional rankings are requested in this test. -/
+private def screen (out : Output) (p : Reply → Prop) [DecidablePred p] : TestOutcome :=
+  (SufficientTest.choices (fun _ => False) p (fun _ => inferInstance) out).outcome
+
+-- Passing one order leaves another order unchecked. A failing order is a witness.
+#guard screen (Output.bag [[.integer 1], [.integer 2]]) (fun _ => True) == .undecided
+#guard screen (Output.bag [[.integer 1], [.integer 2]]) (fun _ => False) == .fails
+-- Equal rows admit a single list, and a choice of two singletons can be checked in full.
+#guard screen (Output.bag [[.integer 1], [.integer 1]]) (fun _ => True) == .holds
+#guard screen (.oneOf [orderedResult [[1]], orderedResult [[2]]]) (fun r => r ≠ .rows [[2]]) == .fails
+-- Predicate results may have further choices beyond the sample.
+#guard screen (.permitted []) (fun _ => True) == .undecided
+#guard screen (.permitted []) (fun _ => False) == .fails
 
 #print axioms rows_observed
 #print axioms lists_observed

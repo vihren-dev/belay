@@ -17,9 +17,9 @@ theorem insertReturning_trace (ctx : ExecutionContext) (stmt : Syntax.Statement)
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.insert target rows (head :: tail) subqueries none, after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms insertReturning_trace
 
@@ -34,9 +34,9 @@ theorem upsertReturning_trace (ctx : ExecutionContext) (stmt : Syntax.Statement)
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.upsert target rows clauses (head :: tail) algorithm subqueries none, after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms upsertReturning_trace
 
@@ -50,9 +50,9 @@ theorem updateReturning_trace (ctx : ExecutionContext) (stmt : Syntax.Statement)
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.update target assignments filter (head :: tail) subqueries none, after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms updateReturning_trace
 
@@ -66,9 +66,9 @@ theorem deleteReturning_trace (ctx : ExecutionContext) (stmt : Syntax.Statement)
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.delete target filter (head :: tail) subqueries none, after))
     (modeled : (runScriptStep runContext ctx.clock ctx.index ctx.connection stmt parameters).continues = true) :
     (send ⟨[(stmt, parameters)]⟩).check (fun outputs final =>
-      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.outputs = ctx.outputs ++ outputs) ctx := by
+      ((∃ rows, outputs = [.rows rows]) ∨ (∃ code, outputs = [.error code])) ∧ final.replies = ctx.replies ++ outputs) ctx := by
   sql_run [found, modeled]
-  all_goals first | exact ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
+  all_goals first | exact fun _ _ => ⟨Or.inl ⟨_, rfl⟩, rfl⟩ | exact ⟨Or.inr ⟨_, rfl⟩, rfl⟩
 
 #print axioms deleteReturning_trace
 

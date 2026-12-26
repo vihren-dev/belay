@@ -8,23 +8,21 @@ namespace Belay.Sqlite
 /-- Equal continuation projections give equal projections after the same annotated
 prefix, for every recorded trace and returned value. This statement concerns only
 annotations, not equivalence of the underlying programs. Proof sketch: induction
-on the shared view follows each recorded output to its continuation. -/
+on the shared view follows each recorded reply to its continuation. -/
 theorem Sql.View.project_bind_congr {α β : Type} {program : Sql α} (view : View program)
     (next other : α → Sql β) (later : ∀ value, View (next value))
     (last : ∀ value, View (other value))
-    (equal : ∀ value outputs, (later value).project outputs = (last value).project outputs)
-    (outputs : List Output) :
-    (view.bind next later).project outputs = (view.bind other last).project outputs := by
-  induction view generalizing outputs with
-  | pure value => exact equal value outputs
+    (equal : ∀ value replies, (later value).projectReplies replies = (last value).projectReplies replies)
+    (replies : List Reply) :
+    (view.bind next later).projectReplies replies = (view.bind other last).projectReplies replies := by
+  induction view generalizing replies with
+  | pure value => exact equal value replies
   | exec hidden views hypothesis =>
-    cases outputs with
+    cases replies with
     | nil => rfl
-    | cons output outputs =>
-      simp only [bind, project]
-      split
-      · rfl
-      · rw [hypothesis output outputs]
+    | cons reply replies =>
+      simp only [bind, projectReplies]
+      rw [hypothesis reply replies]
 
 namespace Migration
 
@@ -40,7 +38,7 @@ theorem before_bind {μ α β : Type} (migration : Sql μ) (application : Sql α
   apply Sql.View.equiv_of_program_eq _ _ (Sql.bind_assoc application next _) state
   intro result _
   simp only [beforeView, Sql.View.identity, Sql.View.uniform_bind]
-  exact Sql.View.project_bind_assoc _ _ _ _ _ result.outputs
+  exact Sql.View.project_bind_assoc _ _ _ _ _ result.replies
 
 /-- Moving parentheses after a migration retains the complete projected result.
 The application continuation receives the same value on every branch. Proof sketch:
@@ -52,7 +50,7 @@ theorem after_bind {μ α β : Type} (migration : Sql μ) (application : Sql α)
   apply Sql.View.equiv_of_program_eq _ _ (Sql.bind_assoc migration (fun _ => application) next) state
   intro result _
   simp only [afterView, Sql.View.identity, Sql.View.uniform_bind]
-  exact Sql.View.project_bind_assoc _ _ _ _ _ result.outputs
+  exact Sql.View.project_bind_assoc _ _ _ _ _ result.replies
 
 /-- An application, quiet migration and result-dependent continuation can be grouped
 on either side of the migration. Remembering the application value adds no raw step.
@@ -69,11 +67,11 @@ theorem before_then {μ α β : Type} (migration : Sql μ) (application : Sql α
     exact (Sql.View.project_bind_assoc (Sql.View.identity application)
       (fun value => migration.bind fun _ => .pure value)
       (fun value => (Sql.View.quiet migration).bind (fun _ => .pure value) (fun _ => .pure value))
-      next (fun value => Sql.View.identity (next value)) result.outputs).trans
+      next (fun value => Sql.View.identity (next value)) result.replies).trans
       (Sql.View.project_bind_congr (Sql.View.identity application) _ _ _ _
         (fun value outputs => Sql.View.project_bind_assoc (Sql.View.quiet migration)
           (fun _ => .pure value) (fun _ => .pure value) next
-          (fun value => Sql.View.identity (next value)) outputs) result.outputs)
+          (fun value => Sql.View.identity (next value)) outputs) result.replies)
 
 end Migration
 end Belay.Sqlite
@@ -220,7 +218,7 @@ theorem commutes_pure_migration {μ α : Type} (value : μ) (application : Sql �
   · change application.bind Sql.pure = application
     exact (Sql.bind_pure_map application id).trans (Sql.map_id application)
   · intro result _
-    exact Sql.View.project_bind_pure (Sql.View.identity application) result.outputs
+    exact Sql.View.project_bind_pure (Sql.View.identity application) result.replies
 
 /-- A pure application commutes fully with every migration, retaining its chosen
 return value. This holds on every original migration-success domain. Proof sketch:
@@ -234,7 +232,7 @@ theorem commutes_pure_application {μ α : Type} (migration : Sql μ) (value : �
 returning original application branch reaches the next pattern's domain on its raw
 context. That premise includes success of the migration there; it is a sufficient
 law premise, not a change to the conclusion's original success domain. Both orders
-retain the continuation's value and every actual, raw and concrete branch.
+retain the continuation's value and every permitted branch.
 Proof sketch: commute the tail at the raw reached context, then commute the prefix
 with the identical replacement continuation using full bind congruence. -/
 theorem CommutesAsOn.bind {μ α β : Type} {migration : Sql μ}

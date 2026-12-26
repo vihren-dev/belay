@@ -5,7 +5,7 @@ set_option doc.verso true
 namespace Belay.Sqlite
 open Belay.Sqlite Model
 
-/-- Success from the supplied execution inputs means every raw or concrete branch
+/-- Success from the supplied execution inputs means every branch
 returns and has an error-free new trace. Earlier trace errors impose no condition.
 Proof sketch: apply the existing success/check bridge at an empty observation prefix. -/
 theorem Sql.succeedsFrom_iff_branches {α : Type} (program : Sql α)
@@ -13,7 +13,7 @@ theorem Sql.succeedsFrom_iff_branches {α : Type} (program : Sql α)
     program.SucceedsFrom clock index connection ↔
       ∀ result, program.Branch clock index connection result →
         result.value.isSome = true ∧ result.outputs.allOk = true := by
-  let state : ExecutionContext := ⟨clock, index, connection, []⟩
+  let state : ExecutionContext := { clock, index, connection }
   constructor
   · intro success result branch
     have checked := (program.check_allOk_iff state).mpr ⟨rfl, success⟩
@@ -77,15 +77,18 @@ ensures the trace belongs to this program; arbitrary unmatched trace suffixes ar
 silently discarded. Proof sketch: branch induction removes each successful selected step. -/
 theorem Sql.View.project_quiet_of_allOk {α : Type} {program : Sql α} {clock index connection result}
     (branch : program.Branch clock index connection result) (ok : result.outputs.allOk = true) :
-    (quiet program).project result.outputs = [] := by
+    (quiet program).projectReplies result.replies = [] := by
   induction branch with
-  | pure => rfl
-  | stopped => simp [List.allOk, Output.endsRun] at ok
-  | @continued statement values rest clock index connection actual next others found selected result step member choice later hypothesis =>
-    have parts : selected.isError = false ∧ selected.endsRun = false ∧ result.outputs.allOk = true := by
-      simpa [List.allOk, Bool.and_eq_true, and_assoc] using ok
-    simp only [quiet, uniform, project, parts.1, parts.2.1, Bool.false_eq_true, ↓reduceIte, Bool.not_false, Bool.true_and]
-    exact hypothesis parts.2.2
+  | pure | stopped => rfl
+  | @continued _ _ _ _ _ _ _ _ _ found selected result _ _ choice _ hypothesis =>
+    have parts : found.output.isError = false ∧ found.output.endsRun = false ∧ result.outputs.allOk = true := by
+      simpa [List.allOk, ResponseStatus.ok, and_assoc] using ok
+    cases selected with
+    | rows | done => exact hypothesis parts.2.2
+    | error code =>
+      change found.output = .error code at choice
+      have impossible := parts.1
+      simp [choice, Output.isError] at impossible
 
 end Belay.Sqlite
 
@@ -107,16 +110,17 @@ theorem afterView_observation_of_branch {μ α : Type} (migration : Sql μ) (rep
     {clock : Option Clock} {index : Nat} {connection : Connection} {first : SqlRun μ} {value : μ}
     (before : migration.Branch clock index connection first) (returned : first.value = some value)
     (ok : List.allOk first.outputs = true) (last : SqlRun α) :
-    (afterView migration replacement).observation { last with outputs := first.outputs ++ last.outputs } =
+    (afterView migration replacement).observation { last with
+        outputs := first.outputs ++ last.outputs, replies := first.replies ++ last.replies } =
       last.observation := by
-  have projected : (afterView migration replacement).project (first.outputs ++ last.outputs) = last.outputs := by
+  have projected : (afterView migration replacement).projectReplies (first.replies ++ last.replies) = last.replies := by
     have split := Sql.View.project_bind_return before (Sql.View.quiet migration) returned (fun _ => replacement)
-      (fun _ => Sql.View.identity replacement) last.outputs
+      (fun _ => Sql.View.identity replacement) last.replies
     have quiet := Sql.View.project_quiet_of_allOk before ok
-    simp only [quiet, Sql.View.project_identity, List.nil_append] at split
+    simp only [quiet, Sql.View.projectReplies_identity, List.nil_append] at split
     exact split
-  change (last.value, (afterView migration replacement).project (first.outputs ++ last.outputs)) =
-    (last.value, last.outputs)
+  change (last.value, (afterView migration replacement).projectReplies (first.replies ++ last.replies)) =
+    (last.value, last.replies)
   rw [projected]
 
 /-- If the migration succeeds, then the actual observation of the migration followed by the replacement
@@ -145,13 +149,13 @@ theorem afterView_observation_actual {μ α : Type} (migration : Sql μ) (replac
 /-- If the migration succeeds, then the set of observations of branches of the migration followed by the
 replacement equals the union, over the branches of the migration, of the sets of observations of branches of
 the replacement alone, run at the connection that the migration branch reaches and at the raw index shifted
-by its outputs. This includes every raw and concrete branch of the migration, and the branches can reach
+by its outputs. This includes every branch of the migration, and the branches can reach
 different connections. Proof sketch: split each bind branch with {name}`Sql.branch_bind_iff`; the success
 premise gives the returned value and the quiet outputs of each migration branch, and
 {name}`afterView_observation_of_branch` equates the observations. -/
 theorem afterView_observation_branches {μ α : Type} (migration : Sql μ) (replacement : Sql α)
     (state : ExecutionContext) (success : migration.SucceedsFrom state.clock state.index state.connection)
-    (observation : Option α × List Output) :
+    (observation : Option α × List Reply) :
     (∃ result, (after migration replacement).Branch state.clock state.index state.connection result ∧
         (afterView migration replacement).observation result = observation) ↔
       ∃ first, migration.Branch state.clock state.index state.connection first ∧
@@ -173,21 +177,12 @@ theorem afterView_observation_branches {μ α : Type} (migration : Sql μ) (repl
     exact ⟨_, Sql.Branch.bind_return before hasValue (fun _ => replacement) (last := last) lastBranch,
       (afterView_observation_of_branch migration replacement before hasValue ok last).trans seen⟩
 
-/-- If the migration succeeds at the original context, then an original application translates into a
-replacement after the migration whenever two facts hold. First, the actual observation of the original
-application equals the actual observation of the replacement, run at the connection and shifted raw index
-that the actual run of the migration reaches. Second, the original application has an observation exactly
-when some branch of the migration is followed by a replacement branch, at the connection and shifted raw index
-of that migration branch, with the same observation. The branches of the migration can reach different
-connections. Proof sketch: identity projection leaves the original observations unchanged, and
-{name}`afterView_observation_actual` and {name}`afterView_observation_branches` do the same for the
-replacement after the migration. -/
+/-- Translation holds if every original observation is reachable after some
+migration branch, and conversely. The sample executions can differ.
+Proof sketch: identity preserves the original replies. The replacement profile
+is the union given by {name}`afterView_observation_branches`. -/
 theorem translatesAt_of_observations {μ α : Type} (migration : Sql μ) (original replacement : Sql α)
     (state : ExecutionContext) (success : migration.SucceedsFrom state.clock state.index state.connection)
-    (actual : (original.runFrom state.clock state.index state.connection).observation =
-      (replacement.runFrom state.clock
-        (state.index + (migration.runFrom state.clock state.index state.connection).outputs.length)
-        (migration.runFrom state.clock state.index state.connection).connection).observation)
     (branches : ∀ observation,
       (∃ result, original.Branch state.clock state.index state.connection result ∧
         result.observation = observation) ↔
@@ -196,12 +191,9 @@ theorem translatesAt_of_observations {μ α : Type} (migration : Sql μ) (origin
           result.observation = observation) :
     (Sql.View.identity original).ObservationEquivAt (afterView migration replacement) state := by
   apply observationProfile_eq_iff.mpr
-  constructor
-  · rw [afterView_observation_actual migration replacement state success, ← actual]
-    simp [Sql.View.observation, Sql.View.project_identity, SqlRun.observation]
-  · intro observation
-    rw [afterView_observation_branches migration replacement state success, ← branches]
-    simp [Sql.View.observation, Sql.View.project_identity, SqlRun.observation]
+  intro observation
+  rw [afterView_observation_branches migration replacement state success, ← branches]
+  simp [Sql.View.observation, Sql.View.projectReplies_identity, SqlRun.observation]
 
 /-- A successful migration followed by a fixed pure application value has the same
 weak observations as that pure value when only the migration segment is quiet.
@@ -225,21 +217,19 @@ theorem quiet_return_observation {μ α : Type} (migration : Sql μ) (value : α
       subst last
       apply Prod.ext
       · rfl
-      · change ((Sql.View.quiet migration).bind (fun _ => .pure value) (fun _ => .pure value)).project
-          (first.outputs ++ []) = []
+      · change ((Sql.View.quiet migration).bind (fun _ => .pure value) (fun _ => .pure value)).projectReplies
+          (first.replies ++ []) = []
         rw [Sql.View.project_bind_return before _ returnedValue]
-        simp only [Sql.View.project, List.append_nil, Sql.View.project_quiet_of_allOk before ok]
+        simp only [Sql.View.projectReplies, List.append_nil, Sql.View.project_quiet_of_allOk before ok]
   apply observationProfile_eq_iff.mpr
+  intro seen
   constructor
-  · exact constant _ (Sql.Branch.actual _ _ _ _)
-  · intro seen
-    constructor
-    · rintro ⟨result, branch, equal⟩
-      exact ⟨_, .pure value _ _ _, (constant result branch).symm.trans equal⟩
-    · rintro ⟨result, branch, equal⟩
-      have resultEq := (Sql.branch_pure_iff value _ _ _ result).mp branch
-      subst result
-      exact ⟨_, Sql.Branch.actual _ _ _ _, (constant _ (Sql.Branch.actual _ _ _ _)).trans equal⟩
+  · rintro ⟨result, branch, equal⟩
+    exact ⟨_, .pure value _ _ _, (constant result branch).symm.trans equal⟩
+  · rintro ⟨result, branch, equal⟩
+    have resultEq := (Sql.branch_pure_iff value _ _ _ result).mp branch
+    subst result
+    exact ⟨_, Sql.Branch.actual _ _ _ _, (constant _ (Sql.Branch.actual _ _ _ _)).trans equal⟩
 
 /-- Running the application before a quiet migration preserves its weak observation
 if the migration succeeds after every returning application branch at its exact raw
@@ -263,7 +253,7 @@ theorem before_observation {μ α : Type} (migration : Sql μ) (application : Sq
   have identity := Sql.View.equiv_of_program_eq
     ((Sql.View.identity application).bind Sql.pure (fun value => .pure value))
     (Sql.View.identity application) ((Sql.bind_pure_map application id).trans (Sql.map_id application)) state
-    (fun result _ => Sql.View.project_bind_pure _ result.outputs)
+    (fun result _ => Sql.View.project_bind_pure _ result.replies)
   exact (compared state rfl).trans identity.observation
 
 end Belay.Sqlite.Migration

@@ -77,17 +77,17 @@ theorem premises_give_equal_outputs : outputsOn notBlockedIn premisesHold = outp
 set_option sql.checkBudget 400000 in
 labelled_sql "null-blocked" in
 #sql_check ∀ env : Env, env.Complete →
-  Sql.EquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial nullBlocked env)
+  Sql.ObservationEquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial nullBlocked env)
 
 set_option sql.checkBudget 400000 in
 labelled_sql "null-customer" in
 #sql_check ∀ env : Env, env.Complete →
-  Sql.EquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial nullCustomer env)
+  Sql.ObservationEquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial nullCustomer env)
 
 set_option sql.checkBudget 400000 in
 labelled_sql "collations" in
 #sql_check ∀ env : Env, env.Complete →
-  Sql.EquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial collations env)
+  Sql.ObservationEquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial collations env)
 
 #print axioms premises_give_equal_outputs
 

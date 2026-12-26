@@ -173,6 +173,7 @@ allowed; measure its completed result. Source reduction implies no speedup.
 | ADR 0036 Phase 4, 2026-12-19 (`3291cbce`) | 89,906 | 32,765 | 975 | 123,646 | Surface consolidation removed 1,060 lines. Net growth was **2,049 lines** from the stack base and **2,320 lines** from the last recorded ADR 0035 milestone. |
 | Native SQLite import, 2026-12-19 | 90,120 | 32,804 | 678 | 123,602 | Nix scc 3.7.0 against `d9ed9e42` (123,349 lines in the fixed scope) adds 214 package lines and 39 test lines. The optional reader adds file and memory import. No fixed capability was removed or rescored. [Status](../../plans/20261219-native-import.status.md). |
 | SQLite automatic keys, 2026-12-19 | 90,871 | 33,016 | 678 | 124,565 | A Nix comparison with scc 3.7.0 against the native reader (123,602 lines) adds 751 package and 212 test lines. Both counts exclude the three frozen experiments listed above. The model gains sequence storage, allocation and replay. Ordinary key allocation retains its original path. No new capability score was assigned. [Status](../../plans/20261219-autoincrement.status.md). |
+| ADR 0037 N1–N3, 2026-12-26 (change `nptpuxrr`) | 96,291 | 33,845 | 684 | 130,820 | The fixed scope adds 1,229 package lines and 277 test lines over `645c4d59`. S03, S04, S06, S08, S15 and M11 retain their roles with concrete replies and explicit state. S09 retains the UPDATE check and printed proof at the original budget. No approved losses or changes to the essential groups. [Evidence](../../plans/20261225-adr37.status.md). |
 
 ### ADR 0036 through slice 2
 

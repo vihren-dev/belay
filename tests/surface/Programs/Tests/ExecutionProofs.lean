@@ -59,7 +59,7 @@ theorem error_then_unmodeled :
   decide +kernel
 
 /-- An alternative rows result selects an unmodeled continuation; the actual branch succeeds. -/
-def alternateStops : Sql (List Output) := do
+def alternateStops : Sql (List Reply) := do
   match ← single (sql r"SELECT x FROM t LIMIT 1") with
   | some (.integer 1) => pure []
   | _ => send (sql r"SELECT random()")
@@ -69,15 +69,15 @@ theorem alternate_is_required :
     (sample.run alternateStops daily).value.isSome = true ∧
       ¬ alternateStops.check (fun _ _ => True) initial := by decide +kernel
 
-/-- The raw wrapper selects an unmodeled continuation even though each concrete rows branch returns. -/
-def rawStops : Sql Unit :=
+/-- The first row selects an unmodeled continuation. -/
+def firstStops : Sql Unit :=
   let (statement, values) := (sql r"SELECT x FROM t LIMIT 1").statements[0]
   .exec statement values fun output => match output with
-    | .oneOf _ => (send (sql r"SELECT random()")).map fun _ => ()
-    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => .pure ()
+    | .rows [[.integer 1]] => (send (sql r"SELECT random()")).map fun _ => ()
+    | _ => .pure ()
 
-/-- Concrete rows obligations cannot replace the raw continuation obligation. -/
-theorem raw_is_required : ¬ rawStops.check (fun _ _ => True) initial := by decide +kernel
+/-- The first possible reply also needs a modeled continuation. -/
+theorem first_is_required : ¬ firstStops.check (fun _ _ => True) initial := by decide +kernel
 
 /-- Two time reads use consecutive indices; bind does not reset the environment. -/
 theorem clock_advances :
@@ -117,7 +117,7 @@ theorem prefix_is_retained :
 #print axioms error_then_write
 #print axioms error_then_unmodeled
 #print axioms alternate_is_required
-#print axioms raw_is_required
+#print axioms first_is_required
 #print axioms clock_advances
 #print axioms counter_survives
 #print axioms rollback_survives

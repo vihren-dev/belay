@@ -53,82 +53,131 @@ theorem Sql.View.erase_runFrom {α : Type} {program : Sql α} (view : View progr
     (clock : Option Model.Clock) (index : Nat) (connection : Model.Connection) :
     view.erase.runFrom clock index connection = program.runFrom clock index connection := rfl
 
-/-- Project a recorded trace through the annotation of its exact program. Continued steps
-select their view using the recorded raw or concrete output. A stopping output ends this
-walk. Any unmatched trace suffix is retained. This function reads outputs; it executes no SQL.
-Use the trace from the program's ordinary run or a permitted branch. -/
+/-- Project the descriptors in a recorded trace. Each concrete reply selects
+the continuation for that execution, including when a query has several orders.
+A stopped request has no reply. Keep any unmatched suffix unchanged. -/
 def Sql.View.project {α : Type} {program : Sql α} (view : View program)
-    (outputs : List Output) : List Output :=
-  match view, outputs with
-  | .pure _, outputs => outputs
-  | .exec _ _, [] => []
-  | .exec hideSuccessful later, output :: rest =>
+    (outputs : List Output) (replies : List Reply) : List Output :=
+  match view, outputs, replies with
+  | .pure _, outputs, _ => outputs
+  | .exec _ _, [], _ => []
+  | .exec _ _, outputs, [] => outputs
+  | .exec hideSuccessful later, output :: rest, reply :: tail =>
     if output.endsRun then output :: rest
     else
-      let projected := (later output).project rest
+      let projected := (later reply).project rest tail
       if hideSuccessful && !output.isError then projected else output :: projected
+
+/-- Project the concrete replies observed by the program. Follow the
+continuation selected by each reply, even when that reply is hidden.
+An SQL error is always visible. -/
+def Sql.View.projectReplies {α : Type} {program : Sql α} (view : View program)
+    (replies : List Reply) : List Reply :=
+  match view, replies with
+  | .pure _, replies => replies
+  | .exec _ _, [] => []
+  | .exec hideSuccessful later, reply :: rest =>
+    let projected := (later reply).projectReplies rest
+    if hideSuccessful && !(reply matches .error _) then projected else reply :: projected
 
 /-- The original optional return value with the projected trace. A returned value can itself
 contain migration outputs; projection leaves that value unchanged. Final connection state
 is omitted, so this observation alone does not justify replacing later SQL computations. -/
 def Sql.View.observation {α : Type} {program : Sql α} (view : View program)
-    (result : SqlRun α) : Option α × List Output :=
-  (result.value, view.project result.outputs)
+    (result : SqlRun α) : Option α × List Reply :=
+  (result.value, view.projectReplies result.replies)
 
 /-- Finish the original run, then replace only its newly observed trace with the projection.
 The starting trace is retained. In particular, the next index counts every raw step,
 including hidden outputs and a stopping step; later SQL keeps its actual clock assignment. -/
 def Sql.View.finish {α : Type} {program : Sql α} (view : View program)
     (state : ExecutionContext) (result : SqlRun α) : ExecutionContext :=
-  { state.finish result with outputs := state.outputs ++ view.project result.outputs }
+  { state.finish result with
+    outputs := state.outputs ++ view.project result.outputs result.replies
+    replies := state.replies ++ view.projectReplies result.replies }
 
-/-- The original optional return value and the full reached context with a projected trace.
+/-- The original optional return value and the reached context with projected replies.
+The descriptor evidence in {name}`finish` is omitted from comparisons.
 All connection fields, the clock and the raw next-statement index remain observable.
 Use this observation when a comparison must retain effects that later SQL can inspect. -/
 def Sql.View.fullObservation {α : Type} {program : Sql α} (view : View program)
     (state : ExecutionContext) (result : SqlRun α) : Option α × ExecutionContext :=
-  (result.value, view.finish state result)
+  (result.value, { view.finish state result with outputs := [] })
 
-/-- For every program and recorded trace, the identity view retains the complete trace.
-Proof sketch: induction on the program follows each recorded continuation output. -/
-theorem Sql.View.project_identity {α : Type} (program : Sql α) (outputs : List Output) :
-    (identity program).project outputs = outputs := by
-  induction program generalizing outputs with
+/-- The identity view keeps all descriptors for every program and both
+trace lists. Proof sketch: each continuation keeps its suffix by induction. -/
+theorem Sql.View.project_identity {α : Type} (program : Sql α) (outputs : List Output)
+    (replies : List Reply) : (identity program).project outputs replies = outputs := by
+  induction program generalizing outputs replies with
   | pure => rfl
   | exec statement values rest later =>
     cases outputs with
     | nil => rfl
     | cons output outputs =>
-      simp only [identity, uniform, project]
-      split
-      · rfl
-      · simpa only [identity, Bool.false_and, Bool.false_eq_true, ↓reduceIte] using
-          congrArg (output :: ·) (later output outputs)
+      cases replies with
+      | nil => rfl
+      | cons reply replies =>
+        simp only [identity, uniform, project]
+        split
+        · rfl
+        · simpa only [identity, Bool.false_and, Bool.false_eq_true, ↓reduceIte] using
+            congrArg (output :: ·) (later reply outputs replies)
+
+/-- The identity view keeps every reply list unchanged for every program.
+Proof sketch: induction follows the continuation selected by each reply. -/
+theorem Sql.View.projectReplies_identity {α : Type} (program : Sql α) (replies : List Reply) :
+    (identity program).projectReplies replies = replies := by
+  induction program generalizing replies with
+  | pure => rfl
+  | exec statement values rest later =>
+    cases replies with
+    | nil => rfl
+    | cons reply replies =>
+      simpa only [identity, uniform, projectReplies, Bool.false_and, Bool.false_eq_true, ↓reduceIte] using
+        congrArg (reply :: ·) (later reply replies)
 
 /-- For every view and trace, projecting retains exactly the same errors and stopping
 outputs, in the same order. No execution assumption is needed. Proof sketch: each deleted
-output is a successful continued output; induction preserves the remaining suffix. -/
+output is a successful continued output. Induction preserves the remaining suffix. -/
 theorem Sql.View.project_failures {α : Type} {program : Sql α} (view : View program)
-    (outputs : List Output) :
-    (view.project outputs).filter (fun output => output.isError || output.endsRun) =
+    (outputs : List Output) (replies : List Reply) :
+    (view.project outputs replies).filter (fun output => output.isError || output.endsRun) =
       outputs.filter (fun output => output.isError || output.endsRun) := by
-  induction view generalizing outputs with
+  induction view generalizing outputs replies with
   | pure => rfl
   | exec hideSuccessful later hypothesis =>
     cases outputs with
     | nil => rfl
     | cons output outputs =>
-      simp only [project]
-      split
-      · rfl
-      · rename_i continued
+      cases replies with
+      | nil => rfl
+      | cons reply replies =>
+        simp only [project]
         split
-        · rename_i hidden
-          have successful : output.isError = false := by
-            cases failure : output.isError <;> simp_all
-          simp [continued, successful, hypothesis output outputs]
-        · simp only [List.filter_cons]
-          rw [hypothesis output outputs]
+        · rfl
+        · rename_i continued
+          split
+          · rename_i hidden
+            have successful : output.isError = false := by
+              cases failure : output.isError <;> simp_all
+            simp [continued, successful, hypothesis reply outputs replies]
+          · simp only [List.filter_cons]
+            rw [hypothesis reply outputs replies]
+
+/-- For every view and list of replies, projection preserves all SQL
+errors in order. Proof sketch: each hidden reply is a success and the
+continuation preserves the errors in the suffix by induction. -/
+theorem Sql.View.projectReplies_errors {α : Type} {program : Sql α} (view : View program)
+    (replies : List Reply) :
+    (view.projectReplies replies).filter (fun reply => reply matches .error _) =
+      replies.filter (fun reply => reply matches .error _) := by
+  induction view generalizing replies with
+  | pure => rfl
+  | exec hideSuccessful later hypothesis =>
+    cases replies with
+    | nil => rfl
+    | cons reply replies =>
+      cases reply <;> cases hideSuccessful <;> simp [projectReplies, hypothesis]
 
 /-- For every view and result, weak projection retains its optional return value exactly,
 including any outputs stored in that value. Proof sketch: the first projection is unchanged. -/
@@ -163,12 +212,18 @@ theorem Sql.View.finish_connection {α : Type} {program : Sql α} (view : View p
 Proof sketch: this is the trace field in the definition of finish. -/
 theorem Sql.View.finish_outputs {α : Type} {program : Sql α} (view : View program)
     (state : ExecutionContext) (result : SqlRun α) :
-    (view.finish state result).outputs = state.outputs ++ view.project result.outputs := rfl
+    (view.finish state result).outputs = state.outputs ++ view.project result.outputs result.replies := rfl
+
+/-- At every view and context, append the projected replies after the existing
+ones. Proof sketch: this is the reply field in the definition of finish. -/
+theorem Sql.View.finish_replies {α : Type} {program : Sql α} (view : View program)
+    (state : ExecutionContext) (result : SqlRun α) :
+    (view.finish state result).replies = state.replies ++ view.projectReplies result.replies := rfl
 
 /-- For every program, context and run, the identity view gives the ordinary full reached
-context. Proof sketch: the identity trace law reduces the sole replaced field. -/
+context. Proof sketch: the two identity laws reduce both trace fields. -/
 theorem Sql.View.finish_identity {α : Type} (program : Sql α) (state : ExecutionContext)
     (result : SqlRun α) : (identity program).finish state result = state.finish result := by
-  simp [finish, project_identity, ExecutionContext.finish]
+  simp [finish, project_identity, projectReplies_identity, ExecutionContext.finish]
 
 end Belay.Sqlite

@@ -7,29 +7,12 @@ namespace Belay.Sqlite
 
 open Belay.Sqlite.Model Lean Elab Tactic
 
-/-- The value of {lit}`query` for the output of its statement:
-
-* {name}`Output.rows`: the rows of the ranked result in one order that it permits: the groups in
-  order, each group as its sample ({name}`sampleRows`);
-* {name}`Output.done`: no rows;
-* {name}`Output.error`: the error code;
-* {name}`Output.oneOf`: the rows of the first result in the order of {name}`compareRanked`, as for
-  {name}`Output.rows`, so that the run of a program is one run that SQLite permits; no rows for a
-  list without results;
-* {name}`Output.permitted`: the rows of its one result, in the order of {name}`sampleRows`; the
-  output does not say whether SQLite may give other results;
-* {name}`Output.unmodeled`: no rows. A run does not give this output to a program; it ends the
-  program.
-
-So a program can depend on an order of the rows that SQLite does not promise. A claim that holds
-for each order reads the lists that a result permits ({name}`Bags.Ranked.arrange`). -/
-def queryResult : Output → Except Nat (List (List Value))
-  | .rows result => .ok (sampleRows result)
+/-- A query delivers the exact ordered rows read by this execution.
+A completion yields an empty list. An SQL error retains its primary code. -/
+def queryResult : Reply → Except Nat (List (List Value))
+  | .rows xs => .ok xs
   | .done _ => .ok []
   | .error code => .error code
-  | .oneOf results => .ok (sampleRows (results.headD []))
-  | .unmodeled _ => .ok []
-  | .permitted result => .ok (sampleRows result)
 
 /-- The only value of a query result: {lit}`some v` for exactly one row of one column {lit}`v`,
 and {lean}`(none : Option Value)` for no row, for more rows or columns, and for an error. -/
@@ -61,11 +44,34 @@ one column {lit}`v`, and none for no row, for more rows or columns, and for an e
 def single (script : Script) (one : script.statements.length = 1 := by check_one_statement) : Sql (Option Value) :=
   (query script one).map singleValue
 
-/-- Whether no output is an error ({name}`Output.isError`) or ends a run
-({name}`Output.endsRun`). For example, {lit}`outputs.allOk` after {lit}`let outputs ← send s` tells
-whether every statement of {lit}`s` succeeded. Dot notation finds it under {lit}`open Belay.Sqlite`. -/
-def List.allOk (outputs : List Output) : Bool :=
-  outputs.all fun output => !output.isError && !output.endsRun
+/-- Forget row order while preserving multiplicities and SQL errors. -/
+def queryBag (script : Script) (one : script.statements.length = 1 := by check_one_statement) :
+    Sql (Except Nat (Bags.Bag (List Value))) :=
+  (query script one).map (Except.map Bags.Bag.ofList)
+
+/-- Retain SQL errors separately from a successful result without exactly one cell. -/
+def scalar (script : Script) (one : script.statements.length = 1 := by check_one_statement) :
+    Sql (Except Nat (Option Value)) :=
+  (query script one).map (Except.map fun xs => singleValue (.ok xs))
+
+/-- Test success on the host's concrete replies and the model's diagnostic outputs. -/
+class ResponseStatus (α : Type) where
+  /-- False for an SQL error or a stopped request. -/
+  ok : α → Bool
+
+/-- A concrete reply is successful exactly when it carries no SQL error. -/
+instance : ResponseStatus Reply where
+  ok
+    | .error _ => false
+    | .rows _ | .done _ => true
+
+/-- Diagnostic outputs also record unsupported statements. -/
+instance : ResponseStatus Output where
+  ok output := !output.isError && !output.endsRun
+
+/-- Test every reply delivered to the host or every descriptor in a diagnostic run. -/
+def List.allOk {α : Type} [ResponseStatus α] (outputs : List α) : Bool :=
+  outputs.all ResponseStatus.ok
 
 /-! Queries as propositions over one database (ADR 0017, S2): {lit}`Holds q db`, {lit}`Empty q db`
 and {lit}`Fails q db` state what the query {lit}`q` gives on {lit}`db`, for every result that

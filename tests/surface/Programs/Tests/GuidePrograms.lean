@@ -42,9 +42,9 @@ def closeZero : Script := sql r"UPDATE invoices SET status = 'closed' WHERE amou
 def addCustomer (name email : String) : Sql Bool := do
   let some next ← single (sql r"SELECT coalesce(max(id), 0) + 1 FROM customers")
     | pure false
-  let outputs ← send
+  let replies ← send
     (sql r"INSERT INTO customers (id, name, email) VALUES ($next, $name, $email)")
-  pure outputs.allOk
+  pure replies.allOk
 
 /-- Close the invoices with the amount 0, then count the open invoices. A script on its own
 line in a `do` block is sent, and its value is dropped. -/
@@ -54,6 +54,10 @@ def closeAndCount : Sql (Option Value) := do
 
 example : (shop.run closeAndCount).value = some (some 1) := by decide +kernel
 example : (shop.run closeAndCount).outputs = [.done 1, Output.bag [[1]]] := by decide +kernel
+
+-- The script returns concrete replies. Its outputs retain the model's descriptors.
+example : (shop.run (sql r"SELECT amount FROM invoices ORDER BY id")).value =
+    some [.rows [[10], [0]]] := by decide +kernel
 
 -- "Running a program".
 /-- Add a customer, count the customers, delete that customer and count again. -/

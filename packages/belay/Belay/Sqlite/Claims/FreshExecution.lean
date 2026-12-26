@@ -60,7 +60,7 @@ theorem FreshTriple.actual {α : Type} {program : Sql α} {pre : Database → Pr
 
 /-- A fresh triple requiring only an error-free final trace is exactly S4 universal success.
 Both sides quantify all valid bundled databases satisfying the predicate and every complete
-environment, including raw and concrete continuations. Proof sketch: apply the empty-prefix
+environment, including all permitted continuations. Proof sketch: apply the empty-prefix
 success bridge at each initial context. -/
 theorem FreshTriple.succeeds_iff {α : Type} (program : Sql α) (pre : Database → Prop) :
     FreshTriple program pre (fun _ _ _ final => final.outputs.allOk = true) ↔ Succeeds program pre := by

@@ -146,7 +146,8 @@ def derivedColumnSteps? (goal : MVarId) : TermElabM (Option (TSyntax `tactic)) :
 
 /-- Search the routes in order for a proof of the goal. The work limit of the call is shared by the routes
 left in the pass. With {lit}`retryExhausted = true`, retry exhausted routes once with the work
-remaining after the first pass. The default {lit}`false` gives each route one share. A route that fails, runs out of its share, or builds an incomplete proof leaves
+remaining after the first pass. Reserve half of each first share for the retry so a
+long proof can start again after inexpensive routes fail. The default {lit}`false` gives each route one share. A route that fails, runs out of its share, or builds an incomplete proof leaves
 the goal and the state as they were, and its reason goes into the error. -/
 def search (hints : Array (TSyntax `term)) (goal : MVarId) (retryExhausted : Bool := false) : TermElabM (Except String Found) := do
   let mut reasons : Array String := #[]
@@ -155,7 +156,8 @@ def search (hints : Array (TSyntax `term)) (goal : MVarId) (retryExhausted : Boo
     let routes := if retry then exhausted.reverse else Route.all
     let mut left := routes.length
     for route in routes do
-      let share := (← Check.remainingUnits) / left
+      let fair := (← Check.remainingUnits) / left
+      let share := if retryExhausted && !retry then fair / 2 else fair
       left := left - 1
       let saved ← saveState
       try

@@ -55,11 +55,11 @@ def shopSite : AddCustomerSite shop "eve" "e@x" where
         Resolved.Query.outputOn _ 0 {} [] shop.raw [] else .unmodeled unmodeledHere) = _
       decide +kernel
     rw [observed] at choice
-    rcases choice with rfl | impossible
-    · change some (.integer 2 : Value) = some next at found
-      cases found
-      with_unfolding_all rfl
-    · exact impossible.elim
+    rw [Reply.allowed_rows_iff_of_unique (r := orderedResult [[.integer 2]]) (by decide +kernel)] at choice
+    subst selected
+    change some (.integer 2 : Value) = some next at found
+    cases found
+    with_unfolding_all rfl
 
 /-- The run of {name}`addCustomer` from the fresh start of a database, with no clock and the counters of a new
 connection. -/
