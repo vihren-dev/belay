@@ -33,7 +33,10 @@ def test_program_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
     program; a value that depends on an earlier output; the run of `send s` as the model's run
     of `s`; the clock's text under `clockAt` and `Output.unmodeled` without a clock; the counters
     of `Env` (`Env.newConnection`, a write that sets a counter under `Env.default`, and a read of an
-    unknown counter); and the laws applied to programs and scripts (`Belay/Sqlite/Program/EnvironmentLaws.lean`)."""
+    unknown counter); and the concrete replies and transaction traces
+    (`Belay/Sqlite/Program/Reply.lean`, `Belay/Sqlite/Program/Interaction.lean`,
+    `Belay/Sqlite/Claims/ReplyChecks.lean`, `Belay/Sqlite/Claims/InteractionLaws.lean`)
+    and the laws applied to programs and scripts (`Belay/Sqlite/Program/EnvironmentLaws.lean`)."""
     result = run_command(surface_command(runtime_root, fixture_file("ProgramExamples.lean"), tmp_path), cwd=tmp_path,
                          timeout=60)
     assert result.returncode == 0, result.diagnostic()
