@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Mutation.Writes.InsertConsumerLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
@@ -110,9 +111,9 @@ theorem insertSelectOutcome_cases (clock : Int) (counters : Counters) (parameter
         production.rows).map (·.map Resolved.Cell.value)) clauses returning algorithm subqueries none) database none sourceImage).ready = true := by
     intro outcome plainSubqueries json
     rw [values.2, plainSubqueries, json, Bool.and_true, Bool.and_true]
-    simpa only [insertSelectOutcome, StatementRun.withKeys, Option.map_none] using outcome
+    simpa only [insertSelectOutcome, LiteralData.insertStream_eq, StatementRun.withKeys, Option.map_none] using outcome
   have effect := values.1
-  simp only [insertSelectOutcome, StatementRun.withKeys, Option.map_none] at ready ⊢
+  simp only [insertSelectOutcome, LiteralData.insertStream_eq, StatementRun.withKeys, Option.map_none] at ready ⊢
   cases summary : LiteralData.upsertSummary table (LiteralData.upsertSteps
       (Resolved.statementContext clock counters parameters sourceImage subqueries) (database.keys target table)
       (database.catalog.writePolicy target table.shape algorithm) clauses table
@@ -160,7 +161,7 @@ theorem runStatement_insertSelect_some (clock : Int) (counters : Counters) (para
       | nil => exact .inl ⟨.unmodeled, rfl⟩
       | cons first others =>
         dsimp only
-        simp only [insertSelectOutcome, StatementRun.withKeys, Option.map_some]
+        simp only [insertSelectOutcome, LiteralData.insertStream_eq, StatementRun.withKeys, Option.map_some]
         rcases rowsKeys_effect_failure rules clock target _ database subqueries.isEmpty algorithm (first.failure.map SourceFailure.toError) with same | ⟨reason, kept⟩
         · exact .inr ⟨_, _, _, _, _, same⟩
         · exact .inl ⟨reason, kept⟩
@@ -382,7 +383,7 @@ theorem insertSelectOutcome_fits (clock : Int) (ctx : Resolved.EvalContext) (dat
     simp only [LiteralData.upsertReady_eq, Bool.and_eq_true]
     exact ⟨⟨⟨⟨tableOk, fits.aliasInteger⟩, by simpa using fits.stored⟩, clauseColumns⟩, bounded⟩
   have written := LiteralData.upsertWritten_of_summary table _ summary
-  simp [insertSelectOutcome, summary, StatementRun.withKeys, readyRun, written]
+  simp [insertSelectOutcome, LiteralData.insertStream_eq, summary, StatementRun.withKeys, readyRun, written]
 
 
 end Belay.Sqlite.Model

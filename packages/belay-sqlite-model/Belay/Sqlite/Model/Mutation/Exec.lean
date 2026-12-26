@@ -7,6 +7,7 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
 public import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys
 public import Belay.Sqlite.Model.Mutation.Writes.FailureModel
+public import Belay.Sqlite.Model.Mutation.Writes.InsertConsumer
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
 public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
