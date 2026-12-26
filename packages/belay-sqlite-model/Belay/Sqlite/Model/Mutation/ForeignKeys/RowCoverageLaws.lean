@@ -20,16 +20,19 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- For every wide row and assignments covered by the changed list, an unmarked or
-absent cell keeps its value when its column is not generated. Generated columns elsewhere
-are unrestricted. Proof sketch: an existing cell is unassigned; absent cells stay outside
-the preserved width. The generated-cell counterexample explains the column premise. -/
+/-- For every wide row and assignments covered by the changed list, {name}`LiteralData.assignFrom`
+keeps the value of an unmarked cell when its column is nongenerated and
+{name}`LiteralData.rewriteCell` preserves that cell. An absent column requires neither
+condition and reads as NULL before and after the assignment. Proof sketch: an existing
+cell is unassigned, and absent cells stay outside the preserved width. -/
 theorem LiteralData.assignFrom_coverage (context : Resolved.EvalContext) (shape : CatalogTable)
     (assignments : List (Nat × Resolved.Expr)) (cells : List Value) (old : Row)
     (wide : old.values.length = shape.columns.length)
     (changed : List Nat) (covered : ∀ pair ∈ assignments, pair.1 ∈ changed)
     (position : Nat) (plain : ∀ column, shape.columns[position]? = some column → column.generated = none)
-    (outside : position ∉ changed ∨ shape.columns[position]? = none) :
+    (outside : position ∉ changed ∨ shape.columns[position]? = none)
+    (stable : ∀ column, shape.columns[position]? = some column →
+      old.values[position]?.map (LiteralData.rewriteCell column.affinity) = old.values[position]?) :
     old.values.getD position .null = (assignFrom context shape.columns assignments cells old).values.getD position .null := by
   cases columnAt : shape.columns[position]? with
   | none =>
@@ -48,44 +51,51 @@ theorem LiteralData.assignFrom_coverage (context : Resolved.EvalContext) (shape 
       exact equal ▸ covered pair member
     have same := assignFrom_unassigned context shape.columns assignments cells old columnAt
       (plain column columnAt) notAssigned
-    simp only [List.getD_eq_getElem?_getD, same]
+    simp only [List.getD_eq_getElem?_getD, same, stable column columnAt]
 
 /-- For every shape, literal assignments and row, the action update equals ordinary
-literal assignment followed by alias movement. Proof sketch: both folds store the same
-values and recompute generated cells, so actions can reuse the assignment laws. -/
+literal assignment followed by alias movement. Proof sketch: both folds start from {name}`LiteralData.normalizeRow`,
+store the same values and recompute generated cells. -/
 theorem setCells_eq_assignFrom (shape : CatalogTable) (cells : List (Nat × Value)) (row : Row) :
     setCells shape cells row = LiteralData.movedRowid shape.rowidAlias
       (LiteralData.assignFrom (.plain 0) shape.columns (cells.map fun (position, value) => (position, Resolved.Expr.literal value))
         [] row) := by
   simp only [setCells, LiteralData.assignFrom, List.foldl_map, Resolved.Expr.eval_literal]
 
-/-- For every wide row and resolved assignments, an unmarked or absent cell keeps its
-value after assignment and alias movement if that column is not generated. Proof sketch:
-assigned positions remain in {name}`CatalogTable.changedColumns`, and alias movement
-keeps values. This is the change function constructed by {lit}`updateKeys`. -/
+/-- For every wide row and resolved assignments, an unmarked cell keeps its value
+after assignment and alias movement if its column is nongenerated and
+{name}`LiteralData.rewriteCell` preserves the cell. An absent column requires neither
+condition and reads as NULL both times. Proof sketch: assigned positions remain in
+{name}`CatalogTable.changedColumns`, and alias movement keeps values. -/
 theorem LiteralData.assign_coverage (context : Resolved.EvalContext) (shape : CatalogTable)
     (assignments : List (Nat × Resolved.Expr)) (old : Row)
     (wide : old.values.length = shape.columns.length)
     (position : Nat) (plain : ∀ column, shape.columns[position]? = some column → column.generated = none)
-    (outside : position ∉ shape.changedColumns (assignments.map Prod.fst) ∨ shape.columns[position]? = none) :
+    (outside : position ∉ shape.changedColumns (assignments.map Prod.fst) ∨ shape.columns[position]? = none)
+    (stable : ∀ column, shape.columns[position]? = some column →
+      old.values[position]?.map (LiteralData.rewriteCell column.affinity) = old.values[position]?) :
     old.values.getD position .null = (movedRowid shape.rowidAlias
       (assign context shape.columns assignments old)).values.getD position .null := by
   rw [movedRowid_values]
   exact assignFrom_coverage context shape assignments old.values old wide _
     (fun pair member => shape.assigned_mem_changedColumns _ _ (List.mem_map.mpr ⟨pair, member, rfl⟩))
-    position plain outside
+    position plain outside stable
 
-/-- For every wide row and literal action cells covered by the changed list, an unmarked
-or absent cell keeps its value if that column is not generated. Proof sketch: rewrite
-the action as literal assignment with {name}`setCells_eq_assignFrom`. -/
+/-- For every wide row and literal action cells covered by the changed list,
+{name}`setCells` keeps an unmarked cell if its column is nongenerated and
+{name}`LiteralData.rewriteCell` preserves the cell. An absent column requires neither
+condition and reads as NULL both times. Proof sketch: rewrite the action as literal
+assignment with {name}`setCells_eq_assignFrom`. -/
 theorem setCells_coverage (shape : CatalogTable) (cells : List (Nat × Value)) (old : Row)
     (wide : old.values.length = shape.columns.length) (changed : List Nat)
     (covered : ∀ pair ∈ cells, pair.1 ∈ changed)
     (position : Nat) (plain : ∀ column, shape.columns[position]? = some column → column.generated = none)
-    (outside : position ∉ changed ∨ shape.columns[position]? = none) :
+    (outside : position ∉ changed ∨ shape.columns[position]? = none)
+    (stable : ∀ column, shape.columns[position]? = some column →
+      old.values[position]?.map (LiteralData.rewriteCell column.affinity) = old.values[position]?) :
     old.values.getD position .null = (setCells shape cells old).values.getD position .null := by
   rw [setCells_eq_assignFrom, LiteralData.movedRowid_values]
-  apply LiteralData.assignFrom_coverage _ _ _ _ _ wide changed ?_ position plain outside
+  apply LiteralData.assignFrom_coverage _ _ _ _ _ wide changed ?_ position plain outside stable
   intro pair member
   obtain ⟨source, inside, same⟩ := List.mem_map.mp member
   subst pair
@@ -113,8 +123,9 @@ theorem LiteralData.movedRowid_rowid_of_aliased {alias : Option Nat} {old new : 
       simp [movedRowid, newCell]
 
 /-- For every wide aliased row and resolved assignments, the changed list omitting the
-alias preserves the rowid if its column is not generated. Proof sketch: assignment keeps
-the alias cell, and {name}`LiteralData.movedRowid_rowid_of_aliased` keeps the rowid. -/
+alias preserves the rowid if its column is not generated. Proof sketch: the alias is
+an integer, so {name}`LiteralData.rewriteCell_integer` keeps the cell. The result follows
+from {name}`LiteralData.movedRowid_rowid_of_aliased`. -/
 theorem LiteralData.assign_rowid_of_unmoved (context : Resolved.EvalContext) (shape : CatalogTable)
     (assignments : List (Nat × Resolved.Expr)) (old : Row)
     (wide : old.values.length = shape.columns.length)
@@ -125,11 +136,13 @@ theorem LiteralData.assign_rowid_of_unmoved (context : Resolved.EvalContext) (sh
     (movedRowid shape.rowidAlias (assign context shape.columns assignments old)).rowid = old.rowid := by
   apply movedRowid_rowid_of_aliased (new := assign context shape.columns assignments old) aliased rfl
   intro position alias
-  apply assignFrom_coverage context shape assignments old.values old wide _
+  refine assignFrom_coverage context shape assignments old.values old wide (shape.changedColumns (assignments.map Prod.fst))
     (fun pair member => shape.assigned_mem_changedColumns _ _ (List.mem_map.mpr ⟨pair, member, rfl⟩))
-    position (plain position alias)
-  left
-  simpa [alias] using unmoved
+    position (plain position alias) ?_ ?_
+  · left
+    simpa [alias] using unmoved
+  · intro column _
+    rw [(Row.Aliased_iff _ _).mp aliased position alias, Option.map_some, rewriteCell_integer]
 
 /-! Mapped foreign-key actions use exactly their reported assigned targets. -/
 
@@ -173,9 +186,11 @@ theorem actionCells_positions {child parent : CatalogTable} {link : ForeignKeyLi
     simp only [List.map_map, Function.comp_def, List.map_id']
   · exact mapM_pairs _ _ found
 
-/-- For every successful writing action and wide child row, an unmarked or absent cell
-keeps its value if its column is not generated. The changed list is the closure of the
-selected child projection. Proof sketch: {name}`actionCells_positions` supplies assignment
+/-- For every successful CASCADE, SET NULL or SET DEFAULT and wide child row,
+an unmarked cell keeps its value if its column is nongenerated and
+{name}`LiteralData.rewriteCell` preserves the cell. An absent column requires neither
+condition and reads as NULL both times. The changed list is the closure of the selected
+child projection. Proof sketch: {name}`actionCells_positions` supplies assignment
 coverage to {name}`setCells_coverage`. -/
 theorem actionCells_coverage {child parent : CatalogTable} {link : ForeignKeyLink} {key : ParentKey}
     {new old : Row} {action : Syntax.ForeignKeyAction} {cells : List (Nat × Value)}
@@ -183,9 +198,11 @@ theorem actionCells_coverage {child parent : CatalogTable} {link : ForeignKeyLin
     (found : actionCells child parent link key new action = some cells)
     (wide : old.values.length = child.columns.length)
     (position : Nat) (plain : ∀ column, child.columns[position]? = some column → column.generated = none)
-    (outside : position ∉ child.changedColumns (childPositions link key) ∨ child.columns[position]? = none) :
+    (outside : position ∉ child.changedColumns (childPositions link key) ∨ child.columns[position]? = none)
+    (stable : ∀ column, child.columns[position]? = some column →
+      old.values[position]?.map (LiteralData.rewriteCell column.affinity) = old.values[position]?) :
     old.values.getD position .null = (setCells child cells old).values.getD position .null := by
-  apply setCells_coverage child cells old wide _ ?_ position plain outside
+  apply setCells_coverage child cells old wide _ ?_ position plain outside stable
   intro pair member
   apply child.assigned_mem_changedColumns
   rw [← actionCells_positions active found]
@@ -195,7 +212,8 @@ theorem actionCells_coverage {child parent : CatalogTable} {link : ForeignKeyLin
 
 /-- For every wide aliased row and literal cells covered by a changed list that omits
 the alias, the action keeps its rowid if the alias column is not generated. Proof sketch:
-rewrite to assignment, preserve the alias cell, and then preserve the rowid. -/
+rewrite to assignment and apply {name}`LiteralData.rewriteCell_integer` to the alias.
+The unchanged alias preserves the rowid. -/
 theorem setCells_rowid_of_unmoved (shape : CatalogTable) (cells : List (Nat × Value)) (old : Row)
     (wide : old.values.length = shape.columns.length) (changed : List Nat)
     (covered : ∀ pair ∈ cells, pair.1 ∈ changed)
@@ -208,13 +226,17 @@ theorem setCells_rowid_of_unmoved (shape : CatalogTable) (cells : List (Nat × V
   apply LiteralData.movedRowid_rowid_of_aliased (new := LiteralData.assignFrom (.plain 0)
     shape.columns (cells.map fun (position, value) => (position, Resolved.Expr.literal value)) [] old) aliased rfl
   intro position alias
-  apply LiteralData.assignFrom_coverage _ _ _ _ _ wide changed ?_ position (plain position alias) ?_
+  refine LiteralData.assignFrom_coverage (.plain 0) shape
+    (cells.map fun (position, value) => (position, Resolved.Expr.literal value)) [] old wide changed ?_
+    position (plain position alias) ?_ ?_
   · intro pair member
     obtain ⟨source, inside, same⟩ := List.mem_map.mp member
     subst pair
     exact covered source inside
   · left
     simpa [alias] using unmoved
+  · intro column _
+    rw [(Row.Aliased_iff _ _).mp aliased position alias, Option.map_some, LiteralData.rewriteCell_integer]
 
 /-- For every wide, correctly aliased old row, a change keeps each unmarked or absent
 column and keeps the rowid when its alias is unmarked. The changed list can overapproximate
@@ -229,36 +251,49 @@ structure RowChange.Covers (shape : CatalogTable) (changed : List Nat) (change :
     shape.rowidAlias.any changed.contains = false → (change old).rowid = old.rowid
 
 /-- For any assignments covered by the changed list, if each unmarked column is
-nongenerated, the actual assignment and alias update cover all effects on every wide,
-aliased input row. Marked generated columns need no such restriction.
-Proof sketch: apply assignment coverage to each untouched cell and the unmoved alias. -/
+nongenerated and has affinity other than NUMERIC, the actual assignment and alias
+update cover all effects on every wide, aliased input row. Marked columns need no
+such restriction. Proof sketch: apply {name}`LiteralData.rewriteCell_of_other`
+to each untouched cell. An unmarked alias contains an integer, which also survives
+the rewrite. -/
 theorem RowChange.Covers.assignFrom (context : Resolved.EvalContext) (shape : CatalogTable)
     (assignments : List (Nat × Resolved.Expr)) (cells : Row → List Value) (changed : List Nat)
     (covered : ∀ pair ∈ assignments, pair.1 ∈ changed)
-    (plain : ∀ position ∉ changed, ∀ column, shape.columns[position]? = some column → column.generated = none) :
+    (plain : ∀ position ∉ changed, ∀ column, shape.columns[position]? = some column →
+      column.generated = none ∧ column.affinity ≠ .numeric) :
     Covers shape changed (fun old => LiteralData.movedRowid shape.rowidAlias
       (LiteralData.assignFrom context shape.columns assignments (cells old) old)) where
   cells old wide _ position outside := by
     rw [LiteralData.movedRowid_values]
-    apply LiteralData.assignFrom_coverage context shape assignments (cells old) old wide changed covered position ?_ outside
+    have restrictions (column) (atColumn : shape.columns[position]? = some column) :
+        column.generated = none ∧ column.affinity ≠ .numeric := by
+      rcases outside with untouched | absent
+      · exact plain position untouched column atColumn
+      · rw [atColumn] at absent; cases absent
+    apply LiteralData.assignFrom_coverage context shape assignments (cells old) old wide changed covered position
+      (fun column atColumn => (restrictions column atColumn).1) outside
     intro column atColumn
-    rcases outside with untouched | absent
-    · exact plain position untouched column atColumn
-    · rw [atColumn] at absent; cases absent
+    cases old.values[position]? with
+    | none => rfl
+    | some value => rw [Option.map_some, LiteralData.rewriteCell_of_other (restrictions column atColumn).2]
   rowid old wide aliased unmoved := by
     apply LiteralData.movedRowid_rowid_of_aliased
       (new := LiteralData.assignFrom context shape.columns assignments (cells old) old) aliased rfl
     intro position alias
     have outside : position ∉ changed := by simpa [alias] using unmoved
-    exact LiteralData.assignFrom_coverage context shape assignments (cells old) old wide changed covered
-      position (plain position outside) (.inl outside)
+    apply LiteralData.assignFrom_coverage context shape assignments (cells old) old wide changed covered
+      position (fun column atColumn => (plain position outside column atColumn).1) (.inl outside)
+    intro column _
+    rw [(Row.Aliased_iff _ _).mp aliased position alias, Option.map_some, LiteralData.rewriteCell_integer]
 
-/-- For literal assignments covered by the changed list and nongenerated unmarked
-columns, the actual action change covers all effects on wide, aliased inputs.
+/-- For literal assignments covered by the changed list, if each unmarked column
+is nongenerated and has affinity other than NUMERIC, {name}`setCells` covers all
+effects on every wide, aliased input. Marked columns impose no restriction.
 Proof sketch: rewrite literal cell updates as assignments and use their coverage theorem. -/
 theorem RowChange.Covers.of_setCells (shape : CatalogTable) (cells : List (Nat × Value)) (changed : List Nat)
     (covered : ∀ pair ∈ cells, pair.1 ∈ changed)
-    (plain : ∀ position ∉ changed, ∀ column, shape.columns[position]? = some column → column.generated = none) :
+    (plain : ∀ position ∉ changed, ∀ column, shape.columns[position]? = some column →
+      column.generated = none ∧ column.affinity ≠ .numeric) :
     Covers shape changed (setCells shape cells) := by
   have same : setCells shape cells = fun old => LiteralData.movedRowid shape.rowidAlias
       (LiteralData.assignFrom (.plain 0) shape.columns

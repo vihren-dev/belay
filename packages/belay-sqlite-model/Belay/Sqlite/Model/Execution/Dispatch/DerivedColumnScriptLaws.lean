@@ -74,7 +74,8 @@ theorem createTriggers_state {context : ResolveContext} {clock : Option Clock}
     · simp only [List.map_cons, runScriptFrom, triggerStatement, step, List.length_cons]
       rw [lengthEq]
 
-/-- For every original table with wide aliased rows and plain columns, and every script of ADD COLUMN of a
+/-- For every original table with plain columns and wide aliased rows whose values
+{name}`LiteralData.normalizeRow` preserves, and every script of ADD COLUMN of a
 column without constraints, backfill of the column from a written value, and any number of CREATE TRIGGER
 statements, if the run has only modeled, error-free outputs, then it has one output per statement and
 reaches the start connection with the database {name}`Database.addDerivedColumn` and some counters. Clock,
@@ -103,6 +104,7 @@ theorem derivedColumn_state {context : ResolveContext} {clock : Option Clock} {i
       table.shape.columns.length value derived).ContextFree)
     (wide : table.RowsWide) (aliased : table.RowsAliased)
     (plain : ∀ old ∈ table.shape.columns, old.generated = none)
+    (stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values)
     (foreign : connection.foreignKeys = false) (recursive : connection.recursiveTriggers = false)
     (noneFiring : (connection.state.database.catalog.addColumn position
       (definedColumn table.shape.strict definition)).triggersFiring
@@ -164,7 +166,7 @@ theorem derivedColumn_state {context : ResolveContext} {clock : Option Clock} {i
     · cases step
       apply Connection.afterWrite_backfill _ _ _ (statementContext_nil_rowFree _ _ _ _) _ wide aliased
         (assignedExpression_readsBelow (scope := backfillScope position tableName table.shape column)
-          (position := table.shape.columns.length) (expression := value) below) plain newPlain contextFree
+          (position := table.shape.columns.length) (expression := value) below) plain newPlain contextFree stable
     · cases step
       cases e2
   obtain ⟨k2, h2⟩ := reached
@@ -198,6 +200,7 @@ number of old columns:
 * the written value resolves in the scope of the table with {lit}`column` to the expression;
 * with {lit}`column` added to the catalog, the UPDATE resolves, and its exact event fires no trigger;
 * both settings of the connection are off;
+* {name}`LiteralData.normalizeRow` preserves the old values of each row,
 * the rows of the table are admitted ({name}`Table.Admitted`), keep NOT NULL, fit their types, pass their
   checks, and are unique for the keys of the database after ADD COLUMN;
 * every check of the table and every key of the database after ADD COLUMN read only old columns, the rowid
@@ -240,6 +243,7 @@ theorem derivedColumn_script_ok {context : ResolveContext} {clock : Option Clock
         (table.appendColumns [(definedColumn table.shape.strict definition, .null)]),
       key.readsBelow table.shape.columns.length = true)
     (plain : ∀ old ∈ table.shape.columns, old.generated = none)
+    (stable : ∀ row ∈ table.rows, LiteralData.normalizeRow table.shape.columns row.values = row.values)
     (alias : LiteralData.aliasReady table.shape = true)
     (aliasBelow : table.shape.rowidAlias.all (· < table.shape.columns.length) = true)
     (assignedBelow : (assignedExpression
@@ -304,7 +308,7 @@ theorem derivedColumn_script_ok {context : ResolveContext} {clock : Option Clock
   have run := runStatement_backfill_ok 0 (c1.state.counters.view [])
     updateValues present1 admitted notNull fits holds (by rw [n1]; exact unique) checksBelow
     (by rw [n1]; exact keysBelow) nullable loose unchecked (definedColumn_fields _ _).2 plain
-    alias aliasBelow assignedBelow safe
+    alias aliasBelow assignedBelow safe stable
   obtain ⟨ready2, single2, effect2⟩ := run
   obtain ⟨o2, c2, s2, e2, -⟩ := runScriptStep_ordinary_ok (clock := clock) (index := index + 1)
     (parameters := updateValues) (value := 0) resolved2 (by rw [Statement.isControl_eq]) (by intro _ _ same; cases same)

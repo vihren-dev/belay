@@ -79,7 +79,7 @@ theorem actions : ActionsForeignKeySafe input.raw.catalog := by
       rw [← actionCells_positions active made]
       exact List.mem_map.mpr ⟨pair, inside, rfl⟩
     · intro cell _ column found
-      have all : ∀ value ∈ child.columns, value.generated = none := by decide +kernel
+      have all : ∀ value ∈ child.columns, value.generated = none ∧ value.affinity ≠ .numeric := by decide +kernel
       exact all column (List.mem_of_getElem? found)
   · intro _ _ _ _ selected member
     change selected ∈ ([] : List ForeignKeyLink).filter _ at member

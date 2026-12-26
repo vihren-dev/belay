@@ -194,15 +194,16 @@ theorem upsertOrigin_wide {context : Resolved.EvalContext} {clauses : List Resol
     exact wide existing member
 
 /-- For every context, clauses, table, supplied cells and row: if the rows of the table are stored, the
-table passes {name}`aliasReady`, the supplied cells are stored for the columns, and the row comes from the
-table, the proposed row or a {lit}`DO UPDATE` ({name}`UpsertOrigin`), the row is stored. Proof sketch: the
-proposed row has the cells of {name}`newCells` ({name}`newCells_stored`); a changed row is stored
-({name}`assignFrom_stored`), and {name}`movedRowid` keeps its cells. -/
+table passes {name}`aliasReady`, each supplied cell with a column satisfies {name}`Value.Stored` for
+that column, and the row comes from the table, the proposed row or a {lit}`DO UPDATE`
+({name}`UpsertOrigin`), the row is stored. Proof sketch: {name}`newCells_stored` applies
+to the proposed row. A changed row is stored by {name}`assignFrom_stored` and
+{name}`movedRowid` keeps its cells. -/
 theorem upsertOrigin_stored {context : Resolved.EvalContext} {clauses : List Resolved.ConflictClause} {table : Table}
     {values : List Value} {row : Row} (stored : table.RowsStored) (ready : aliasReady table.shape = true)
     (supplied : ∀ (position : Nat) (column : CatalogColumn) (value : Value),
       table.shape.columns[position]? = some column → values[position]? = some value →
-        Value.store column.affinity value = value)
+        Value.Stored column.affinity value)
     (origin : UpsertOrigin context clauses table (proposedRow table values) row) :
     row.Stored table.shape.columns := by
   rw [Table.RowsStored_iff_forall] at stored

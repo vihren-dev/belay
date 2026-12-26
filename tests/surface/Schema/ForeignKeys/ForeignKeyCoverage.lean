@@ -45,14 +45,19 @@ def assignments : List (Nat × Resolved.Expr) := [(2, .literal (.integer 7))]
 def new : Row := LiteralData.movedRowid child.shape.rowidAlias
   (LiteralData.assign (.plain 0) child.shape.columns assignments old)
 
-/-- Every cell outside the computed changed list is preserved by the actual assignment. -/
+/-- For every position outside the computed changed list or schema, check that
+{name}`LiteralData.assign_coverage` preserves the old value. No child column is
+generated or has NUMERIC affinity, so a rewrite keeps all unassigned cells. -/
 theorem payloadCells (position : Nat)
     (outside : position ∉ child.shape.changedColumns (assignments.map Prod.fst) ∨ child.shape.columns[position]? = none) :
     old.values.getD position .null = new.values.getD position .null := by
-  apply LiteralData.assign_coverage (.plain 0) child.shape assignments old rfl position ?_ outside
+  have all : ∀ value ∈ child.shape.columns, value.generated = none ∧ value.affinity ≠ .numeric := by decide +kernel
+  apply LiteralData.assign_coverage (.plain 0) child.shape assignments old rfl position
+    (fun column found => (all column (List.mem_of_getElem? found)).1) outside
   intro column found
-  have all : ∀ value ∈ child.shape.columns, value.generated = none := by decide +kernel
-  exact all column (List.mem_of_getElem? found)
+  cases old.values[position]? with
+  | none => rfl
+  | some value => rw [Option.map_some, LiteralData.rewriteCell_of_other (all column (List.mem_of_getElem? found)).2]
 
 /-- The real level-zero selection and assignment facts prove the full violation-count frame. -/
 theorem payloadCount :
@@ -65,7 +70,8 @@ theorem payloadCount :
   exact Database.foreignKeyViolations_replace_unchanged rfl (by decide +kernel)
     (by unfold Table.RowidsDistinct; decide +kernel) old new (by decide +kernel) coverage.1 coverage.2
 
-/-- Every writing action on the repeated key keeps the unused declaration column unchanged. -/
+/-- Check {name}`actionCells_coverage` for every successful writing action on the
+repeated key. Its unused column retains the integer 99 through normalization. -/
 theorem actionKeepsUnused (action : Syntax.ForeignKeyAction) (cells : List (Nat × Value))
     (active : action = .cascade ∨ action = .setNull ∨ action = .setDefault)
     (found : actionCells child.shape parent.shape link key { rowid := 1, values := [.integer 7, .integer 2] }
@@ -73,7 +79,20 @@ theorem actionKeepsUnused (action : Syntax.ForeignKeyAction) (cells : List (Nat 
     (setCells child.shape cells old).values.getD 1 .null = .integer 99 := by
   have kept := actionCells_coverage active found (old := old) rfl 1
     (by intro column atColumn; cases atColumn; rfl) (.inl (by decide +kernel))
+    (by intro column _; exact congrArg some (LiteralData.rewriteCell_integer column.affinity 99))
   exact kept.symm
+
+/-- Check why {name}`setCells_coverage` requires a stable cell.
+An action on the first column also normalizes the unassigned NUMERIC
+column when it holds a whole REAL. -/
+private def rewritesUnassigned : Bool :=
+  let shape : CatalogTable := { columns := [
+    { name := .ofString "x", declaredType := none },
+    { name := .ofString "n", declaredType := some "NUM" }] }
+  let before : Row := ⟨1, [.integer 1, .real 0x4000000000000000]⟩
+  (setCells shape [(0, .integer 7)] before).values == [.integer 7, .integer 2]
+
+#guard rewritesUnassigned
 
 /-- A supported rowid alias plus an independent payload column. -/
 def aliasShape : CatalogTable :=

@@ -66,7 +66,7 @@ theorem ifOk_send_derivedColumn (tableName : Identifier) (definition : Syntax.Co
   obtain ⟨counters, hconn, -⟩ := derivedColumn_state (context := runContext) (clock := env.clock) (index := 0)
     (connection := db.raw.connection env.counters) (tableName := tableName) (definition := definition)
     (value := value) site.table addValues updateValues triggers site.found site.present site.constraintFree
-    site.admitted site.fresh site.operand site.below site.contextFree wide aliased site.plain rfl rfl
+    site.admitted site.fresh site.operand site.below site.contextFree wide aliased site.plain site.stable rfl rfl
     site.noneFiring ok
   refine Sql.ifOk_send_of_success db env _
     (migration_noInsertSelect _ _ _ _ _ _) success fun outputs final sameConnection valid => ?_

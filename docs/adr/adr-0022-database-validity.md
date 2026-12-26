@@ -27,6 +27,20 @@ each atom alone, or a bundle of them: `Database.Valid`, the strong notion that u
 which statements keep it. Each theorem is its own work, which the slices of D4 deliver in the
 order in which the user surface needs them.
 
+## Amendment of 2026-12-26
+
+Under the [CTAS storage contract](../records/adr37-ctas-storage.md),
+the stored form required by `Database.Admitted` includes every REAL
+in a NUMERIC column, including integral values and signed zero. All
+other combinations still require the ordinary fixed point. Native
+representability and the constraints of `Database.Valid` remain
+separate. No proof can infer how a cell was written from admission.
+
+For a copy through ordinary affinity, a guarantee of identical cell
+representations requires a fixed point at the target affinity. A
+foreign-key lookup that observes numeric equality can instead use
+the preservation of comparison under integer affinity.
+
 ## Context
 
 Measured on this tree on 2026-10-22:

@@ -86,6 +86,57 @@ private def rows (db : SQLite) (name : String) (shape : CatalogTable) : ImportM 
   if ← ids.step then throw (.invalid s!"Unexpected rowid. Check {name}.")
   return result.toList
 
+/-- Compare a full column index with the table in rowid order. A fixed alias lets
+us check the complete scan description, including the index name. An index scan
+that also consults the table could hide an old REAL in an index entry. -/
+private def checkIndex (db : SQLite) (table index : String) (shape : CatalogTable)
+    (data : List Row) (key : UniqueKey) : ImportM Unit := do
+  let some positions := key.columns?
+    | throw (.unsupported s!"Cannot verify the expression or filter of index {index} on {table}. Use a full column index.")
+  let mut fields := #["rowid"]
+  for pos in positions do
+    let some column := shape.columns[pos]?
+      | throw (.invalid s!"Check column position {pos} in index {index} on {table}.")
+    fields := fields.push (quoted column.name.text)
+  let projectionSql := String.intercalate ", " fields.toList
+  let scanSQL := s!"SELECT {projectionSql} FROM main.{quoted table} AS belay_import " ++
+    s!"INDEXED BY {quoted index} ORDER BY rowid"
+  let plan ← db.prepare ("EXPLAIN QUERY PLAN " ++ scanSQL)
+  unless ← plan.step do
+    throw (.unsupported s!"No scan plan for index {index}. Check the schema of {table}.")
+  unless (← schemaText plan 3) == s!"SCAN belay_import USING COVERING INDEX {index}" do
+    throw (.unsupported s!"Cannot verify index {index} on {table}. Check that SQLite can read all keys without the table.")
+  let scan ← db.prepare scanSQL
+  unless scan.columnCount.toNat == fields.size do
+    throw (.unsupported s!"Unexpected key width in index {index}. Check the column names of {table}.")
+  for row in data do
+    unless ← scan.step do
+      throw (.unsupported s!"Missing entries in index {index}. Check the rowids of {table}.")
+    unless (← cell scan 0) == .integer row.rowid do
+      throw (.unsupported s!"Check rowid {row.rowid} in index {index} on {table}. The index and table scans differ.")
+    for pos in positions, i in [:positions.length] do
+      unless row.values[pos]? == some (← cell scan (Int32.ofInt (i + 1))) do
+        throw (.unsupported s!"Index {index} and table {table} differ at rowid {row.rowid}. Check the stored values and types.")
+  if ← scan.step then
+    throw (.unsupported s!"Index {index} has extra entries. Check the rowids of {table}.")
+
+/-- Check constraint indexes and every explicit index, including nonunique ones.
+The table alone cannot establish that its indexes agree, even when all of its
+cells now have their ordinary storage classes. -/
+private def checkIndexes (db : SQLite) (objects : Catalog) (position : Nat)
+    (name : Model.Identifier) (shape : CatalogTable) (data : List Row) : ImportM Unit := do
+  if data.isEmpty then return
+  let affected := LiteralData.numericDependencies shape.columns
+  if affected.isEmpty then return
+  let check : Model.Identifier → UniqueKey → ImportM Unit := fun index key => do
+    if (key.reads shape.columns.length).any (affected.contains ·) then
+      checkIndex db name.text index.text shape data key
+  for index in shape.constraintIndexes name do
+    check index.name index.key
+  for obj in objects do
+    if let .index index := obj.entry then
+      if index.table == position then check obj.name index.uniqueKey
+
 /-- Each surviving automatic table can have one nonnegative high-water mark.
 Deletion can leave the mark above every live key. An UPDATE can move a key above the mark. -/
 private def checkSequence (objects : Catalog) (data : List Model.Row) : ImportM Unit := do
@@ -110,9 +161,10 @@ No assumption about the statements that produced the file is needed. -/
 def database (db : SQLite) : ImportM Database := do
   let objects ← catalog db
   let mut stored := #[]
-  for obj in objects do
+  for obj in objects, position in [:objects.length] do
     if let .table shape := obj.entry then
       let data ← rows db obj.name.text shape
+      checkIndexes db objects position obj.name shape data
       if obj.name == Catalog.sequenceName then checkSequence objects data
       stored := stored.push data
     else

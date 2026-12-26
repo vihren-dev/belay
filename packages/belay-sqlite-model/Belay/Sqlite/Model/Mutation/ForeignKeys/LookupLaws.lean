@@ -64,8 +64,10 @@ theorem ForeignKeyLink.lookupScanConsistent_text (link : ForeignKeyLink) (child 
     (parentAffinity : parentColumn.affinity = .text) (childAffinity : childColumn.affinity = .text) :
     link.LookupScanConsistent child parent (.columns [(childPosition, parentPosition)]) := by
   intro parentRow childRow _ childStored _
-  have stored := childStored.getD childFound
-  rw [childAffinity] at stored
+  have form := childStored.getD childFound
+  rw [childAffinity] at form
+  have stored : Value.store .text (childRow.values.getD childPosition .null) =
+      childRow.values.getD childPosition .null := form.normalized (by decide)
   simp only [List.getD_eq_getElem?_getD] at stored
   simp [childMatches, parentCell, childFound, parentFoundColumn, parentAffinity, childAffinity,
     comparisonAffinity_nonnumeric numericAffinity_text numericAffinity_text, numericAffinity_text, Resolved.comparisonOperands_blob, parentFound_eq, childValues_eq, childPositions_eq,
@@ -239,6 +241,31 @@ theorem ForeignKeyLink.selfLookupSound_rowid (link : ForeignKeyLink) (parent : C
   simpa only [parentFound_eq, List.any_nil, List.any_cons, Bool.or_false, Option.any_some,
     Option.any_none, Bool.false_or] using found
 
+/-- The self shortcut implies lookup if each selected non-NULL child
+value compares equal under BINARY to its index conversion. Proof sketch:
+compose the reversed shortcut equality with that comparison and then
+extend to the parent collation. -/
+private theorem sound_of_equal_keys (link : ForeignKeyLink) (parent : CatalogTable)
+    (pairs : List (Nat × Nat))
+    (normalized : ∀ (row : Row), row.Stored parent.columns → ∀ pair ∈ pairs,
+      ∃ column, parent.columns[pair.2]? = some column ∧
+        ∀ v, v = row.values.getD pair.1 .null → v ≠ .null →
+          LiteralData.keyCellsEqual v (Value.store (indexAffinity column) v) = true) :
+    link.SelfLookupSound parent (.columns pairs) := by
+  intro row stored self
+  simp only [parentFound_eq, Option.any_some, List.any_nil, Bool.or_false] at self
+  simp only [childValues_eq, childPositions_eq, List.map_map, ← List.map_prod_left_eq_zip, List.all_map,
+    List.all_eq_true] at self
+  simp only [parentFound_eq, Option.any_none, Bool.false_or, List.any_cons, List.any_nil, Bool.or_false]
+  rw [indexHolds_childValues, List.all_eq_true]
+  intro pair member
+  obtain ⟨column, present, kept⟩ := normalized row stored pair member
+  simp only [present]
+  have equal := self pair member
+  have presentValue := ((LiteralData.keyCellsEqual_iff _ _ _).mp equal).1.1
+  exact LiteralData.keyCellsEqual_of_binary (LiteralData.keyCellsEqual_trans
+    (LiteralData.keyCellsEqual_symm equal) (kept _ rfl presentValue)) _
+
 /-- For every column mapping, the self-parent shortcut is sound if, for every stored
 row and selected pair, the parent column exists and its index affinity leaves the child
 cell unchanged. Empty mappings impose no per-column premise. Proof sketch: reverse each
@@ -249,16 +276,13 @@ theorem ForeignKeyLink.selfLookupSound_columns (link : ForeignKeyLink) (parent :
       ∃ column, parent.columns[pair.2]? = some column ∧
         Value.store (indexAffinity column) (row.values.getD pair.1 .null) = row.values.getD pair.1 .null) :
     link.SelfLookupSound parent (.columns pairs) := by
-  intro row stored self
-  simp only [parentFound_eq, Option.any_some, List.any_nil, Bool.or_false] at self
-  simp only [childValues_eq, childPositions_eq, List.map_map, ← List.map_prod_left_eq_zip, List.all_map,
-    List.all_eq_true] at self
-  simp only [parentFound_eq, Option.any_none, Bool.false_or, List.any_cons, List.any_nil, Bool.or_false]
-  rw [indexHolds_childValues, List.all_eq_true]
-  intro pair member
-  obtain ⟨column, present, kept⟩ := normalized row stored pair member
-  simp only [present, kept]
-  exact LiteralData.keyCellsEqual_of_binary (LiteralData.keyCellsEqual_symm (self pair member)) _
+  apply sound_of_equal_keys link parent pairs
+  intro row stored pair member
+  obtain ⟨column, found, kept⟩ := normalized row stored pair member
+  refine ⟨column, found, ?_⟩
+  rintro v rfl nonnull
+  rw [kept, LiteralData.keyCellsEqual_iff]
+  exact ⟨⟨nonnull, nonnull⟩, Std.ReflCmp.compare_self (cmp := Collation.binary.compare)⟩
 
 /-- For every mapping whose selected parent columns exist and have BLOB affinity,
 the self-parent shortcut is sound for every stored row, under any built-in collation.
@@ -275,17 +299,33 @@ theorem ForeignKeyLink.selfLookupSound_blob (link : ForeignKeyLink) (parent : Ca
 /-- For every mapping whose child and parent columns exist, if each parent index
 affinity equals its child column affinity, the self-parent shortcut is sound for every
 stored row. For example, this covers TEXT-to-TEXT and NUMERIC-to-NUMERIC mappings.
-Proof sketch: the row storedness law removes each index affinity conversion. -/
+Proof sketch: a normalized child is unchanged. For a REAL in a NUMERIC column,
+{name}`Resolved.integerAffinity_compare` gives BINARY equality after conversion. -/
 theorem ForeignKeyLink.selfLookupSound_stored (link : ForeignKeyLink) (parent : CatalogTable)
     (pairs : List (Nat × Nat))
     (columns : ∀ pair ∈ pairs, ∃ childColumn parentColumn,
       parent.columns[pair.1]? = some childColumn ∧ parent.columns[pair.2]? = some parentColumn ∧
         indexAffinity parentColumn = childColumn.affinity) :
     link.SelfLookupSound parent (.columns pairs) := by
-  apply link.selfLookupSound_columns parent pairs
+  apply sound_of_equal_keys link parent pairs
   intro row stored pair member
   obtain ⟨childColumn, parentColumn, childAt, parentAt, affinity⟩ := columns pair member
-  exact ⟨parentColumn, parentAt, by rw [affinity]; exact stored.getD childAt⟩
+  refine ⟨parentColumn, parentAt, ?_⟩
+  intro v hv nonnull
+  have h := stored.getD childAt
+  rw [← hv] at h
+  rw [affinity, LiteralData.keyCellsEqual_iff, Collation.binary_compare_eq]
+  rcases h with normalized | ⟨numeric, bits, rfl⟩
+  · change Value.store childColumn.affinity v = v at normalized
+    rw [normalized]
+    exact ⟨⟨nonnull, nonnull⟩, Std.ReflCmp.compare_self (cmp := Value.compare)⟩
+  · rw [numeric, Resolved.store_numeric_real]
+    refine ⟨⟨nonnull, ?_⟩, Resolved.integerAffinity_compare bits⟩
+    intro null
+    have present := Resolved.integerAffinity_isNull bits
+    change integerAffinity bits = .null at null
+    rw [null] at present
+    contradiction
 
 /-- For every key, child values, stored rows and proposed self row, lookup with that
 self row is the disjunction of the self shortcut and ordinary lookup in the stored rows.

@@ -54,7 +54,7 @@ theorem insertProduction_valid {profile : Profile} (clock : Int) (counters : Cou
     (database frame : Database) (table : Table) (found : database.table target = some table)
     (production : SourceProduction) (valid : database.Valid profile)
     (plain : Resolved.subqueriesPlain subqueries = true)
-    (json : upsertJsonReady clauses returning = true)
+    (json : (LiteralData.upsertIndexReady database.catalog target table clauses && upsertJsonReady clauses returning) = true)
     (ready : (insertSelectOutcome clock (Resolved.statementContext clock counters parameters frame subqueries)
       database target table cells clauses algorithm none subqueries.isEmpty production).ready = true) :
     (insertSelectOutcome clock (Resolved.statementContext clock counters parameters frame subqueries)
@@ -99,7 +99,7 @@ theorem insertOrderAttempt_valid {profile : Profile} (index : Nat) (parameters :
       obtain ⟨⟨⟨⟨main, _⟩, plain⟩, _⟩, json⟩ := ready
       exact StatementExecution.traceAlternative_valid _ _ _ _ _ _ _ holds
         (insertProduction_valid clock _ parameters target cells clauses returning algorithm subqueries
-          _ connection.state.database table lookup source holds.1 plain json main) ok
+          _ connection.state.database table lookup source holds.1 plain (Bool.and_eq_true_iff.mpr json) main) ok
     · contradiction
 
 /-- For every profile, index, bindings, connection, resolved statement,

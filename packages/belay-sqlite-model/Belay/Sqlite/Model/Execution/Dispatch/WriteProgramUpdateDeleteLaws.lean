@@ -156,7 +156,7 @@ executions. Proof sketch: apply {name}`runScriptStep_of_single_write` and evalua
             let changed := LiteralData.updated eval table assignments filter
             let result := updateKeys eval rules target table assignments filter db subqueries.isEmpty
             if LiteralData.updateReady (db.keys target table) table assignments changed && Resolved.subqueriesPlain subqueries &&
-                updateJsonReady eval table assignments filter [] && result.ready then
+                (!LiteralData.riskyRewrite connection.state.database.catalog target table && updateJsonReady eval table assignments filter []) && result.ready then
               match result.effect with
               | .ok database => .continued (.done (result.counts.changes.getD 0))
                 (connection.afterWrite database result.counts) []
@@ -199,7 +199,7 @@ executions. Proof sketch: apply {name}`runScriptStep_of_single_write` and evalua
             let changed := LiteralData.updated eval table assignments filter
             let result := updateKeys eval rules target table assignments filter db subqueries.isEmpty
             if LiteralData.updateReady (db.keys target table) table assignments changed && Resolved.subqueriesPlain subqueries &&
-                updateJsonReady eval table assignments filter (head :: tail) && result.ready then
+                (!LiteralData.riskyRewrite connection.state.database.catalog target table && updateJsonReady eval table assignments filter (head :: tail)) && result.ready then
               match result.effect with
               | .ok database => .continued (Output.bag (returnedRows eval (head :: tail) (result.written.map (·.values))))
                 (connection.afterWrite database result.counts) []

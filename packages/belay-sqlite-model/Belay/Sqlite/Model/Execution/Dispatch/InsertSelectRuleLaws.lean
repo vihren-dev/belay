@@ -104,7 +104,7 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
               if main.ready && rest.all (fun other => other.ready && other.effect.isModeled) &&
                   insertSelectTransferReady (insertSelectTransferRowids target cells query table db none) main && Resolved.subqueriesPlain subqueries &&
                   Resolved.cellsReady eval [Resolved.fixedCells cells] &&
-                  upsertJsonReady clauses (head :: tail) then
+                  (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses (head :: tail)) then
                 let further := rest.map fun other => StatementExecution.ofWriteEffect connection index other.counts
                   (Output.bag (returnedRows eval (head :: tail) ((other.keyRows.getD []).map (·.values)))) other.effect
                 match main.effect with
@@ -170,7 +170,7 @@ with {name}`insertSelectReady_results`, then expose the table, productions and s
                   insertSelectTransferReady (insertSelectTransferRowids target cells query table db none) main &&
                   Resolved.subqueriesPlain subqueries &&
                   Resolved.cellsReady eval [Resolved.fixedCells cells] &&
-                  upsertJsonReady clauses [] then
+                  (LiteralData.upsertIndexReady connection.state.database.catalog target table clauses && upsertJsonReady clauses []) then
                 let further := rest.map fun other => StatementExecution.ofWriteEffect connection index other.counts
                   (.done (other.counts.changes.getD 0)) other.effect
                 match main.effect with

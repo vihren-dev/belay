@@ -37,6 +37,9 @@ def stored (value : Value) : List Value :=
 -- A whole REAL becomes INTEGER, except at 2^63; TEXT keeps 15 significant digits.
 #guard stored (real 5.0) == [.integer 5, .integer 5, real 5.0, text "5.0", real 5.0]
 #guard stored (real 5.5) == [real 5.5, real 5.5, real 5.5, text "5.5", real 5.5]
+#guard Value.store .numeric (.real 0) == .integer 0
+#guard Value.store .numeric (.real 0x4340000000000000) == .integer 9007199254740992
+#guard Value.store .numeric (.real 0xc3e0000000000000) == .real 0xc3e0000000000000
 #guard stored (real 9223372036854775808.0) ==
   [real 9223372036854775808.0, real 9223372036854775808.0, real 9223372036854775808.0,
    text "9.22337203685478e+18", real 9223372036854775808.0]
@@ -49,5 +52,17 @@ def stored (value : Value) : List Value :=
 -- A BLOB and NULL never change.
 #guard stored (.blob [49, 50]) == List.replicate 5 (.blob [49, 50])
 #guard stored .null == List.replicate 5 .null
+
+-- A mixed INTEGER and REAL compound uses flexible numeric conversion during
+-- CREATE TABLE AS SELECT. The next ordinary write normalizes whole REALs.
+#guard (real 2.0).flexibleNumeric == real 2.0
+#guard Value.store .numeric (real 2.0).flexibleNumeric == .integer 2
+#guard (real 2.5).flexibleNumeric == real 2.5
+#guard Value.flexibleNumeric (.real 0x8000000000000000) == .real 0x8000000000000000
+#guard Value.flexibleNumeric (.integer 3) == .integer 3
+#guard Value.flexibleNumeric (text "2.0") == .integer 2
+#guard Value.flexibleNumeric (text "x") == text "x"
+#guard Value.flexibleNumeric (.blob [49]) == .blob [49]
+#guard Value.flexibleNumeric .null == .null
 
 end Belay.Sqlite.Model.StoreValueExamples

@@ -30,7 +30,7 @@ def insertOrderAttempt {α : Type} (frame : Database)
     subqueries.isEmpty source
   let transfer := insertSelectTransferRowids target cells query table database none frame
   unless run.ready && insertSelectTransferReady transfer run && Resolved.subqueriesPlain subqueries &&
-      Resolved.cellsReady context [Resolved.fixedCells cells] && upsertJsonReady clauses returning do
+      Resolved.cellsReady context [Resolved.fixedCells cells] && (LiteralData.upsertIndexReady database.catalog target table clauses && upsertJsonReady clauses returning) do
     throw unmodeledHere
   finish stmt
     { effect := run.effect, counts := run.counts, keyRows := run.keyRows, images := run.images }

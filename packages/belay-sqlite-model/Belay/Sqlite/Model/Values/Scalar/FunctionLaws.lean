@@ -84,6 +84,28 @@ theorem printfValue_nil : printfValue [] = .ok .null := by rfl
 
 end CallSafety
 
+/-- For every REAL, {name}`Value.store` at NUMERIC affinity applies
+{name}`integerAffinity` to its bits. Proof sketch: unfold both storage cases. -/
+theorem store_numeric_real (bits : UInt64) :
+    Value.store .numeric (.real bits) = integerAffinity bits := by rfl
+
+/-- Every REAL compares equal to its {name}`integerAffinity` result.
+Proof sketch: if {name}`wholeReal` returns an integer, its last test
+is this comparison. Otherwise the value compares equal to itself. -/
+theorem integerAffinity_compare (bits : UInt64) :
+    Value.compare (.real bits) (integerAffinity bits) = .eq := by
+  unfold integerAffinity wholeReal
+  split
+  · rename_i h
+    dsimp only at h
+    split at h
+    · rename_i eq
+      cases h
+      simp only [Bool.and_eq_true, beq_iff_eq] at eq
+      exact eq.2
+    · contradiction
+  · exact Std.ReflCmp.compare_self (cmp := Value.compare)
+
 /-- For all bits, {name}`integerAffinity` gives a number, not NULL. Proof sketch: it gives an integer
 or a REAL. -/
 theorem integerAffinity_isNull (bits : UInt64) : (integerAffinity bits).isNull = false := by
@@ -233,6 +255,48 @@ theorem Value.store_store (affinity : Affinity) (value : Value) :
       rw [Value.store_real_other (.text bytes) (by simp)]; exact Value.store_real_realRead _ (numericStore_numericStore _)
     | blob bytes =>
       rw [Value.store_real_other (.blob bytes) (by simp)]; exact Value.store_real_realRead _ (numericStore_numericStore _)
+
+/-- For every affinity and value, the result of {name}`Value.store`
+satisfies {name}`Value.Stored` at that affinity. Proof sketch: ordinary
+storage is idempotent by {name}`Value.store_store`. -/
+theorem Value.stored_store (affinity : Affinity) (value : Value) :
+    Value.Stored affinity (Value.store affinity value) :=
+  .inl (Value.store_store affinity value)
+
+/-- At every affinity other than NUMERIC, every {name}`Value.Stored`
+value is {name}`Value.Normalized`. Proof sketch: exclude the second
+disjunct by the affinity hypothesis. -/
+theorem Value.Stored.normalized {affinity : Affinity} {value : Value}
+    (h : Value.Stored affinity value) (other : affinity ≠ .numeric) :
+    Value.Normalized affinity value :=
+  h.resolve_right fun h => other h.1
+
+/-- For every value, {name}`Value.flexibleNumeric` produces a
+{name}`Value.Stored` value at NUMERIC affinity. Proof sketch: a REAL
+keeps its bits and every other input uses {name}`Value.store`. -/
+theorem Value.stored_flexibleNumeric (v : Value) :
+    Value.Stored .numeric v.flexibleNumeric := by
+  cases v with
+  | real bits => exact .inr ⟨rfl, bits, rfl⟩
+  | null | integer | text | blob => rw [Value.flexibleNumeric]; exact Value.stored_store _ _
+
+/-- For every value satisfying {name}`Value.Stored` at NUMERIC affinity,
+{name}`Value.flexibleNumeric` leaves it unchanged. Proof sketch: REALs
+are fixed by definition. Every other stored value is normalized. -/
+theorem Value.Stored.flexibleNumeric_eq {value : Value} (h : Value.Stored .numeric value) :
+    value.flexibleNumeric = value := by
+  rcases h with normalized | ⟨_, bits, rfl⟩
+  · cases value with
+    | real => rfl
+    | null | integer | text | blob => exact normalized
+  · rfl
+
+/-- For every value, two applications of {name}`Value.flexibleNumeric`
+give the same result as one. Proof sketch: the first result is stored,
+so {name}`Value.Stored.flexibleNumeric_eq` applies. -/
+theorem Value.flexibleNumeric_idem (value : Value) :
+    value.flexibleNumeric.flexibleNumeric = value.flexibleNumeric :=
+  (Value.stored_flexibleNumeric value).flexibleNumeric_eq
 
 /-- For every affinity, {name}`Value.store` keeps NULL. Proof sketch: each affinity's case
 returns NULL unchanged by its definition. -/

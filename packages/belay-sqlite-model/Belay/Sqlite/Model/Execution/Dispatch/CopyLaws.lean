@@ -19,6 +19,7 @@ import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 import all Belay.Sqlite.Model.Execution.Claims.SelectOutputShapeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+import all Belay.Sqlite.Model.Mutation.Writes.RowMutation
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectExecutionsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRuleLaws
@@ -47,7 +48,9 @@ copy every column with {name}`Resolved.Query.copyOf` and an INSERT without write
 conflict clauses, subqueries or RETURNING. Suppose the source satisfies {name}`Table.Admitted`
 and {name}`Table.NotNull`, the target is empty, the shapes and target keys pass
 {name}`CatalogTable.copyCompatible`, the source has a rowid alias, and every source row
-satisfies {name}`LiteralData.typesFit` for the target. Then:
+satisfies {name}`LiteralData.typesFit` for the target. Every source cell with a
+corresponding target column must be {name}`Value.Normalized` at its target affinity.
+Then:
 * the run is ready;
 * it succeeds with exactly the source rows, in {name}`Table.scanRows` order, at the target;
 * a single access order gives no alternatives;
@@ -63,7 +66,9 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
     (compatible : source.shape.copyCompatible target.shape (database.keys t target) = true)
     (alias : source.shape.rowidAlias = some aliasPos) (empty : target.rows = [])
     (admitted : source.Admitted) (notNull : source.NotNull)
-    (typed : ∀ row ∈ source.rows, LiteralData.typesFit target.shape row = true) :
+    (typed : ∀ row ∈ source.rows, LiteralData.typesFit target.shape row = true)
+    (normalized : ∀ row ∈ source.rows, ∀ (i : Nat) (c : CatalogColumn) (v : Value),
+      target.shape.columns[i]? = some c → row.values[i]? = some v → Value.Normalized c.affinity v) :
     let cells := (List.range target.shape.columns.length).map Resolved.SourceCell.source
     let query := Resolved.Query.copyOf s source.shape.columns.length names
     let run := runStatement clock counters parameters (.insertSelect t cells query [] [] none [] none) database
@@ -77,7 +82,7 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
   let outcome := insertSelectOutcome clock ctx database t target cells [] none none true
   have effect (rows : List Row) (perm : rows.Perm source.rows) :
       (outcome (prod rows)).effect = .ok (database.setRows t rows) ∧ (outcome (prod rows)).ready = true := by
-    obtain ⟨fits, copied⟩ := InsertFits.copy_compatible ctx compatible alias empty admitted notNull perm typed
+    obtain ⟨fits, copied⟩ := InsertFits.copy_compatible ctx compatible alias empty admitted notNull perm typed normalized
     obtain ⟨eff, ready, _⟩ := insertSelectOutcome_fits clock ctx database t target cells [] none true _ fits rfl
     exact ⟨eff.trans (congrArg (fun rs => (Except.ok (database.setRows t rs) : Effect)) copied), ready⟩
   obtain ⟨tail, orders⟩ := List.head?_eq_some_iff.mp (Table.accessOrders_head database.catalog s source)
@@ -122,7 +127,7 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
     have fixed : Resolved.cellsReady ctx [Resolved.fixedCells cells] = true := by
       rw [projected, Resolved.cellsReady_empty]
     rw [Bool.and_eq_true, Bool.and_eq_true]
-    exact ⟨⟨rfl, fixed⟩, Resolved.upsertJsonReady_empty⟩
+    exact ⟨⟨rfl, fixed⟩, by simp [LiteralData.upsertIndexReady, Resolved.upsertJsonReady_empty]⟩
   · intro one
     rw [orders] at one
     obtain rfl := (List.cons.inj one).2
@@ -141,7 +146,8 @@ connections and outputs for alternative scans. -/
 resolution profile. Its source and empty target must be present at the given positions.
 The source must have a rowid alias, its definition and the target keys must pass
 {name}`CatalogTable.copyCompatible` for the target definition, and every source row must
-satisfy {name}`LiteralData.typesFit` for that definition. If the statement resolves to a
+satisfy {name}`LiteralData.typesFit` for that definition. Each corresponding source
+cell must be {name}`Value.Normalized` at its target affinity. If the statement resolves to a
 full-column INSERT from {name}`Resolved.Query.copyOf` as specified, with no conflict clauses,
 RETURNING, subqueries or write rules, then:
 * the step continues;
@@ -161,7 +167,9 @@ theorem runScriptStep_copyOf {context : ResolveContext} {clock : Option Clock} {
     (compatible : source.shape.copyCompatible target.shape (c.state.database.keys t target) = true)
     (alias : source.shape.rowidAlias = some aliasPos) (empty : target.rows = [])
     (valid : c.state.Holds (Database.Valid context.profile))
-    (typed : ∀ row ∈ source.rows, LiteralData.typesFit target.shape row = true) :
+    (typed : ∀ row ∈ source.rows, LiteralData.typesFit target.shape row = true)
+    (normalized : ∀ row ∈ source.rows, ∀ (i : Nat) (c : CatalogColumn) (v : Value),
+      target.shape.columns[i]? = some c → row.values[i]? = some v → Value.Normalized c.affinity v) :
     let cells := (List.range target.shape.columns.length).map Resolved.SourceCell.source
     let query := Resolved.Query.copyOf s source.shape.columns.length names
     let stmt := Resolved.Statement.insertSelect t cells query [] [] none [] none
@@ -193,7 +201,7 @@ theorem runScriptStep_copyOf {context : ResolveContext} {clock : Option Clock} {
   have known : c.state.counters.firstUnknown stmt.counterReads = none := by simp [reads]
   obtain ⟨runReady, effect, unique, also⟩ := runStatement_copyOf value (c.state.counters.view stmt.counterReads)
     parameters c.state.database s t source target names src dst compatible alias empty
-    (valid.1.admitted.table src) ((Database.EveryTable_iff _ _).mp ((Database.NotNull_iff _).mp valid.1.notNull) s source src) typed
+    (valid.1.admitted.table src) ((Database.EveryTable_iff _ _).mp ((Database.NotNull_iff _).mp valid.1.notNull) s source src) typed normalized
   change resolveStatement context c.resolveState statement = .ok (.insertSelect t cells query [] [] none [] none, after) at resolved
   rw [runScriptStep_plainInsertSelect_eq resolved]
   dsimp only [stmt, cells, query] at timed known ⊢

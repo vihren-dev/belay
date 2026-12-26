@@ -19,9 +19,9 @@ public section
 set_option doc.verso true
 
 /-! Copying a table with INSERT from a query (ADR 0017, S6). A rebuild of a table copies the rows of the old
-table into a new, empty table with the same columns. This module says when such a copy fits: the rows that
-the old table holds are the rows that the new table receives, and the new table meets its constraints when
-the old rows meet the NOT NULL columns and the STRICT types of the new table. -/
+table into a new, empty table with the same columns. The compatibility law requires the source
+cells to be normalized for the target. An ordinary INSERT can otherwise convert a stored REAL
+to INTEGER. The proof checks the NOT NULL and STRICT constraints separately. -/
 
 namespace Belay.Sqlite.Model
 
@@ -168,14 +168,15 @@ theorem InsertFits.copy (keys : List UniqueKey) (target : Table) (position : Nat
     simp only [List.all_eq_true, LiteralData.boundedInteger_iff]
     simpa only [validRowid_iff] using inRange
 
-/-- For every rows that have as many cells as the target columns and that are stored in the form of the
-columns ({name}`Row.Stored`): the full rows of an INSERT from a query whose cells are the result columns in
-order ({name}`insertSelectRows`) are the rows. In plain words, an INSERT that selects every column in order
-changes no cell when the cells are already in the stored form of the target. Proof sketch: each cell is
-{name}`Value.store` of the result cell with the affinity of its column, which is the cell. -/
+/-- For every evaluation context, list of target columns and list of input rows, suppose
+each row has one cell per column and each cell satisfies {name}`Value.Normalized` for that
+column. Then {name}`insertSelectRows` with all source columns in order returns the input rows.
+A REAL in a NUMERIC column can be stored without being normalized. Proof sketch: each
+position reads its own value and {name}`Value.store` leaves that value unchanged. -/
 theorem insertSelectRows_copy (context : Resolved.EvalContext) (columns : List CatalogColumn) (rows : List (List Value))
     (wide : ∀ row ∈ rows, row.length = columns.length)
-    (stored : ∀ row ∈ rows, (⟨0, row⟩ : Row).Stored columns) :
+    (normalized : ∀ row ∈ rows, ∀ (i : Nat) (c : CatalogColumn) (v : Value),
+      columns[i]? = some c → row[i]? = some v → Value.Normalized c.affinity v) :
     insertSelectRows context columns ((List.range columns.length).map Resolved.SourceCell.source) rows = rows := by
   unfold insertSelectRows
   conv => rhs; rw [← List.map_id rows]
@@ -189,7 +190,8 @@ theorem insertSelectRows_copy (context : Resolved.EvalContext) (columns : List C
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : position < row.length)]
       rfl
     have atColumn : columns[position]? = some columns[position] := List.getElem?_eq_getElem inside
-    have fixed := (Row.Stored_iff _ _).mp (stored row member) position columns[position] _ atColumn atRow
+    have fixed : Value.store columns[position].affinity (row.getD position .null) = row.getD position .null :=
+      normalized row member position columns[position] _ atColumn atRow
     simp only [List.getElem?_map, List.getElem?_zipIdx, List.getElem?_range inside, Option.map_some,
       Nat.zero_add, atColumn, Resolved.SourceCell.valueOver]
     simp only [Option.getD_some, id_eq, fixed]
@@ -238,17 +240,20 @@ def CatalogTable.copyCompatible (source target : CatalogTable) (keys : List Uniq
   keys.all (fun key => target.rowidAlias.any (fun pos => key.terms == [{ term := .column pos }] && key.filter.isNone))
 
 /-- For compatible definitions and a shared rowid alias, every permutation of the
-admitted source rows fits an empty target if its cells meet the STRICT types. The
-inserted rows, including their rowids, equal that permutation. The source must
-satisfy its NOT NULL constraints. Proof sketch: equal affinities give equal widths
-and stored cells. At a required target column, the zipped comparison supplies
-the source's NOT NULL guarantee. The alias supplies rowid validity and uniqueness
+admitted source rows fits an empty target if its cells meet the STRICT types and
+satisfy {name}`Value.Normalized` for their target columns. The inserted rows, including
+their rowids, equal that permutation. The source must satisfy its NOT NULL constraints.
+Proof sketch: equal affinities give equal widths and stored cells. Normalization
+preserves the exact representation of each cell during {name}`insertSelectRows`.
+At a required target column the zipped comparison supplies the source's NOT NULL guarantee. The alias supplies rowid validity and uniqueness
 in every scan order. Apply the row insertion and constraint laws for a copy. -/
 theorem InsertFits.copy_compatible (ctx : Resolved.EvalContext) {source target : Table} {keys : List UniqueKey}
     {position : Nat} {rows : List Row} (compatible : source.shape.copyCompatible target.shape keys = true)
     (alias : source.shape.rowidAlias = some position) (empty : target.rows = [])
     (admitted : source.Admitted) (sourceNotNull : source.NotNull) (order : rows.Perm source.rows)
-    (typed : ∀ row ∈ source.rows, LiteralData.typesFit target.shape row = true) :
+    (typed : ∀ row ∈ source.rows, LiteralData.typesFit target.shape row = true)
+    (normalized : ∀ row ∈ source.rows, ∀ (i : Nat) (c : CatalogColumn) (v : Value),
+      target.shape.columns[i]? = some c → row.values[i]? = some v → Value.Normalized c.affinity v) :
     let values := insertSelectRows ctx target.shape.columns ((List.range target.shape.columns.length).map .source)
       (rows.map Row.values)
     InsertFits keys target values ∧ (LiteralData.inserted target values).rows = rows := by
@@ -266,7 +271,12 @@ theorem InsertFits.copy_compatible (ctx : Resolved.EvalContext) {source target :
     fun row m => (admitted.rowsWide.length_eq (order.mem_iff.mp m)).trans width.symm
   have stored : ∀ row ∈ rows, row.Stored target.shape.columns :=
     fun row m => Row.Stored.of_affinities affinities ((Table.RowsStored_iff_forall _).mp admitted.rowsStored row (order.mem_iff.mp m))
-  rw [insertSelectRows_copy ctx _ _ (by simpa using wide) (by simpa [Row.Stored_iff] using stored)]
+  have fixed : ∀ values ∈ rows.map Row.values, ∀ (i : Nat) (c : CatalogColumn) (v : Value),
+      target.shape.columns[i]? = some c → values[i]? = some v → Value.Normalized c.affinity v := by
+    intro values member
+    obtain ⟨row, inRows, rfl⟩ := List.mem_map.mp member
+    exact normalized row (order.mem_iff.mp inRows)
+  rw [insertSelectRows_copy ctx _ _ (by simpa using wide) fixed]
   refine ⟨InsertFits.copy keys target position rows empty targetAlias ready plain
     (fun row m => typed row (order.mem_iff.mp m)) noChecks ?_ aliased wide stored ?_
     ((order.map Row.rowid).nodup_iff.mpr ((Table.rowidsDistinct_iff_nodup _).mp admitted.rowidsDistinct))

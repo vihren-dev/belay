@@ -53,6 +53,8 @@ when all of these hold:
 * every primary-key position is a column, and no column is generated;
 * with the column added, the catalog selects no trigger for an UPDATE of the column.
 
+Without row data the check excludes NUMERIC columns, since a backfill can convert
+an existing whole REAL to an integer. A hand-built site can prove stability on the actual rows.
 It is a sufficient check: a value such as {lit}`coalesce(0, ?1)` reads a parameter and fails it, although
 its stored expression is context-free. Build such a {name}`Site` by hand. -/
 def siteFacts (catalog : Catalog) (tableName : Identifier) (definition : Syntax.ColumnDefinition)
@@ -63,6 +65,7 @@ def siteFacts (catalog : Catalog) (tableName : Identifier) (definition : Syntax.
       !(assignedExpression (backfillScope position tableName shape (definedColumn shape.strict definition))
         shape.columns.length value derived).any Resolved.Expr.readsBeyondRow &&
       shape.primaryKey.all (· < shape.columns.length) && shape.columns.all (·.generated.isNone) &&
+      shape.columns.all (fun c => decide (c.affinity ≠ .numeric)) &&
       ((catalog.addColumn position (definedColumn shape.strict definition)).triggersFiring
         { table := position, event := .update (some [shape.columns.length]) }).isEmpty
 
@@ -101,6 +104,7 @@ def Site.ofCheck {database : Database.Raw} {catalog : Catalog} {tableName : Iden
       contextFree := Resolved.Expr.contextFree_of_rowOnly (by simp_all [siteFacts])
       keysInside := by simp_all [siteFacts]
       plain := by simp_all [siteFacts]
+      stable := fun row _ => LiteralData.normalizeRow_of_other shape.columns row.values (by simp_all [siteFacts])
       noneFiring := by rw [same]; simp_all [siteFacts] }
 
 /-- For every database, catalog and migration parts with the same catalog and a true {name}`siteCheck`,

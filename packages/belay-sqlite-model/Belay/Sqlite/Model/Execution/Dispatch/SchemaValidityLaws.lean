@@ -233,7 +233,7 @@ theorem SchemaPlan.covered_valid {p : Profile} (plan : SchemaPlan) {c : SchemaCo
           obtain ⟨⟨⟨⟨main, _⟩, plain⟩, _⟩, json⟩ := ready
           refine SchemaPlan.finish_valid valid localValid ?_ ?_ built
           · exact insertProduction_valid value _ params _ _ _ _ _ _ _ frame table lookup
-              source localValid.1 plain json main
+              source localValid.1 plain (Bool.and_eq_true_iff.mpr json) main
           · intro images equal
             contradiction
         · contradiction

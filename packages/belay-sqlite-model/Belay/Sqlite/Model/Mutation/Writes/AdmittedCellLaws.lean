@@ -62,18 +62,17 @@ theorem generatedCells_length (columns : List CatalogColumn) (values : List Valu
   generatedCells_invariant (fun cells => cells.length = values.length) rfl
     fun _ _ _ _ _ _ same => by simp [same]
 
-/-- For every columns and cells: if every cell is stored for its column (the cells and the columns
-meet at the positions where both exist), every cell of {name}`generatedCells` is. Proof sketch:
-{name}`generatedCells_invariant`; the new cell at a generated column is stored with the affinity of
-that column, and {name}`Value.store_store` says that this is its stored form; every other cell
-stays. -/
+/-- For every columns and cells: if each cell satisfies {name}`Value.Stored` for its
+column, so does each cell of {name}`generatedCells`. Only positions where both the cell and
+column exist matter. Proof sketch: use {name}`generatedCells_invariant`. Each generated value
+satisfies {name}`Value.stored_store`. The remaining cells stay unchanged. -/
 theorem generatedCells_stored {columns : List CatalogColumn} {values : List Value}
     (stored : ∀ (position : Nat) (column : CatalogColumn) (value : Value), columns[position]? = some column →
-      values[position]? = some value → Value.store column.affinity value = value) :
+      values[position]? = some value → Value.Stored column.affinity value) :
     ∀ (position : Nat) (column : CatalogColumn) (value : Value), columns[position]? = some column →
-      (generatedCells columns values)[position]? = some value → Value.store column.affinity value = value := by
+      (generatedCells columns values)[position]? = some value → Value.Stored column.affinity value := by
   refine generatedCells_invariant (fun cells : List Value => ∀ (position : Nat) (column : CatalogColumn) (value : Value),
-    columns[position]? = some column → cells[position]? = some value → Value.store column.affinity value = value) stored ?_
+    columns[position]? = some column → cells[position]? = some value → Value.Stored column.affinity value) stored ?_
   intro cells changed generatedColumn written found _ good position column value atColumn atCell
   by_cases same : changed = position
   · subst same
@@ -82,7 +81,7 @@ theorem generatedCells_stored {columns : List CatalogColumn} {values : List Valu
     rcases Nat.lt_or_ge changed cells.length with below | above
     · rw [List.getElem?_set_self below, Option.some.injEq] at atCell
       subst atCell
-      exact Value.store_store _ _
+      exact Value.stored_store _ _
     · rw [List.getElem?_eq_none (by simp; omega)] at atCell
       cases atCell
   · rw [List.getElem?_set_ne same] at atCell
@@ -116,16 +115,17 @@ theorem newCells_length (table : Table) (values : List Value) (rowid : Int) :
   cases table.shape.rowidAlias <;> simp
 
 /-- For every table, cells and rowid: if the table passes {name}`aliasReady` (a rowid alias column has
-INTEGER affinity) and every cell of the supplied cells is stored for its column, every cell of
-{name}`newCells` is. Proof sketch: the alias cell is the integer rowid, which is stored under INTEGER
-affinity; the other cells are the supplied cells; {name}`generatedCells_stored` covers the generated
-columns. -/
+INTEGER affinity) and each supplied cell satisfies {name}`Value.Stored` for its column, so
+does each cell of {name}`newCells`. Positions without a column or a cell impose nothing.
+Proof sketch: the alias cell is the integer rowid, which satisfies the storage check under
+INTEGER affinity. The remaining cells come from the supplied cells or from a generated
+column covered by {name}`generatedCells_stored`. -/
 theorem newCells_stored {table : Table} {values : List Value} {rowid : Int}
     (ready : aliasReady table.shape = true)
     (stored : ∀ (position : Nat) (column : CatalogColumn) (value : Value), table.shape.columns[position]? = some column →
-      values[position]? = some value → Value.store column.affinity value = value) :
+      values[position]? = some value → Value.Stored column.affinity value) :
     ∀ (position : Nat) (column : CatalogColumn) (value : Value), table.shape.columns[position]? = some column →
-      (newCells table values rowid)[position]? = some value → Value.store column.affinity value = value := by
+      (newCells table values rowid)[position]? = some value → Value.Stored column.affinity value := by
   unfold newCells
   refine generatedCells_stored ?_
   cases hAlias : table.shape.rowidAlias with
@@ -139,7 +139,7 @@ theorem newCells_stored {table : Table} {values : List Value} {rowid : Int}
       · rw [List.getElem?_set_self below, Option.some.injEq] at atCell
         subst atCell
         rw [ready]
-        exact Value.store_integer_integer _
+        exact Or.inl (Value.store_integer_integer _)
       · rw [List.getElem?_eq_none (by simp; omega)] at atCell
         cases atCell
     · rw [List.getElem?_set_ne same] at atCell

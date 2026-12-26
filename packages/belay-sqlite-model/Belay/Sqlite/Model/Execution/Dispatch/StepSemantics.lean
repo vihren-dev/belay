@@ -214,7 +214,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
           | .ok (result, _) => .ok (database.setRows target result.rows)
           | .error (reason, reached, _) => .error (reason, database.setRows target reached.rows))
         (LiteralData.upsertReady keys table clauses values steps && Resolved.subqueriesPlain subqueries &&
-          Resolved.cellsReady context rows && upsertJsonReady clauses returning)
+          Resolved.cellsReady context rows && (LiteralData.upsertIndexReady database.catalog target table clauses && upsertJsonReady clauses returning))
         (LiteralData.upsertCounts keys clauses table.shape steps (match summary with
           | .ok _ => none
           | .error (reason, _, _) => some reason))
@@ -230,7 +230,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
       let effect := updateOutcome database target keys context table assignments filter result
       StatementRun.withKeys effect
         (LiteralData.updateReady keys table assignments result && Resolved.subqueriesPlain subqueries &&
-          updateJsonReady context table assignments filter returning &&
+          (!LiteralData.riskyRewrite database.catalog target table && updateJsonReady context table assignments filter returning) &&
           (rules.isSome || !effect.isOk || LiteralData.updateKeysOrderIndependent keys table.rows result.rows))
         (LiteralData.changedCounts effect (table.scanRows.filter (LiteralData.selected context filter)).length)
         (rules.map fun rules => updateKeys context rules target table assignments filter database subqueries.isEmpty (images := images))

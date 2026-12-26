@@ -83,16 +83,16 @@ def NestedRun.BeforeUpdateFrame (profile : Profile) (catalog : Catalog) (program
     runPrograms catalog nested frame position .before (.update (some assigned)) cells state = .ok (reached, ended) →
     ended = false → (reached.database catalog).rowsAt position = (state.database catalog).rowsAt position
 
-/-- For an actual target shape with nongenerated unmarked columns and no self-child parent
-links, the resolved assignment constructor satisfies the UPDATE conditions for every
-context and input-cell function. Self links can instead use the primitive scan condition.
-Proof sketch: assigned positions stay in the changed closure; all remaining cells and
-an unmarked alias are fixed by assignment coverage, and every scanned parent is separate. -/
+/-- For an actual target shape, suppose each unmarked column is nongenerated and has
+affinity other than NUMERIC. Marked columns impose no restriction. If all parent links
+have another child table, the resolved assignment satisfies {name}`ForeignKeyUpdateConditions`
+for every context and input-cell function. Proof sketch: {name}`RowChange.Covers.assignFrom`
+preserves unmarked cells and an unmarked alias. Every scanned parent is separate. -/
 theorem ForeignKeyUpdateConditions.assignFrom {catalog : Catalog} {position : Nat}
     (shape : CatalogTable) (found : catalog.tableAt position = some shape)
     (context : Resolved.EvalContext) (assignments : List (Nat × Resolved.Expr)) (cells : Row → List Value)
     (plain : ∀ cell ∉ shape.changedColumns (assignments.map Prod.fst), ∀ column,
-      shape.columns[cell]? = some column → column.generated = none)
+      shape.columns[cell]? = some column → column.generated = none ∧ column.affinity ≠ .numeric)
     (apart : ∀ link ∈ parentLinks catalog.foreignKeyLinks position, link.child ≠ position) :
     ForeignKeyUpdateConditions catalog position
       (fun row => LiteralData.movedRowid shape.rowidAlias
@@ -146,15 +146,17 @@ structure Resolved.WriteRules.ForeignKeyConditions (profile : Profile) (catalog 
   /-- At every fuel, a continuing BEFORE UPDATE sequence retains the target rows. -/
   before : ∀ fuel, (NestedRun.credited (runRows catalog catalog.foreignKeyLinks fuel)).BeforeUpdateFrame profile catalog rules.programs
 
-/-- Structural conditions for ordinary resolved UPDATE assignments: unmarked columns
-are nongenerated, and any processed low-level stale parent scan has another child table.
+/-- Structural conditions for ordinary resolved UPDATE assignments. Unmarked columns
+are nongenerated and have affinity other than NUMERIC. Any processed low-level stale
+parent scan has another child table.
 The raw row-change contract remains available for changes with other proved coverage facts.
 These conditions quantify catalog definitions rather than input or final row validity. -/
 structure ForeignKeyAssignmentConditions (catalog : Catalog) (position : Nat)
     (assignments : List (Nat × Resolved.Expr)) : Prop where
-  /-- Every unmarked column of every actual target shape is nongenerated. -/
+  /-- Each unmarked column of every actual target shape is nongenerated and has
+  affinity other than NUMERIC. Missing or marked columns impose no condition. -/
   plain : ∀ shape, catalog.tableAt position = some shape → ∀ cell ∉ shape.changedColumns (assignments.map Prod.fst),
-    ∀ column, shape.columns[cell]? = some column → column.generated = none
+    ∀ column, shape.columns[cell]? = some column → column.generated = none ∧ column.affinity ≠ .numeric
   /-- Every processed parent link has a different child when the update retains a stale row. -/
   scans : ∀ name shape, catalog[position]? = some {name, entry := .table shape} →
     (updateLevel catalog.foreignKeyLinks position name shape (shape.changedColumns (assignments.map Prod.fst)) ≤ 1 ∧

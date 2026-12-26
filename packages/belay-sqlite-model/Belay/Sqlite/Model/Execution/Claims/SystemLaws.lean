@@ -140,7 +140,7 @@ private theorem outcome_empty (db : Database) (target : Nat) (t : Table)
       insertSelectOutcome y b db target t cells [] algorithm rules plain ⟨[], none⟩ := by
   cases rules <;>
     simp only [insertSelectOutcome, LiteralData.insertStream_eq, insertSelectRows, List.map_nil, LiteralData.upsertSteps,
-      Option.map_none, Option.map_some, insertKeys, rowsKeys, automaticWork, Resolved.WriteRules.frame,
+      Option.map_none, Option.map_some, insertKeys, rowsKeys, automaticWork, indirectRewriteRisk, Resolved.WriteRules.frame,
       runRows, runFocused, ↓reduceIte, runLocalRows, List.foldlM_nil]
 
 /-- Every certified INSERT SELECT gives the same computation at all clock

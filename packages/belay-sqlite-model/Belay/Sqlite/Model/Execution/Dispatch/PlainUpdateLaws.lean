@@ -114,7 +114,7 @@ and readiness. Reduce the output and next connection for each remaining effect. 
             let result := LiteralData.updated eval table assignments filter
             let outcome := updateOutcome database target keys eval table assignments filter result
             if LiteralData.updateReady keys table assignments result && Resolved.subqueriesPlain subqueries &&
-                updateJsonReady eval table assignments filter [] &&
+                (!LiteralData.riskyRewrite connection.state.database.catalog target table && updateJsonReady eval table assignments filter []) &&
                 (!outcome.isOk || LiteralData.updateKeysOrderIndependent keys table.rows result.rows) then
               match outcome with
               | .ok _ => .continued (.done changed) (connection.afterWrite (database.setRows target result.rows)
@@ -147,7 +147,7 @@ and readiness. Reduce the output and next connection for each remaining effect. 
           eval table assignments filter (LiteralData.updated eval table assignments filter) = effect
         generalize hready : (LiteralData.updateReady (connection.state.database.keys target table) table assignments
           (LiteralData.updated eval table assignments filter) && Resolved.subqueriesPlain subqueries &&
-          updateJsonReady eval table assignments filter [] && (!effect.isOk || LiteralData.updateKeysOrderIndependent
+          (!LiteralData.riskyRewrite connection.state.database.catalog target table && updateJsonReady eval table assignments filter []) && (!effect.isOk || LiteralData.updateKeysOrderIndependent
             (connection.state.database.keys target table) table.rows (LiteralData.updated eval table assignments filter).rows)) = ready
         cases ready
         · simp
