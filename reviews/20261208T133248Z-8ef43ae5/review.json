@@ -1,0 +1,164 @@
+{
+  "caller": "claude",
+  "commit": "8ef43ae5f9550234e0b2810418ab0f4368fca4ce",
+  "date": "2026-12-08T13:32:48+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0037-one-select-evaluator.md"
+  ],
+  "findings": [
+    {
+      "id": "20261208T133248Z-8ef43ae5#1",
+      "line": 55,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "B1 omits the `Query.usesBlock` condition that a root with subqueries must also have no DISTINCT or no sources. Fix: Include that condition in the table."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#2",
+      "line": 62,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The ADR describes the fallback of `Query.meaning` as the block path, but that arm requires a `LinkedRoot` and uses its structural meaning. Fix: Identify the two existing arms as expression-linked and structurally linked meanings."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#3",
+      "line": 113,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Pilot 2’s unguarded rule excluded the frozen native result at three positions, including the EXCEPT example immediately above, so the claim that both wrong variants pass conformance contradicts the measurement. Fix: Attribute the undetected errors to the nine pilot 3 positions and the two pilot 2 positions where SQLite chose the sample."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#4",
+      "line": 123,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "`Occurrences.run` calls `Compound.runOccurrences` for a compound and can skip a derived source under `LIMIT 0`, so it does not call `Query.run` once per occurrence. Fix: Describe `Query.run` as the step for ordinary blocks that reach evaluation."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#5",
+      "line": 133,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The linked run for the windowed compound error contains the internal row `(1)`, while the existing public error has no rows. Fix: Require execution-order equality for successful samples and compare errors by primary code with their internal groups discarded."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#6",
+      "line": 138,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The unconditional one-block law uses `Query.blockMeaning` on the original query, but a parameterized LIMIT or OFFSET must bind before that relation reads the window. Fix: State the law with `Query.meaningOn` on the source rows, or apply `blockMeaning` to the successfully bound query and cover binding failure separately."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#7",
+      "line": 148,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Rule 1 allows `onlyRanking` alone to certify rows, although the structural dispatcher and pilot require successful readiness, admission and a run before using that ranking. Fix: State those prerequisites explicitly and keep the definite-error arm separate."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#8",
+      "line": 150,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Rule 3 makes listability on sampled join rows sufficient, which would certify the sampled pair for `SELECT x FROM (SELECT x FROM t LIMIT 2)` even though the ADR shows another permitted pair. Fix: Restrict the rule to a successfully evaluated one-block leaf with no subqueries, as pilot 3 did, and call `possibleResults` on its bound query."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#9",
+      "line": 153,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Rule 4 omits the pilot’s successful structural readiness and child admission checks, so fixed operand rankings alone can route a failing compound to a row listing. Fix: Require a structural root, successful linked readiness, admitted children and a successfully bound window before listing."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#10",
+      "line": 162,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Rule L requires fixed rankings for a compound’s operands, but two fixed operands can still supply different representatives that compare equal under the compound collation. Fix: Require a fixed ranking for the whole compound, including its set-operation representatives, as pilot 3 did."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#11",
+      "line": 169,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Rule L checks only keys the parent reads, while `ExpressionRoot.PermittedReads` requires an answer for every enclosing row and can therefore leave the meaning empty even when every reached read succeeds. Fix: Require a witness that the reached choices extend to `PermittedLevels`, or retain a sufficient total-read check until that extension is proved."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#12",
+      "line": 173,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D3 requires a law for each rule but specifies the definite-error law only for rule 5, leaving rule 1’s definite failures outside the stated proof obligation. Fix: Require every valid certificate to reach the reported error for either rule that returns one."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#13",
+      "line": 188,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The claim that row order cannot change `max(b)` contradicts ADR 0035’s observed case where differently represented values tie under the comparison and SQLite returns a different tied member. Fix: Limit the claim to the measured inputs and retain the singleton-result condition for the general rule."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#14",
+      "line": 229,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R20",
+      "severity": "must",
+      "text": "Stage 1 adds a comparison over every reached SELECT in the frozen corpora without evaluating cacheable Nix reuse or recording an owner decision on execution limits. Fix: Specify a cacheable comparison using the existing Nix corpus inputs, or record why reuse cannot preserve the check and link the owner’s execution decision."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#15",
+      "line": 240,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "At the reviewed commit the five listed names occur in 74 Lean files under `packages`, including 19 under `packages/belay`, while D8 reports 75 and 20. Fix: Recount at the reviewed revision or identify the revision and search that produced the historical counts."
+    },
+    {
+      "id": "20261208T133248Z-8ef43ae5#16",
+      "line": 276,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The alternatives section calls all 74 outputs that became unmodeled exact rows, while the pilot table identifies 70 exact row outputs, three lists and one definite error. Fix: Describe the 74 as modeled outputs and retain the measured breakdown."
+    }
+  ],
+  "id": "20261208T133248Z-8ef43ae5",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
