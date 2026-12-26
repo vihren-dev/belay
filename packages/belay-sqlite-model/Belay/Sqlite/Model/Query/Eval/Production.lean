@@ -161,12 +161,35 @@ def Query.windowProductions (context : EvalContext) (query : Query) (source : So
     (bound.tieGroupRows context source.rows))
   return (bound.preferredOrders context source.rows).map fun rows => { rows, failure := none }
 
+/-- For a single ungrouped aggregate, enumerate the input orders when
+the aggregate itself can distinguish them. {lit}`COUNT(*)` is independent of
+order. Bare columns or a second call can make independent choices,
+so permuting the input alone would give an incomplete answer. -/
+def Query.aggregateAttempts (context : EvalContext) (query : Query) (source : SourceRows)
+    (streaming : Bool) : Option (List (Option SourceProduction)) := do
+  guard (query.compound.isNone && query.groupBy.isEmpty && query.orderBy.isEmpty &&
+    query.having.isNone && query.filter.isNone)
+  let calls ← query.columns.filterMapM fun
+    | .scalar _ => none
+    | .aggregate call =>
+      match call with
+      | .countRows => some none
+      | .count _ | .sum _ | .avg _ | .min .. | .max .. | .total _
+      | .jsonGroupArray .. | .jsonGroupObject .. | .groupConcat .. => some (some call)
+  guard (calls.length == 1 && ordersFit expressionListingBudget source.rows.length)
+  return (Bags.permutationsOf source.rows).map fun rows =>
+    query.productionOver context { source with rows } streaming
+
 /-- Resolve the source once and evaluate each candidate order independently.
 An outer absence means the source cannot be listed. An absent entry marks
 a gap for just that order. A modeled SQL failure is a present production. -/
 def Query.productionAttempts (context : EvalContext) (query : Query) (database : Database)
     (streaming : Bool) : Option (List (Option SourceProduction)) :=
   (query.source context database).bind fun source =>
+    if query.aggregate && (!query.listableOn context source.rows ||
+        (query.overflowOn context source.rows).isNone) then
+      query.aggregateAttempts context source streaming
+    else
     let window := fun _ : Unit =>
       (query.windowProductions context source streaming).map (List.map some)
     match query.sources, query.compound with

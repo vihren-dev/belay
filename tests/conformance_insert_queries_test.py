@@ -88,3 +88,23 @@ def test_insert_select_tie_before_limit(runtime_root: Path, indexed: bool) -> No
         # which checks the recorded database against every permitted execution.
         case = {**model_case(record, translator), "continues": True}
         assert compiled_many([case], runtime_root)[0]["verdict"] == "AGREE"
+
+
+@pytest.mark.timeout(20)
+@pytest.mark.parametrize("indexed", [False, True])
+def test_order_sensitive_aggregate_copy(runtime_root: Path, indexed: bool) -> None:
+    """Check both orders of Query.aggregateAttempts through a covering index and a scan."""
+    setup = ("CREATE TABLE s(x INT,y,z); CREATE TABLE t(n INT,s TEXT);"
+             "INSERT INTO s(x) VALUES(10),(20);")
+    if indexed:
+        setup += "CREATE INDEX ix ON s(x DESC);"
+    sql = "INSERT INTO t SELECT count(*),group_concat(x) FROM s; SELECT * FROM t;"
+    record = record_sql(setup, sql, name="aggregate-copy", outputs=False)
+    trace = record["trace"]
+    assert isinstance(trace, list) and len(trace) == 2
+    assert all(isinstance(event, dict) and event["primaryCode"] == 0 for event in trace)
+    assert isinstance(trace[1], dict)
+    expected = b"20,10" if indexed else b"10,20"
+    assert trace[1]["rows"] == [[{"integer": {"value": 2}}, {"text": {"bytes": list(expected)}}]]
+    case = {**model_case(record, runtime_translator(runtime_root)), "continues": True}
+    assert compiled_many([case], runtime_root)[0]["verdict"] == "AGREE"

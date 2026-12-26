@@ -153,6 +153,19 @@ def largeTie (offset : Nat) (limit : Option Nat) : Option Nat :=
 #guard largeTie 15 (some 1) == some 32
 #guard largeTie 0 none == none
 
+/-- Check {name}`Resolved.Query.validateWindow` on one full order even where enumerating all orders
+would exceed the budget. Reject missing occurrences and a forged key. -/
+def validateLargeTie : Bool :=
+  let rows := (List.range 32).map fun i => [Value.integer (Int.ofNat i), .integer 0]
+  let q := tiedWindow 0 none
+  let records := (q.uniqueRecords (.plain 0) rows).reverse
+  let validate := q.validateWindow (.plain 0) rows
+  validate records == some (records.map Prod.fst) &&
+    (validate records.tail).isNone &&
+    (validate (([.integer 31], [.integer 1]) :: records.tail)).isNone
+
+#guard validateLargeTie
+
 /-- A failing first row can move past LIMIT in another order. The sample
 alone cannot certify a complete listing of executions. -/
 def overflowWindow : Resolved.Query :=

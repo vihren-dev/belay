@@ -1,5 +1,6 @@
 module
 
+import all Belay.Sqlite.Model.Query.Steps.BlockCertainty
 public import Belay.Sqlite.Model.Query.Calm.PragmaRun
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
@@ -392,7 +393,7 @@ theorem inProjection (db : Model.Database) (table : Table)
     (q.subqueryRun ctx db row).fault else .may) != .none || false) = false
   rw [run]
   simp [q, projection, Resolved.Query.simple_eq]
-  rfl
+  exact ⟨rfl, rfl⟩
 
 end PlainDeleteCoverage
 

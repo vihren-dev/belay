@@ -52,6 +52,8 @@ theorem countOne_run (db : Database) (parameters : List Value) (name : Identifie
     Resolved.Query.countOf,
     Resolved.Aggregate.eval, Resolved.countMatching, Resolved.filtered, Resolved.outerCells, Bags.stableSort,
     Bags.insertStable]
+  -- COUNT(*) is independent of traversal for every filtered input.
+  rfl
 
 /-- For every script of one statement {lit}`SELECT 1 WHERE c` with values and the one subquery
 {lit}`SELECT count(*) FROM t WHERE p`, database with the table {lit}`t` at a position, and calm

@@ -61,4 +61,83 @@ theorem mem_preferOrder {α : Type} [DecidableEq α] (sample : α) (orders : Lis
     · simp [same, List.mem_erase_of_ne same]
   · rfl
 
+/-- For every context, query, stable input and output order, preferring
+one order for sampling preserves the entire membership predicate of
+{name}`Query.visibleOrders`. Proof sketch: use {name}`mem_preferOrder`
+when a grouping sorter suggests a different sample. -/
+theorem Query.mem_preferredOrders (ctx : EvalContext) (q : Query)
+    (rows output : List (List Value)) :
+    output ∈ q.preferredOrders ctx rows ↔ output ∈ q.visibleOrders ctx rows := by
+  simp only [preferredOrders]
+  split
+  · rfl
+  · exact mem_preferOrder ..
+
+/-- Check one proposed full order of the records of a bound block. Keep
+the hidden sort values until the check is complete. A permutation check
+preserves occurrence counts. This check is independent of the listing
+budget. The caller supplies stable rows and fixed upstream choices. -/
+def Query.validateWindow (ctx : EvalContext) (q : Query) (rows : List (List Value))
+    (proposal : List Record) : Option (List (List Value)) :=
+  if proposal.Perm (q.uniqueRecords ctx rows) ∧
+      proposal.Pairwise (fun a b => q.recordOrder a b = true) then
+    some ((slice q.offset q.limit proposal).map Prod.fst)
+  else none
+
+/-- For every context, query, input, proposal and output, {name}`Query.validateWindow`
+returns the output exactly when the proposal permutes {name}`Query.uniqueRecords`,
+is ordered by {name}`Query.recordOrder` and projects to that output after
+{name}`slice` with the query offset and limit.
+Proof sketch: check the guard and the final projection. -/
+theorem Query.validateWindow_iff (ctx : EvalContext) (q : Query) (rows : List (List Value))
+    (proposal : List Record) (output : List (List Value)) :
+    q.validateWindow ctx rows proposal = some output ↔
+      proposal.Perm (q.uniqueRecords ctx rows) ∧
+      proposal.Pairwise (fun a b => q.recordOrder a b = true) ∧
+      output = (slice q.offset q.limit proposal).map Prod.fst := by
+  unfold validateWindow
+  split
+  · rename_i ok
+    rw [Option.some.injEq, eq_comm]
+    simp only [ok.1, ok.2, true_and]
+  · rename_i invalid
+    simp only [reduceCtorEq, false_iff]
+    exact fun h => invalid ⟨h.1, h.2.1⟩
+
+/-- For every bound query, context, stable input and output, some order
+passes {name}`Query.validateWindow` with that output exactly when the
+output arranges a ranking in {name}`Query.possibleResults`. This is a law
+for a fixed input to the sort. It assumes full demand and says nothing
+about upstream faults. Proof sketch: translate the validation conditions
+to the permutation witness, then to an arrangement. -/
+theorem Query.validateWindow_complete (ctx : EvalContext) (q : Query)
+    (rows output : List (List Value)) :
+    (∃ proposal, q.validateWindow ctx rows proposal = some output) ↔
+      ∃ rank ∈ q.possibleResults ctx rows, rank.arrange output := by
+  rw [← mem_visibleOrders, visibleOrders_iff]
+  simp only [validateWindow_iff]
+
+/-- For any context, query, stable source, demand mode and successful sample,
+suppose {name}`Query.bindWindow` succeeds with a nonzero limit, the settled
+run is fault-free, the block is listable, noncompound and not totally ordered,
+and the visible orders fit the budget. For every output, a proposal passes
+{name}`Query.validateWindow` on that bound block exactly when the full
+{name}`Query.windowProductions` listing contains a successful production of
+that output. Proof sketch: select the tie branch of the listing. Preferring
+a sample preserves membership, and both sides reduce to the same ranking. -/
+theorem Query.windowProductions_iff (ctx : EvalContext) (q bound : Query) (source : SourceRows)
+    (streaming : Bool) (sample output : List (List Value))
+    (ok : q.productionOver ctx source streaming = some ⟨sample, none⟩)
+    (binding : q.bindWindow ctx.parameters = some bound) (nonzero : bound.limit ≠ some 0)
+    (safe : (q.settledRun ctx source.rows).fault = .none)
+    (simple : q.compound = none) (certain : q.listableOn ctx source.rows = true)
+    (ties : q.totallyOrdered ctx source.rows = false)
+    (fits : visibleOrdersFit expressionListingBudget bound.offset bound.limit
+      (bound.tieGroupRows ctx source.rows) = true) :
+    (∃ proposal, bound.validateWindow ctx source.rows proposal = some output) ↔
+      ∃ orders, q.windowProductions ctx source streaming = some orders ∧
+        (⟨output, none⟩ : SourceProduction) ∈ orders := by
+  rw [validateWindow_complete, ← mem_visibleOrders]
+  simp [windowProductions, ok, binding, nonzero, safe, simple, certain, ties, fits, guard, mem_preferredOrders]
+
 end Belay.Sqlite.Model.Resolved

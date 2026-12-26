@@ -55,6 +55,8 @@ theorem columnOne_run (db : Database) (parameters : List Value) (name : Identifi
     Resolved.SubqueryRun.certainFirst, Resolved.Query.windowCertain, Resolved.certainCut,
     columnValues,
     Resolved.filtered, Resolved.Query.rowOutput, Resolved.outerCells, Resolved.Query.simple]
+  -- A nonaggregate projection has no choice of representative.
+  rfl
 
 /-- For every script of one statement {lit}`SELECT 1 WHERE c` with values and the one subquery
 {lit}`SELECT e FROM t WHERE p`, database with the table {lit}`t` at a position, {lit}`e` that is no

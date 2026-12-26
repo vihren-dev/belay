@@ -11,6 +11,8 @@ public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Query.Eval.NestedQuery
 import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
 
+public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
+
 public section
 
 set_option doc.verso true
@@ -84,7 +86,8 @@ a derived source. With {lit}`LIMIT 0` the window keeps no record, so no reader s
 table, an integer overflow and a value of its window that is not an integer
 ({name}`Query.bindWindow`), which the model does not describe inside a subquery, are
 {lean}`Fault.may` too; the window is bound to the values of the context when the subquery
-runs. Its first row is certain when the window of one row is ({name}`Query.windowCertain`),
+runs. Its readers also require fixed aggregate records unless LIMIT is zero.
+Its first row is certain when the window of one row is ({name}`Query.windowCertain`),
 and its first-column multiset when its own window is. Its complete rows are certain when that
 window compares every output cell. Its end ({name}`RunEnd`) keeps the failure of the run
 without the softening, for a compound that reads it for its terms. -/
@@ -96,13 +99,14 @@ def Query.subqueryRun (context : EvalContext) (database : Database) (outer : Lis
     | none => { rows := [], fault := .may, ending := .mismatch }
     | some bound =>
       let run := bound.settledRun context source.rows (readsOrder := false)
+      let fixed := bound.limit == some 0 || bound.headCertain context source.rows
       let kept := bound.limit == some 0 || bound.distinctRecordsCertain context source.rows
       { rows := run.rows, fault := if run.overflow then .may else (source.fault.join run.fault).soften,
-        firstCertain :=
+        firstCertain := fixed &&
           bound.windowCertain context source.rows (some (min 1 (bound.limit.getD 1))) && kept,
-        rowsCertain := bound.windowCertain context source.rows bound.limit &&
+        rowsCertain := fixed && bound.windowCertain context source.rows bound.limit &&
           (kept || bound.limit.isNone && bound.offset == 0),
-        sourceCertain := bound.windowCertain context source.rows bound.limit true && kept,
+        sourceCertain := fixed && bound.windowCertain context source.rows bound.limit true && kept,
         ending := if run.mismatch then .mismatch else if run.overflow then .overflow !bound.groupBy.isEmpty
           else match source.fault.join run.fault with
             | .none => .done
@@ -148,13 +152,6 @@ def Query.runOn (query : Query) (clock : Int) (counters : Counters) (parameters 
       (SourceRows × QueryRun) :=
   let context := statementContext clock counters parameters database subqueries initial
   (query.source context database initial).map fun source => (source, query.run context source.rows)
-
-/-- The order of a query's records by its {lit}`ORDER BY` terms: {lit}`query.recordOrder a b` is
-true when the sort values of {lit}`a` come before those of {lit}`b`, or tie with them, by the
-direction and the collation of each term ({name}`compareSort`). Without {lit}`ORDER BY`, it is
-true for every two records. -/
-def Query.recordOrder (query : Query) (first second : Record) : Bool :=
-  (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) first.2 second.2).isLE
 
 /-- The tie groups of a query's result rows: the records ({name}`Query.uniqueRecords`) in the
 stable order of {name}`Query.recordOrder`, cut into the longest runs that the {lit}`ORDER BY`

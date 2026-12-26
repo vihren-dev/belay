@@ -106,5 +106,7 @@ theorem count_run (context : Resolved.EvalContext) (database : Model.Database)
     Resolved.SubqueryRun.count, Resolved.certainCut, Resolved.Query.groupRecord,
     Resolved.Query.countOf,
     Resolved.Aggregate.eval, Resolved.filtered, Resolved.outerCells, Bags.stableSort, Bags.insertStable, kept]
+  -- Counting the entire table never depends on which row was visited first.
+  rfl
 
 end BalanceExample

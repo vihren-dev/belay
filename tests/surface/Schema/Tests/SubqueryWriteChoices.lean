@@ -18,10 +18,10 @@ private def db : Database := db! r"
   INSERT INTO w VALUES(1);"
 
 /-- Read the output and target rows of a completed write. A refusal has no successor. -/
-private def outcome (script : Script) : Option (Output × List (List Value)) := do
+private def outcome (script : Script) (start : Database := db) : Option (Output × List (List Value)) := do
   let (st, ps) ← script.statements.head?
   let .continued out next _ := runScriptStep runContext (some fun _ => 0) 0
-    (db.raw.connection {}) st ps | none
+    (start.raw.connection {}) st ps | none
   let (_, t) ← next.state.database.tableNamed (name! "w")
   return (out, t.rows.map (·.values))
 
@@ -64,5 +64,34 @@ example :
     ((sql r"DELETE FROM w WHERE z IN (SELECT v FROM t WHERE v=9)").compileLastOutput?
       db).isNone ∧
     ((sql r"DELETE FROM w WHERE z=9").compileLastOutput? db).isSome := by decide +kernel
+
+/-- A single aggregate row does not imply a single value. Changing the
+access path can change the concatenation before the outer sort or read. -/
+example : outcome (sql r"INSERT INTO w SELECT group_concat(v) FROM t ORDER BY 1") =
+    none := by decide +kernel
+
+example : outcome (sql r"INSERT INTO w SELECT (SELECT group_concat(v) FROM t)") =
+    none := by decide +kernel
+
+example : outcome (sql r"INSERT INTO w SELECT z FROM (SELECT group_concat(v) AS z FROM t)") =
+    none := by decide +kernel
+
+example : outcome (sql r"INSERT INTO w SELECT 1 WHERE '9,3,5,4' IN (SELECT group_concat(v) FROM t)") =
+    none := by decide +kernel
+
+/-- COUNT ignores traversal order. The certainty test retains its result. -/
+example : outcome (sql r"INSERT INTO w SELECT (SELECT count(*) FROM t)") =
+    some (.done 1, [[.integer 1], [.integer 4]]) := by decide +kernel
+
+/-- A scan overflows at the second addition. Ascending index traversal
+subtracts one first and succeeds. Ordering the single result cannot
+determine which additions the aggregate performs. -/
+private def overflowSource : Database := db! r"
+  CREATE TABLE b(x INTEGER);
+  INSERT INTO b VALUES(9223372036854775807),(1),(-1);
+  CREATE TABLE w(z INTEGER);"
+
+example : outcome (sql r"INSERT INTO w SELECT sum(x) FROM b WHERE x > -2 ORDER BY 1")
+    overflowSource = none := by decide +kernel
 
 end SubqueryWriteChoices

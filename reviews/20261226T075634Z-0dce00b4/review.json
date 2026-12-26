@@ -1,0 +1,87 @@
+{
+  "caller": "codex",
+  "commit": "0dce00b4ec01241b3eeeadec75181de85e28cb7a",
+  "date": "2026-12-26T07:56:34+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/InsertProductionLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleSources.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/Production.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/ProductionLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryOutputs.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SourceLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StatementSubqueryLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/BlockCertainty.lean",
+    "plans/20261225-adr37.status.md",
+    "tests/conformance_insert_queries_test.py",
+    "tests/model/Programs/Claims/InsertSelectExamples.lean",
+    "tests/surface/Schema/Tests/SubqueryWriteChoices.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261226T075634Z-0dce00b4#1",
+      "line": 171,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/Production.lean",
+      "rule": "R5",
+      "severity": "must",
+      "text": "`Query.aggregateAttempts` matches aggregate calls with a catch-all `call` arm after `.countRows`, so a new aggregate constructor will not cause a compile error where order sensitivity is classified. Fix: match each aggregate constructor explicitly without a catch-all pattern."
+    },
+    {
+      "id": "20261226T075634Z-0dce00b4#2",
+      "line": 109,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StatementSubqueryLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`Query.subqueryRun_clean` adds the `fixed` (`bound.limit == some 0 || bound.headCertain context source.rows`) requirement to `firstCertain`, `rowsCertain`, and `sourceCertain` without updating its plain-words docstring. Fix: update the docstring of `Query.subqueryRun_clean` to restate the `fixed` condition on the three certainty fields."
+    },
+    {
+      "id": "20261226T075634Z-0dce00b4#3",
+      "line": 152,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StatementSubqueryLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`Query.subqueryRun_of_faultless` adds the `fixed` (`query.limit == some 0 || query.headCertain context source.rows`) requirement to `firstCertain`, `rowsCertain`, and `sourceCertain` without updating its plain-words docstring. Fix: update the docstring of `Query.subqueryRun_of_faultless` to restate the `fixed` condition on the three certainty fields."
+    },
+    {
+      "id": "20261226T075634Z-0dce00b4#4",
+      "line": 146,
+      "path": "plans/20261225-adr37.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status entry assumes the membership laws connect `Query.validateWindow` to the listing only for an unordered block, but `Query.windowProductions_iff` holds for any non-totally-ordered block (`q.totallyOrdered ctx source.rows = false`), including `ORDER BY` blocks with ties. Fix: replace \"an unordered block\" with \"a block that is not totally ordered\"."
+    },
+    {
+      "id": "20261226T075634Z-0dce00b4#5",
+      "line": 158,
+      "path": "tests/model/Programs/Claims/InsertSelectExamples.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The docstring of `validateLargeTie` does not name `Query.validateWindow` as the repository definition that the test checks. Fix: name `Query.validateWindow` in the docstring of `validateLargeTie`."
+    }
+  ],
+  "id": "20261226T075634Z-0dce00b4",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "97580aeb44e46ca25932357f1cf95211a923be1f..0dce00b4ec01241b3eeeadec75181de85e28cb7a",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
