@@ -485,3 +485,46 @@ the same environment. The clock adapter preserves missing request IDs.
 StreamScanExamples checks zero pulls, a deliberate one-row stop and a
 missing second reading with the same prefix. Buffered delivery and
 session cleanup require their own arguments.
+
+## S3 plain write sessions
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+WriteFinishLaws and WriteSessionLaws share the ordinary finish and
+publication arguments with INSERT SELECT. PlainAttemptsLaws transports
+ready and unready UPDATE and DELETE attempts. For an idle session with
+journal admission, a successful local scan, known clock and counters,
+and a disjoint footprint respecting publication mirrors, the reported
+pairs commute with the installation. This includes empty reports and
+does not establish coverage of branches absent from those reports.
+
+## S3 plain write search
+
+PlainSearchLaws connects the executable clearance check to the ordinary
+session theorem and the product of retained layouts. For a successful
+singleton witness that passes the successor guard, search represents
+exactly the reported reply and successor pairs under the stated session,
+mirror and layout hypotheses. The theorem does not rule out unreported
+branches on other inputs.
+
+## S6 differential runner
+
+ExplorationDifferential accepts a first seed and a positive program
+count through Lean's run command. Higher seed bits vary peer reads,
+transaction outcomes and repeated observations around the original
+eight families. The default 128 cases must stay complete. The larger
+comparison counts gaps separately and fails on the first mismatched
+pair of trace and successor. Run the final comparison against the
+integrated public calls before claiming S6.
+
+## S3 indirect effects
+
+WriteDependencies uses the existing finite write traversal for trigger
+steps, REPLACE deletes and foreign key actions. The final independence
+branch now also checks the schema of every reachable write and all
+resolved scans before retaining a group. This is an extra restriction
+on that branch. It does not license a new fast path for rule programs.
+ExplorationDifferential follows a cascading DELETE through a TEMP trigger
+that modifies a delayed copy. It compares all histories and distinguishes
+the same key action without the trigger.

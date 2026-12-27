@@ -40,7 +40,27 @@ private def program (seed : Nat) : List Call := Id.run do
         CREATE TABLE child(y REFERENCES parent(y)); INSERT INTO child SELECT y FROM d WHERE rowid=1"
     | 6 => sql r"BEGIN; CREATE INDEX ix ON d(x); ROLLBACK"
     | _ => sql r"SELECT x,y FROM d ORDER BY rowid"
-  return calls 1 (source ++ extra ++ copy) ++ calls reader probe ++ calls 1 action ++ calls 1 probe
+  -- Keep seeds 0 through 127 unchanged. Higher bits vary the surrounding
+  -- reads and writes while the first seven still choose the original family.
+  let other := if reader == 1 then 2 else (1 : Int)
+  let point := (sql r"SELECT y FROM d WHERE rowid=?") (.integer (1 + (seed / 128) % 3))
+  let before := match (seed / 128) % 4 with
+    | 0 => []
+    | 1 => calls 1 point
+    | 2 => calls 1 (sql r"BEGIN; UPDATE d SET x=99 WHERE y=1") ++
+        calls 2 point ++ calls 1 (sql r"ROLLBACK")
+    | _ => calls 1 (sql r"BEGIN; DELETE FROM d WHERE y=2; COMMIT")
+  let after := match (seed / 512) % 4 with
+    | 0 => []
+    | 1 => calls other point
+    | 2 => calls 1 (sql r"SELECT count(*) FROM d")
+    | _ => calls 1 point ++ calls 2 point
+  let repeated := if seed.testBit 11 then calls reader probe else []
+  let first := calls reader probe
+  let start := calls 1 (source ++ extra ++ copy)
+  let middle := if seed.testBit 12 then before ++ first else first ++ before
+  let finish := if seed.testBit 13 then after ++ calls 1 action else calls 1 action ++ after
+  return start ++ middle ++ finish ++ calls 1 probe ++ repeated
 
 /-- Compare every pager field, including locks and invalidation state. -/
 private def sameBinding (a b : OpenSchema) : Bool :=
@@ -68,31 +88,42 @@ private def sameSystem (a b : SqliteSystem) : Bool :=
 /-- The calls of a program fix the connection tags. Store outputs in reverse order. -/
 private abbrev Path (α : Type) := List Output × α
 
+/-- A coverage gap leaves the program unverified. A mismatch fails the comparison. -/
+private inductive Issue where
+  | gap (reason : String)
+  | mismatch (reason : String)
+
+/-- Retain the gap label when a required complete case fails. -/
+private instance : ToString Issue where
+  toString
+    | .gap reason => s!"Coverage gap. {reason}"
+    | .mismatch reason => reason
+
 /-- Enumerate every remaining assignment. A stale witness is a test failure. -/
-private def expand (path : Path RowCandidate) : Except String (List (Path SqliteSystem)) := do
+private def expand (path : Path RowCandidate) : Except Issue (List (Path SqliteSystem)) := do
   let (trace, c) := path
   let some states := LayoutAssignment.expand c.components c.system 4096
-    | throw "Cannot reconstruct the delayed layouts."
+    | throw (.mismatch "Cannot reconstruct the delayed layouts.")
   return states.map (trace, ·)
 
 /-- List ordinary outcomes independently of the dispatcher's conversion to candidates. -/
 private def ordinary (index : Nat) (call : Call) (path : Path SqliteSystem) :
-    Except String (List (Path SqliteSystem)) := do
+    Except Issue (List (Path SqliteSystem)) := do
   let (id, stmt, params) := call
   let (trace, sys) := path
   match (sys.sessionCoverage id runContext none index stmt params true).1 with
-  | .ended reason => throw s!"Ordinary coverage gap. {reason}"
+  | .ended reason => throw (.gap s!"Ordinary call {index}. {reason}")
   | .continued out next rest =>
     return (out :: trace, next) :: rest.map fun x => (x.output :: trace, x.next)
 
 /-- Use production search. For the fault check only, omit the dependency
 between a read's answer and the assignment that supplies its successor. -/
 private def search (index : Nat) (call : Call) (skipLink : Bool) (path : Path RowCandidate) :
-    Except String (List (Path RowCandidate)) := do
+    Except Issue (List (Path RowCandidate)) := do
   let (id, stmt, params) := call
   let (trace, c) := path
   let result := c.search id none runContext none index stmt params 4096
-  if let some reason := result.gap then throw s!"Search coverage gap. {reason}"
+  if let some reason := result.gap then throw (.gap s!"Search call {index}. {reason}")
   return result.replies.flatMap fun (out, next) =>
     if skipLink then result.replies.map fun (_, other) => (out :: trace, other)
     else [(out :: trace, next)]
@@ -103,9 +134,9 @@ private def subset (xs ys : List (Path SqliteSystem)) : Bool :=
 
 /-- Check each prefix against {name}`SqliteSystem.sessionCoverage`. For the
 deliberate fault, require a spurious pair with legal individual projections. -/
-private def check (inputs : List Call) (fault : Bool) (peer : Bool := true) : Except String Unit := do
-  let start ← SqliteSystem.empty.openConnection 1 (some "db")
-  let start ← if peer then start.openConnection 2 (some "db") else pure start
+private def check (inputs : List Call) (fault : Bool) (peer : Bool := true) : Except Issue Unit := do
+  let start ← (SqliteSystem.empty.openConnection 1 (some "db")).mapError Issue.mismatch
+  let start ← if peer then (start.openConnection 2 (some "db")).mapError Issue.mismatch else pure start
   let mut delayed := false
   let mut expected : List (Path SqliteSystem) := [([], start)]
   let mut frontier : List (Path RowCandidate) := [([], { system := start })]
@@ -116,22 +147,34 @@ private def check (inputs : List Call) (fault : Bool) (peer : Bool := true) : Ex
     delayed := delayed || frontier.any (fun x => !x.2.components.isEmpty)
     let actual := (← frontier.mapM expand).flatten
     if expected.any (fun (t, _) => t.head? matches some (.permitted _) | some (.unmodeled _)) then
-      throw s!"Incomplete observation at call {index}."
+      throw (.gap s!"Incomplete observation at call {index}.")
     if expected.isEmpty || !subset expected actual then
-      throw s!"Missing successor at call {index}."
+      throw (.mismatch s!"Missing successor at call {index}.")
     if skipLink then
       if subset actual expected || !actual.all (fun (t, s) =>
           expected.any (·.1 == t) && expected.any (sameSystem s ·.2)) then
-        throw "The fault must add a spurious pair with legal projections."
+        throw (.mismatch "The fault must add a spurious pair with legal projections.")
     else if !subset actual expected then
-      throw s!"Spurious successor at call {index}."
-  unless delayed do throw "The generated copy did not exercise delayed assignments."
+      throw (.mismatch s!"Spurious successor at call {index}.")
+  unless delayed do throw (.mismatch "The generated copy did not exercise delayed assignments.")
 
-/- Cover all action families. The seed in a failure reproduces one program directly. -/
+/-- Compare {name}`RowCandidate.search` with ordinary execution for consecutive seeds.
+Report every incomplete program. Fail immediately for an incorrect history. -/
+def compareSeeds (first count : Nat) : IO Nat := do
+  let mut gaps := 0
+  for seed in [first:first + count] do
+    match check (program seed) false with
+    | .ok _ => pure ()
+    | .error (.gap reason) =>
+      IO.println s!"Gap at seed {seed}. {reason}"
+      gaps := gaps + 1
+    | .error (.mismatch reason) =>
+      throw (IO.userError s!"Mismatch at seed {seed}. {reason}")
+  return gaps
+
+/- The original seed range must remain complete. -/
 #eval show IO Unit from do
-  for seed in [:128] do
-    if let .error reason := check (program seed) false then
-      throw (IO.userError s!"Run check (program {seed}) false. {reason}")
+  unless (← compareSeeds 0 128) == 0 do throw (IO.userError "Incomplete seed range.")
   let probe := calls 1 (sql r"CREATE TABLE s(x); INSERT INTO s VALUES(1),(2);
     CREATE TABLE d AS SELECT x FROM s; SELECT x FROM d WHERE rowid=1")
   IO.ofExcept (check probe true)
@@ -261,7 +304,8 @@ private def reads : Script := sql r"INSERT INTO x SELECT name FROM a WHERE rowid
     SELECT name FROM b WHERE rowid=1"
 
 /-- Compare {name}`RowCandidate.search` on three rows with ordinary SQL, including
-an indirect write which forces fallback. -/
+an indirect write which forces fallback. Check {name}`Resolved.Statement.indirectLocal`
+for a cascading delete with and without a private trigger target. -/
 private def checkCorrelatedWrites : IO Unit := do
   let setup := sql r"CREATE TABLE people(name TEXT,age INTEGER);
       INSERT INTO people VALUES('Alice',1),('Bob',1),('Carol',2);
@@ -273,6 +317,28 @@ private def checkCorrelatedWrites : IO Unit := do
         INSERT INTO y VALUES(new.name); END;
         INSERT INTO x SELECT name FROM a WHERE rowid=1"
   IO.ofExcept (check (calls 1 (setup ++ trigger)) false)
+
+  let keys := sql r"PRAGMA foreign_keys=ON;
+      CREATE TABLE parent(i INTEGER PRIMARY KEY);
+      CREATE TABLE child(i REFERENCES parent(i) ON DELETE CASCADE);
+      INSERT INTO parent VALUES(1); INSERT INTO child VALUES(1)"
+  let trigger := sql r"CREATE TEMP TRIGGER audit AFTER DELETE ON child BEGIN
+        UPDATE a SET age=old.i WHERE name='Carol'; END"
+  let remove := sql r"DELETE FROM parent WHERE i=1"
+  let observe := sql r"SELECT age FROM a WHERE rowid=1"
+  IO.ofExcept (check (calls 1 (setup ++ keys ++ trigger ++ remove ++ observe)) false)
+  let [(stmt, _)] := remove.statements | throw (IO.userError "Expected one DELETE.")
+  for (program, expected) in [(setup ++ keys, true), (setup ++ keys ++ trigger, false)] do
+    let start ← IO.ofExcept (SqliteSystem.empty.openConnection 1 (some "db"))
+    let sys := (SqliteProgram.onConnection 1 program |>.run start).system
+    let some (h, p) := sys.activeProgram 1 none runContext stmt
+      | throw (IO.userError "Cannot resolve the cascading DELETE.")
+    let plan := p.livePlan h
+    let .delete _ _ _ _ (some rules) := plan.statement
+      | throw (IO.userError "Expected foreign key rules.")
+    unless rules.keys && plan.statement.indirectLocal
+        (h.session.state.database.map Model.Database.catalog) plan.slot == expected do
+      throw (IO.userError "Only the trigger reaches the private schema.")
 
 #eval checkCorrelatedWrites
 
@@ -346,3 +412,12 @@ private def checkRebuild : IO Unit := do
 #eval checkRebuild
 
 end ExplorationDifferential
+
+/-- Run a reproducible interval of the differential suite.
+Pass the first seed and the number of programs. -/
+def main (args : List String) : IO Unit := do
+  let [some first, some count] := args.map String.toNat?
+    | throw (IO.userError "Expected first seed and program count.")
+  if count == 0 then throw (IO.userError "Expected a positive program count.")
+  let gaps ← ExplorationDifferential.compareSeeds first count
+  IO.println s!"first={first} programs={count} complete={count-gaps} gaps={gaps} mismatches=0"

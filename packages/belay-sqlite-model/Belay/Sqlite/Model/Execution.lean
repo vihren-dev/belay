@@ -98,6 +98,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.InsertSqlLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.PlainWriteLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteAgreementLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.CursorFoldLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PlainAttemptsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PlainSearchLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.GroupLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SharedLayoutLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowWitnessLaws

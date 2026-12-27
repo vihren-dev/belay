@@ -24,7 +24,7 @@ publication to the acting handle, backing file and peers. -/
 namespace Belay.Sqlite.Model.SqliteSystem
 open LayoutAssignment
 
-/-- For every admitted rule-free INSERT SELECT with a known clock and
+/-- For every idle, admitted statement with a known clock and
 an available attempt list, recorded execution reports exactly the
 successful entries with their published successors in order. An empty
 or wholly failed list reports no witnesses.
@@ -34,8 +34,8 @@ execution filters the attempts directly. Otherwise sequencing recovers
 every successful entry and the first becomes the primary result. -/
 private theorem published_orders (s : SqliteSystem) (id : Int) (h : SqliteHandle) (p : PreparedSql)
     (profile : Profile) (clock : Option Clock) (index : Nat) (params : List Value)
-    {pos cells q clauses returning algorithm subs value orders}
-    (shape : (p.livePlan h).statement = .insertSelect pos cells q clauses returning algorithm subs none)
+    {value orders}
+    (idle : h.session.state.snapshot = none)
     (time : statementClock clock index (p.livePlan h).statement = some value)
     (access : journal (s.locks id h) h.access p.wanted.main h.session.state.snapshot.isNone
       (p.livePlan h).statement = .proceed)
@@ -46,8 +46,9 @@ private theorem published_orders (s : SqliteSystem) (id : Int) (h : SqliteHandle
   have supplied : (p.livePlan h).recordedClock h clock = clock := by
     cases reads : (p.livePlan h).statement.readsClock <;> cases clock <;>
       simp [statementClock, SchemaPlan.recordedClock, reads] at time ⊢
-  rw [shape] at access
-  simp only [executePlan, shape, access, supplied, listed, Id.run, Except.bind, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+  have off : h.session.state.snapshot.isNone = true := by simp [idle]
+  rw [off] at access
+  simp only [executePlan, off, access, supplied, listed, Id.run, Except.bind, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   cases complete : orders.mapM _root_.id with
   | error => rfl
   | ok xs =>
@@ -98,6 +99,48 @@ private theorem install_published_orders (f : Lookup) (s : SqliteSystem) (id : I
         (fun file backing => agree file backing _)
       exact congr (congrArg List.cons (congrArg (SystemExecution.mk x.output) result.symm)) ih
 
+/-- For every active recorded statement with known
+clock, journal admission and no prior snapshot, assume installation
+maps the successful attempt list by {name}`onWrite`, preserving all
+errors. Require agreement across the acting MAIN, its file and mirrored
+peers whenever the handle has a file. Then the recorded call after
+installation reports precisely the original outputs in order with
+installation applied to each successor. This includes witnesses beside
+a coverage gap. No claim follows for failed premises.
+Proof sketch: preparation preserves the selected plan, and locks and
+transaction flags preserve journal admission. Use {name}`published_orders`
+on both executions, then commute publication with installation. -/
+theorem recordedCall_orders_install (f : Lookup)
+    {s : SqliteSystem} {id : Int} {key : Option Int} {ctx : ResolveContext}
+    {sql : Syntax.Statement} {h : SqliteHandle} {p : PreparedSql}
+    (active : s.activeProgram id key ctx sql = some (h, p))
+    (clock : Option Clock) (index : Nat) (params : List Value)
+    {value orders}
+    (idle : h.session.state.snapshot = none)
+    (access : journal (s.locks id h) h.access p.wanted.main h.session.state.snapshot.isNone
+      (p.livePlan h).statement = .proceed)
+    (time : statementClock clock index (p.livePlan h).statement = some value)
+    (before : (p.livePlan h).attempts h.session ctx.profile clock index params = .ok orders)
+    (after : (p.livePlan h).attempts (onConnection f id h.session) ctx.profile clock index params =
+      .ok (orders.map (Except.map (onWrite f id (p.livePlan h).slot h.session.state.snapshot.isSome))))
+    (agree : ∀ file, h.file = some file → ∀ db,
+      database f (.live id .main) db = database f (.file file) db ∧ Mirrors f s id file db) :
+    SystemStep.reported ((install f s).recordedCall id key ctx clock index sql params) =
+      (SystemStep.reported (s.recordedCall id key ctx clock index sql params)).map
+        fun x => SystemExecution.mk x.output (install f x.next) := by
+  have act := active_installed f id ctx sql active
+  have plan := livePlan_onHandle f id h p (catalogs_schemas ..)
+  have access' : journal ((install f s).locks id (onHandle f id h)) (onHandle f id h).access
+      p.wanted.main (onHandle f id h).session.state.snapshot.isNone
+      (p.livePlan (onHandle f id h)).statement = .proceed := by
+    rw [locks_install, plan]
+    simpa only [onHandle, onConnection, Option.isNone_map, SqliteHandle.access] using access
+  rw [recordedCall_active active, recordedCall_active act,
+      published_orders s id h p _ _ _ _ idle time access before,
+      published_orders (install f s) id (onHandle f id h) p _ _ _ _
+        (by simp [onHandle, onConnection, idle]) (plan ▸ time) access' (by rw [plan]; exact after), plan]
+  exact install_published_orders f s id h _ _ orders idle agree
+
 /-- For every active recorded direct or prepared rule-free INSERT SELECT
 from an idle session, require journal admission, local execution without
 a private edit, successful focus, known time and counters and successful
@@ -109,11 +152,8 @@ lists the same outputs in order with each corresponding installed
 successor, including witnesses retained beside a gap. This equality
 concerns reported executions only. If a premise fails it gives no claim.
 
-Proof sketch: preparation preserves the selected plan, and locks and
-transaction flags preserve journal admission. Transport both attempt
-lists with {name}`attempts_insertSelect_install`, express both execution
-projections by {name}`published_orders`, and commute publication with
-installation for each successful attempt. -/
+Proof sketch: transport attempt lists using {name}`attempts_insertSelect_install`
+and apply {name}`recordedCall_orders_install` to the two executions. -/
 theorem recordedCall_insertSelect_install (f : Lookup)
     {s : SqliteSystem} {id : Int} {key : Option Int} {ctx : ResolveContext}
     {sql : Syntax.Statement} {h : SqliteHandle} {p : PreparedSql}
@@ -139,21 +179,11 @@ theorem recordedCall_insertSelect_install (f : Lookup)
     SystemStep.reported ((install f s).recordedCall id key ctx clock index sql params) =
       (SystemStep.reported (s.recordedCall id key ctx clock index sql params)).map
         fun x => SystemExecution.mk x.output (install f x.next) := by
-  obtain ⟨_, orders, before, after, _⟩ := attempts_insertSelect_install f id (p.livePlan h)
+  obtain ⟨_, _, before, after, _⟩ := attempts_insertSelect_install f id (p.livePlan h)
     h.session t ctx.profile clock index params focus localOnly edit shape miss time counts scan
     other source reads
-  have act := active_installed f id ctx sql active
-  have plan := livePlan_onHandle f id h p (catalogs_schemas ..)
-  have access' : journal ((install f s).locks id (onHandle f id h)) (onHandle f id h).access
-      p.wanted.main (onHandle f id h).session.state.snapshot.isNone
-      (p.livePlan (onHandle f id h)).statement = .proceed := by
-    rw [locks_install, plan]
-    simpa only [onHandle, onConnection, Option.isNone_map, SqliteHandle.access] using access
-  rw [recordedCall_active active, recordedCall_active act,
-      published_orders s id h p _ _ _ _ shape time access before,
-      published_orders (install f s) id (onHandle f id h) p _ _ _ _
-        (plan ▸ shape) (plan ▸ time) access' (by rw [plan]; exact after), plan]
-  exact install_published_orders f s id h _ _ orders idle agree
+  exact recordedCall_orders_install f active clock index params idle access
+    time before after agree
 
 /-- For every complete original call and second result whose reported
 list transports each original successor under installation, an execution
