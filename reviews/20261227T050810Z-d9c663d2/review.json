@@ -1,0 +1,64 @@
+{
+  "caller": "codex",
+  "commit": "d9c663d2ed601be80926fb76d5452fe9103baa6f",
+  "date": "2026-12-27T05:08:10+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SearchTransferLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Programs/Scripts/RowDeliveryExamples.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261227T050810Z-d9c663d2#1",
+      "line": 28,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SearchTransferLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstrings on `Transfer` and its `Prop` fields `sound` and `full` do not restate each field's quantifiers, assumptions, and conclusions or all cases in which each proposition requires nothing (no represented outputs in `r`, a non-`none` gap, no states represented by `c`, or no executions in `run`). Fix: Restate `sound` and `full` in plain words with their quantifiers, assumptions, conclusions, and vacuous cases, and reflect all vacuous cases in `Transfer`."
+    },
+    {
+      "id": "20261227T050810Z-d9c663d2#2",
+      "line": 55,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SearchTransferLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `Transfer.history` omits the quantification over completions `E` and does not note that an empty completion type waives both directions of `History` and absent `projected` executions waive the reverse direction. Fix: State the completion quantification in `Transfer.history` and add an empty completion type and absent `projected` executions to the cases that require nothing."
+    },
+    {
+      "id": "20261227T050810Z-d9c663d2#3",
+      "line": 82,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SearchTransferLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `fallback_transfer` says fallback satisfies `Transfer` even on refusal while attributing gap-waived reverse obligations only to ended calls, whereas expansion refusal also creates a gap that waives the reverse direction of `Transfer`. Fix: State in `fallback_transfer` that both expansion refusal and ended calls create a gap that waives the reverse obligation, and note when empty reply or reported-execution sets require nothing."
+    }
+  ],
+  "id": "20261227T050810Z-d9c663d2",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "d2bc6b708b2d36aadd6685712900452caca2da85..d9c663d2ed601be80926fb76d5452fe9103baa6f",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

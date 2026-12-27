@@ -64,6 +64,7 @@ globs = [
   "Programs.Scripts.DistinctReaderExamples",
   "Programs.Scripts.PossibleExecutionsExamples",
   "Programs.Scripts.ReadinessExamples",
+  "Programs.Scripts.RowDeliveryExamples",
   "Programs.Scripts.ScriptRunExamples",
   "Programs.StatementRunLaws.AdmittedAtomsCounterExamples",
   "Programs.StatementRunLaws.CompoundFailureExamples",

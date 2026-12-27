@@ -600,3 +600,47 @@ history for every storage limit. HistoryExamples applies it to two
 possible inputs that issue the same reply and retain only one future.
 Representatives.map_list preserves matching under an injective reply
 encoding even if the wanted reply has a different result tag.
+
+## S5 successful row observations
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+RowDelivery.examples and choices retain the exhaustion bit alongside
+the projected prefix for a fixed successor. Their representation proofs
+cover ranked rows and every listed alternative. RowDeliveryExamples
+checks the limit at zero, exactly at the final row and beyond it,
+including a projection that hides ordering differences. These laws
+do not establish cleanup effects or justify order-dependent successors.
+
+## S5 statement reply projections
+
+ReplyProjection handles terminal errors without preceding rows,
+completions and row deliveries. Its representation laws retain the
+statement predicate when comparing sample witnesses with full
+semantics. RowDeliveryExamples checks a projection ignoring counts
+and verifies the gap distinction for predicate results.
+
+## S5 projected SQLite search
+
+RowSearch.select shares one storage limit across inputs. The expansion
+law relates projected samples to RowSearch.Represents. select_history
+lifts per-input history guarantees to the evidence and retained states
+of the original history. It assumes well-formed successor candidates.
+RowDeliveryExamples checks overflow, a later error, mismatches and gaps.
+
+## S5 transfer to original executions
+
+RowSearch.select_transfer derives evidence and successor history from
+paired descriptor transfers over original inputs. Predicate samples are
+sound for the predicate attached to the original input. Fallback proves
+the transfer against reported executions and produces well-formed slots.
+RowDeliveryExamples instantiates it at arbitrary budgets and limits.
+
+## S5 frontier initialization and advancement
+
+RowFrontier.start denotes exactly the supplied initial systems.
+RowFrontier.check_history preserves the history invariant for each
+verified transfer. RowDeliveryExamples checks a forbidden observation,
+two possible futures, overflow and the prohibition on vacuous exclusion
+after an inconsistent prefix.
