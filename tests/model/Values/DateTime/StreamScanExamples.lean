@@ -134,15 +134,6 @@ private def call (s : SqliteSystem) (source : StepClock.Source) (stop : Option N
 /-- No nested execution is needed in this single-table example. -/
 private inductive NoScope : Type → Type → Type 1
 
-/-- Supply only the demanded time and reject unrelated environmental requests. -/
-private def environment (read : StepClock.Source) : Inputs SqliteRequest.semantics RequestId where
-  read := fun {X} q => by
-    rcases q with ⟨i, k⟩
-    cases k with
-    | clock => exact read ⟨i, .clock⟩
-    | randomBytes | permutation | select => exact none
-  missing := id
-
 /-- Choose the default legal order for each engine question. -/
 private def policy : Policy SqliteRequest.semantics := fun q engine =>
   let known := q.kind.sample_isSome_iff.mpr engine
@@ -151,21 +142,30 @@ private def policy : Policy SqliteRequest.semantics := fun q engine =>
 /-- Run one request program without reading beyond this host operation. -/
 private def interpret {α : Type} (read : StepClock.Source)
     (prog : Program (Operations SqliteRequest Unit Unit RequestId) NoScope α) :=
-  prog.fold ((environment read).concrete policy (fun {_ _} op => nomatch op)) ()
+  prog.fold ((ScanCursor.clockInputs read).concrete policy (fun {_ _} op => nomatch op)) ()
 
 /-- Check {name}`ScanInput.openCursor` and {name}`ScanCursor.step` through
 the ordinary handler. Opening does not read time. Step one returns a
 row even when the environment cannot supply step two. Resuming the same
-cursor with the second input leaves the cached first column unchanged. -/
+cursor with the second input leaves the cached first column unchanged.
+With {name}`ScanCursor.clockInputs`, {name}`ScanCursor.foldSteps` stops
+at limits zero and one and reports the same missing second reading and
+first row when there is no limit. -/
 private def resume : Bool := Id.run do
   let some input := plan.scanInput? c now | return false
   let .ret (.ok (some cursor)) _ := interpret (fun _ => none)
     (input.openCursor RequestRoots.empty.automatic.1) | return false
+  let collect := ScanCursor.foldSteps (Scope := NoScope) (ScanCursor.clockInputs partialRead)
+    policy (fun {_ _} op => nomatch op) cursor
+  let some ⟨[], .stopped _⟩ := collect (some 0) | return false
+  let some ⟨[first], .stopped _⟩ := collect (some 1) | return false
+  let some ⟨[seen], .failed (.missing gap)⟩ := collect none | return false
   let .ret (.ok (.row a next)) _ := interpret partialRead cursor.step | return false
   let .unsupported missing := interpret partialRead next.step | return false
   let .ret (.ok (.row b last)) _ := interpret both next.step | return false
   let .ret (.ok .done) _ := interpret (fun _ => none) last.step | return false
-  return a == [.integer 0, .integer 0] && b == [.integer 0, .integer 2] &&
+  return a == first && a == seen && missing == gap &&
+    a == [.integer 0, .integer 0] && b == [.integer 0, .integer 2] &&
     missing == start.advance.question.id
 
 #guard resume

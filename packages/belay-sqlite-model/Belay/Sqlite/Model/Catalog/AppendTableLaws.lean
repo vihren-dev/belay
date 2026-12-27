@@ -52,4 +52,14 @@ theorem Database.table_append_operand (base : Database) (tables : List (Identifi
   rw [extra_index _ _ _ hit, ←aligned, extra_index _ _ _ hit]
   rfl
 
+section
+
+/-- For every list of named tables, the catalog of {name}`Database.ofTables`
+has exactly the corresponding names and table shapes, in input order.
+Proof sketch: project the catalog before collecting the row stores. -/
+theorem Database.ofTables_catalog (tables : List (Identifier × Table)) :
+    (Database.ofTables tables).catalog =
+      tables.map (fun x => CatalogObject.mk x.1 (.table x.2.shape)) := by rfl
+
+end
 end Belay.Sqlite.Model

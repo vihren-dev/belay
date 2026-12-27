@@ -156,4 +156,91 @@ theorem Resolved.Query.scanView_eq_iff (q : Resolved.Query) (nested : List Resol
     cases r <;> simp [scanView, QueryRead.view, QueryRead.Agrees] at same ⊢
     all_goals exact same
 
+section
+
+variable {a b : Schemas Database}
+
+/-- Two successful scans of one operand yield the same catalog object
+and the same rebased indexes if every present schema of the first
+family has a counterpart with the same catalog in the second.
+Proof sketch: the catalogs determine names, shapes and every index.
+An initial operand cannot scan successfully. -/
+private theorem operand_catalog
+    (same : ∀ slot u, a.get slot = some u → ∃ v, b.get slot = some v ∧ u.catalog = v.catalog)
+    (input : ObjectRef × Nat) {x y}
+    (first : scanned a input = .ok x) (second : scanned b input = .ok y) :
+    CatalogObject.mk x.1.1 (.table x.1.2.shape) = CatalogObject.mk y.1.1 (.table y.1.2.shape) ∧
+      x.2 = y.2 := by
+  rcases input with ⟨⟨origin, pos⟩, n⟩
+  cases origin with
+  | initial => contradiction
+  | current slot =>
+    cases get : a.get slot with
+    | none => simp [scanned, scanInput, get] at first
+    | some u =>
+      obtain ⟨v, other, cat⟩ := same slot u get
+      cases obj : u.catalog[pos]? <;> cases tbl : u.catalog.tableAt pos <;>
+        simp [scanned, scanInput, TableRef.read, get, other, Database.table_eq,
+          ← cat, obj, tbl] at first second
+      subst x y
+      exact ⟨rfl, rfl⟩
+
+/-- Two successful traversals preserve the lists of table objects
+and indexes under schema catalog agreement. Proof sketch: compare
+the first operands and append the inductively equal tails. -/
+private theorem operands_catalog
+    (same : ∀ slot u, a.get slot = some u → ∃ v, b.get slot = some v ∧ u.catalog = v.catalog)
+    (inputs : List (ObjectRef × Nat)) {xs ys}
+    (first : inputs.mapM (scanned a) = .ok xs) (second : inputs.mapM (scanned b) = .ok ys) :
+    (Database.ofTables (xs.map Prod.fst)).catalog = (Database.ofTables (ys.map Prod.fst)).catalog ∧
+      xs.flatMap Prod.snd = ys.flatMap Prod.snd := by
+  induction inputs generalizing xs ys with
+  | nil => cases first; cases second; exact ⟨rfl, rfl⟩
+  | cons i inputs ih =>
+    rw [List.mapM_cons] at first second
+    cases x : scanned a i <;> rw [x] at first
+    · contradiction
+    cases y : scanned b i <;> rw [y] at second
+    · contradiction
+    cases l : inputs.mapM (scanned a) <;> rw [l] at first
+    · contradiction
+    cases r : inputs.mapM (scanned b) <;> rw [r] at second
+    · contradiction
+    cases first
+    cases second
+    obtain ⟨shape, indexes⟩ := operand_catalog same i x y
+    obtain ⟨shapes, rest⟩ := ih l r
+    simp only [Database.ofTables_catalog] at shapes
+    simp only [Database.ofTables_catalog, List.map_cons, shape, shapes, List.flatMap_cons, indexes, rest,
+      and_self]
+
+/-- For any common input list, suppose each schema in the first
+family has a counterpart with the same catalog in the second and
+the two base catalogs agree. If both {name}`scanFrame` calls succeed,
+their resulting catalogs agree, including rebased indexes. Row lists
+may differ. Failed scans impose no condition.
+Proof sketch: base agreement fixes operand numbering. Compare the
+appended table objects and index lists from both traversals. -/
+theorem scanFrame_catalog
+    (same : ∀ slot u, a.get slot = some u → ∃ v, b.get slot = some v ∧ u.catalog = v.catalog)
+    {inputs : List ObjectRef} {u v first second : Database} (cat : u.catalog = v.catalog)
+    (scan : scanFrame inputs a u = .ok first)
+    (other : scanFrame inputs b v = .ok second) :
+    first.catalog = second.catalog := by
+  unfold scanFrame at scan other
+  rw [← cat] at other
+  by_cases empty : inputs.isEmpty
+  · rw [ite_eq_left empty] at scan other
+    cases scan; cases other
+    exact cat
+  rw [ite_eq_right empty] at scan other
+  cases l : (inputs.zipIdx u.catalog.length).mapM (scanned a) <;> erw [l] at scan
+  · contradiction
+  cases r : (inputs.zipIdx u.catalog.length).mapM (scanned b) <;> erw [r] at other
+  · contradiction
+  cases scan; cases other
+  obtain ⟨shapes, indexes⟩ := operands_catalog same _ l r
+  simp only [shapes, indexes]
+
+end
 end Belay.Sqlite.Model

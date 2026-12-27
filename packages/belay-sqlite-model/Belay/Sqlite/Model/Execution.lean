@@ -93,6 +93,11 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ProbeSqlLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteSessionLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.DelayedLayoutLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.CopyStorageLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.InsertProbeLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.InsertSqlLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PlainWriteLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.WriteAgreementLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.CursorFoldLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.GroupLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SharedLayoutLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowWitnessLaws
