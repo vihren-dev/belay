@@ -1,3 +1,8 @@
+import Belay.Sqlite.Exploration.ScheduleLaws
+import Belay.Sqlite.Exploration.Schedule
+import Belay.Sqlite.Exploration.Joint
+import Belay.Sqlite.Exploration.LifetimeLaws
+import Belay.Sqlite.Exploration.Lifetime
 import Belay.Sqlite.Exploration.StatementLaws
 import Belay.Sqlite.Exploration.Statement
 import Belay.Sqlite.Exploration.InspectionLaws

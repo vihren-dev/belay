@@ -75,7 +75,7 @@ example (slots : List RowCandidate) (step : SqliteSystem → SystemStep × List 
     acc.evidence.Valid (.inl 1) (acc.coverage ⟨full, full⟩)
       (fun i => original >>= fun s => Belay.Core.Symbolic.History.replies (obs i s)) := by
   intro original results acc full run obs
-  exact (RowSearch.select_transfer (E := Unit) inferInstance
+  exact (RowSearch.select_transfer (E := Unit) (slots := slots) id inferInstance
     (Belay.Core.Symbolic.History.start original) run (fun c => c.fallback budget step)
     widths none (.inl 1) limit (fun _ _ _ => False)
     (fun c mem => RowSearch.fallback_transfer c (wf c mem) budget step)

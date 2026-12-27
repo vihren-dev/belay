@@ -144,23 +144,26 @@ reply and retention limit the result of {name}`select` satisfies
   only with incoming and successor coverage and no dropped match.
 
 Both directions require no witnesses from empty source sets.
+For every input slot type and source function, interpret the slot
+as the candidate selected by that function. Search the slot itself,
+including any scheduling information it carries.
 Proof sketch: use the per-input projection and inhabitedness theorems
 with {name}`Selection.check_slots`. Concatenation after mapping a
 search over the slots is the same list as one flatMap. -/
 theorem select_history [DecidableEq α] [DecidableEq β] {E : Type}
-    {original : E → ND SqliteSystem} {slots : List RowCandidate} {prior : Bool}
-    (inputs : Nonempty E)
-    (h : History original (Selection.frontier slots RowCandidate.representation.γ) prior)
-    (step : E → SqliteSystem → ND (β × SqliteSystem)) (search : RowCandidate → RowSearch)
+    {original : E → ND SqliteSystem} {C : Type} {slots : List C} {prior : Bool}
+    (source : C → RowCandidate) (inputs : Nonempty E)
+    (h : History original (Selection.frontier slots (fun c => RowCandidate.representation.γ (source c))) prior)
+    (step : E → SqliteSystem → ND (β × SqliteSystem)) (search : C → RowSearch)
     (p : ReplyProjection α β) (stop : Option Nat) (wanted : β) (limit : Option Nat)
     (cov : Coverage)
     (wf : ∀ c ∈ slots, ∀ out d, (out, d) ∈ (search c).replies →
       LayoutAssignment.WellFormed d.components d.system)
-    (outputs : ∀ c ∈ slots, History (fun i => RowCandidate.representation.γ c >>=
+    (outputs : ∀ c ∈ slots, History (fun i => RowCandidate.representation.γ (source c) >>=
       fun s => History.replies (step i s)) (History.replies
         (Selection.expand RowCandidate.representation.γ ((search c).observations p stop)))
         cov.observations)
-    (states : ∀ c ∈ slots, History (fun i => RowCandidate.representation.γ c >>=
+    (states : ∀ c ∈ slots, History (fun i => RowCandidate.representation.γ (source c) >>=
       fun s => History.matching (step i s) wanted) (History.matching
         (Selection.expand RowCandidate.representation.γ ((search c).observations p stop))
         wanted) cov.successors) :
@@ -170,7 +173,7 @@ theorem select_history [DecidableEq α] [DecidableEq β] {E : Type}
     History (fun i => original i >>= fun s => History.matching (step i s) wanted)
       (Selection.frontier acc.retained RowCandidate.representation.γ) flags.successors := by
   simp only [select, List.flatMap_map]
-  exact Selection.check_slots inputs h step (fun c => (search c).project p stop wanted)
+  exact Selection.check_slots (decode := RowCandidate.representation.γ) inputs h step (fun c => (search c).project p stop wanted)
     (fun c => (search c).observations p stop) wanted limit cov
     (fun c _ => (search c).project_correct p stop wanted)
     (fun c mem => (search c).live p stop (wf c mem)) outputs states

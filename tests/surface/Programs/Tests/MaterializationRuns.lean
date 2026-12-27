@@ -246,6 +246,8 @@ private def boundaries : Bool := Id.run do
   let openedTx := copied.search 1 none runContext none 1 beginStmt [] 1
   let [(_, active)] := openedTx.replies | return false
   if openedTx.work.evaluations != 1 || openedTx.work.resolutions != 0 then return false
+  let exhausted := active.search 1 none runContext none 2 beginStmt [] 0
+  if exhausted.gap.isNone || exhausted.work.evaluations != 1 || exhausted.replies.length != 1 then return false
   let refused := active.search 1 none runContext none 2 beginStmt [] 1
   if refused.work.evaluations != 2 || refused.work.resolutions != 1 then return false
   let [(create, _)] := (sql r"CREATE TABLE independent(x)").statements | return false
@@ -272,6 +274,27 @@ private def boundaries : Bool := Id.run do
   return true
 
 #guard boundaries
+
+/-- Force {name}`Model.RowCandidate.search` to reject a stale second
+layout after probing an INSERT source. Preserve concrete samples and
+account for each call without an additional fallback. -/
+private def stalePoint : Bool := Id.run do
+  let mut c : Model.RowCandidate := { system := opened.run.system }
+  for (statement, _) in (sql r"CREATE TABLE d(x INT);
+      CREATE TEMP TABLE a AS SELECT x FROM s;
+      CREATE TEMP TABLE b AS SELECT x FROM s").statements do
+    let [(_, next)] := (c.search 1 none runContext none 0 statement [] 1).replies | return false
+    c := next
+  let [.permutation b, a] := c.components | return false
+  let stale := { b with assignment := { b.assignment with pool := b.assignment.pool.reverse } }
+  let broken := { c with components := [.permutation stale, a] }
+  let [(stmt, _)] := (sql r"INSERT INTO d SELECT x FROM a WHERE rowid=1").statements | return false
+  let r := broken.search 1 none runContext none 1 stmt [] 0 3
+  return r.gap.isSome && r.work.probes == 3 && r.work.evaluations == 3 &&
+    r.work.resolutions == 0 && r.replies.length == 3 &&
+    r.replies.all (fun (out, next) => out == .done 1 && next.components.isEmpty)
+
+#guard stalePoint
 
 /-- Reading the whole table in rowid order needs {name}`Model.RowCandidate.fallback`.
 A budget of six covers every permutation. Five leaves one concrete answer

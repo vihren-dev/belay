@@ -84,7 +84,7 @@ theorem inspect_history {E : Type} [DecidableEq α] {original : E → ND SqliteS
       rw [RowCandidate.inspect_eq rep] at eq
       simp [search, inspected, eq] at found
     | some b => exact congrArg some ((known i s b eq a).mp ha).symm
-  have result := Selection.check_slots inputs h (inspectStep possible) search runs
+  have result := Selection.check_slots (decode := RowCandidate.representation.γ) inputs h (inspectStep possible) search runs
     wanted limit ⟨full, full⟩ (fun _ _ => Representatives.refl _ _)
   have live : ∀ c ∈ front.slots, ∀ a d, runs c (a, d) → ∃ s, RowCandidate.representation.γ d s := by
     intro c mem a d hit

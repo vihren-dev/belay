@@ -168,4 +168,105 @@ private def checkPeople : Except ExplorationError Bool := do
 
 #guard checkPeople.toOption == some true
 
+/-- Check {name}`State.checkLifetime` keeps a failed preparation distinct
+from a model restriction. A failed prepare does not occupy its key.
+Then use {name}`State.checkPrepared` twice on the same connection. -/
+private def lifecycle : Except ExplorationError Bool := do
+  let s := start people
+  let fail ← s.checkLifetime (.prepare { handle := 0, key := 8, sql := firstName }) 1
+  let c ← fail.next.check copyPeople (.done 0)
+  let p ← c.next.checkLifetime (.prepare { handle := 0, key := 8, sql := firstName }) 0
+  let read : PreparedRequest := { handle := 0, key := 8 }
+  let a ← p.next.checkPrepared read SqlReply.projection (.rows [person "Alice"])
+  let b ← a.next.checkPrepared read SqlReply.projection (.rows [person "Alice"])
+  let f ← b.next.checkLifetime (.finalize 0 8) 0
+  let unavailable ← f.next.checkLifetime (.finalize 0 8) 0
+  let stale ← f.next.checkPrepared read SqlReply.projection (.rows [person "Alice"])
+  let opened ← f.next.checkLifetime (.connect 1 none) 0
+  let closed ← opened.next.checkLifetime (.close 1) 0
+  return [fail, c, p, a, b, f, opened, closed].all (·.conformance == .permitted) &&
+    a.uniqueness == .multiple && b.uniqueness == .unique &&
+    unavailable.conformance == .undecided && !unavailable.gaps.isEmpty &&
+    stale.conformance == .undecided && !stale.gaps.isEmpty
+
+#guard lifecycle.toOption == some true
+
+/-- Associate a specific row with a given counter in one whole system. -/
+private def alternative (name : String) (n : Option Nat) : SqliteSystem :=
+  let db : Database := {
+    catalog := [⟨name! "backup", .table { columns := [
+      { name := name! "name", declaredType := some "TEXT" }] }⟩]
+    rows := [[⟨1, person name⟩]] }
+  let s := initialSystem db
+  { s with handles := s.handles.map fun (id, h) =>
+    (id, { h with session.state.counters.changes := n }) }
+
+/-- Check {name}`State.checkJoint` rejects a pair made from two valid
+but incompatible observations. An absent field leaves a gap. -/
+private def joint : Except ExplorationError Bool := do
+  let alice := alternative "Alice" (some 1)
+  let s ← startAlternatives [alice, alternative "Bob" (some 2)]
+  let read : RowFrontier.Inspection Nat := fun h => h.bind fun c => c.counters.changes
+  let check := fun (t : State) (n : Nat) =>
+    t.checkJoint { sql := firstName } SqlReply.projection read (.rows [person "Alice"], n)
+  let good ← check s 1
+  let bad ← check s 2
+  let again ← check good.next 1
+  let unknown ← startAlternatives [alice, alternative "Alice" none]
+  let partialResult ← check unknown 2
+  return good.conformance == .permitted && good.uniqueness == .multiple &&
+    bad.conformance == .forbidden && again.uniqueness == .unique &&
+    partialResult.conformance == .undecided && partialResult.gaps.map (·.reason) == [.missingInput]
+
+#guard joint.toOption == some true
+
+/-- Check {name}`RowCandidate.search` can spend probe and whole-layout
+allowances independently. An exhausted probe allowance permits ordinary
+expansion if sufficient branch capacity remains. -/
+private def budgets : Bool := Id.run do
+  let c : RowCandidate := { system := initialSystem people }
+  let ctx : ResolveContext := ⟨.pinned, .execution⟩
+  let [(_, copied)] := (c.search 0 none ctx none 0 copyPeople [] 1).replies | return false
+  let point := copied.search 0 none ctx none 1 firstName [] 0 2
+  let expanded := copied.search 0 none ctx none 1 firstName [] 2 0
+  let denied := copied.search 0 none ctx none 1 firstName [] 0 1
+  return point.gap.isNone && point.replies.length == 2 && point.work.probes == 2 &&
+    point.work.resolutions == 0 && expanded.gap.isNone && expanded.work.probes == 0 &&
+    expanded.work.resolutions == 1 && expanded.replies.length == 2 &&
+    denied.gap.isSome && denied.work.probes == 0 && denied.work.evaluations == 1
+
+#guard budgets
+
+/-- Check {name}`State.checkLimited` shares a branch limit across two
+systems. The first is evaluated even if it gives the wrong answer. -/
+private def shared : Except ExplorationError Bool := do
+  let s ← startAlternatives [alternative "Alice" none, alternative "Bob" none]
+  let run := fun (name : String) (n : Nat) =>
+    s.checkLimited { sql := firstName } SqlReply.projection (.rows [person name])
+      {} { maxBranches := some n }
+  let zero ← run "Alice" 0
+  let first ← run "Alice" 1
+  let later ← run "Bob" 1
+  let both ← run "Bob" 2
+  return zero.conformance == .undecided && zero.gaps.map (·.reason) == [.searchLimit] &&
+    first.conformance == .permitted && first.uniqueness == .undecided &&
+    later.conformance == .undecided && !later.coverage.successors &&
+    both.conformance == .permitted && both.uniqueness == .multiple && both.gaps.isEmpty
+
+#guard shared.toOption == some true
+
+/-- Check {name}`Belay.Sqlite.Exploration.Limits.schedule` debits the probe allowance before
+the next slot, even for two identical candidates. -/
+private def shareProbes : Bool := Id.run do
+  let c : RowCandidate := { system := initialSystem people }
+  let ctx : ResolveContext := ⟨.pinned, .execution⟩
+  let [(_, copied)] := (c.search 0 none ctx none 0 copyPeople [] 1).replies | return false
+  let call : Direct := { sql := firstName }
+  let work := fun (n : Nat) =>
+    let limits : Belay.Sqlite.Exploration.Limits := { maxProbes := some n }
+    (limits.schedule (call.dispatch {}) [copied, copied]).map fun e => e.result.work.probes
+  return work 0 == [0, 0] && work 2 == [2, 0] && work 4 == [2, 2]
+
+#guard shareProbes
+
 end ExplorationAlice

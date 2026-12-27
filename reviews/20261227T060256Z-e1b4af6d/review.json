@@ -1,0 +1,90 @@
+{
+  "caller": "codex",
+  "commit": "e1b4af6dad375278ba7fc8a7d5332061b5a93bd8",
+  "date": "2026-12-27T06:02:56+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay/Belay/Sqlite/Exploration/Schedule.lean",
+    "packages/belay/Belay/Sqlite/Exploration/ScheduleLaws.lean",
+    "packages/belay/Belay/Sqlite/Exploration.lean",
+    "packages/belay/lakefile.lean",
+    "packages/belay-core/Belay/Core/Symbolic/Chain.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FrontierInvariant.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/InspectFrontierLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/JointStepLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ProjectedSearchLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowFrontier.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowFrontierLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SearchTransferLaws.lean",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Core/HistoryExamples.lean",
+    "tests/surface/Programs/Tests/ExplorationStart.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261227T060256Z-e1b4af6d#1",
+      "line": 149,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ProjectedSearchLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "`select_history` adds `{C : Type}` and `source : C → RowCandidate` to its formula without updating the plain-words restatement before `Proof sketch:`, appending two remarks about `slots` and `source` to the proof sketch instead. Fix: move the description of `C` and `source` into the plain-words restatement and state that `h`, `outputs` and `states` decode each slot through `source`."
+    },
+    {
+      "id": "20261227T060256Z-e1b4af6d#2",
+      "line": 152,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SearchTransferLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "`select_transfer` adds `{C : Type}` and `source : C → RowCandidate` to its formula without updating the plain-words restatement before `Proof sketch:`, appending two remarks about `slots` and `source` to the proof sketch instead. Fix: move the description of `C` and `source` into the plain-words restatement and state that `h` and `valid` apply `source` to each slot."
+    },
+    {
+      "id": "20261227T060256Z-e1b4af6d#3",
+      "line": 30,
+      "path": "packages/belay/Belay/Sqlite/Exploration/Schedule.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`Scheduled` gives no reason why it pairs `source`, `result` and `refused`, and `refused` uses a negative passive sentence where there is no trap. Fix: state in active sentences why `Scheduled` retains the original slot and marks omitted dispatches after branch exhaustion."
+    },
+    {
+      "id": "20261227T060256Z-e1b4af6d#4",
+      "line": 73,
+      "path": "packages/belay/Belay/Sqlite/Exploration/Schedule.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`Direct.dispatch` uses a noun fragment instead of an active sentence and gives no reason for the helper. Fix: state in an active sentence what `Direct.dispatch` does and why it adapts `Direct` and `Inputs` into `Dispatch` for per-slot allowance scheduling."
+    },
+    {
+      "id": "20261227T060256Z-e1b4af6d#5",
+      "line": 240,
+      "path": "tests/surface/Programs/Tests/ExplorationStart.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "`shared` only exercises `maxBranches`, so no test would fail if `Limits.assign` or `Limits.remaining` failed to apply or debit `maxProbes` across slots. Fix: add a `State.checkLimited` test that shares a finite `maxProbes` allowance across multiple slots."
+    }
+  ],
+  "id": "20261227T060256Z-e1b4af6d",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "6f2a47c6a1715a13ce784a19d43989450a5de5fc..e1b4af6dad375278ba7fc8a7d5332061b5a93bd8",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -87,6 +87,23 @@ private def State.reasons (s : State) (op : Option Nat) (r : RowFrontier.Result 
     else []
   s.firstGap.toList ++ current ++ lost
 
+/-- Reserve the invocation once, then compare any whole-statement
+search against the original observations before filtering. -/
+private def State.checkSearch [DecidableEq α] [DecidableEq β] (s : State)
+    (search : RowCandidate → RowSearch) (p : ReplyProjection α β) (wanted : β)
+    (inputs : Inputs) (maxCandidates : Option Nat) (handle : Option Int := none) : Except ExplorationError CheckResult :=
+  match s.reserve inputs.operation with
+  | .error e => .error e
+  | .ok (_, roots) =>
+    let r := s.frontier.check search p none wanted maxCandidates
+    let gaps := s.reasons inputs.operation r handle
+    .ok {
+      next := ⟨r.next, roots, gaps.head?⟩
+      conformance := r.evidence.conformance r.coverage
+      uniqueness := r.evidence.uniqueness r.coverage
+      coverage := r.coverage
+      gaps }
+
 /-- Check any complete projection against one direct execution.
 For example, project only the first column by changing the row
 projection and its encoding. The retention limit applies after
@@ -94,17 +111,7 @@ computing the current verdicts. -/
 def State.checkDirect [DecidableEq α] [DecidableEq β] (s : State) (call : Direct)
     (p : ReplyProjection α β) (wanted : β) (inputs : Inputs := {})
     (maxCandidates : Option Nat := none) : Except ExplorationError CheckResult :=
-  match s.reserve inputs.operation with
-  | .error e => .error e
-  | .ok (_, roots) =>
-    let r := s.frontier.check (call.search inputs) p none wanted maxCandidates
-    let gaps := s.reasons inputs.operation r (some call.handle)
-    .ok {
-      next := ⟨r.next, roots, gaps.head?⟩
-      conformance := r.evidence.conformance r.coverage
-      uniqueness := r.evidence.uniqueness r.coverage
-      coverage := r.coverage
-      gaps }
+  s.checkSearch (call.search inputs) p wanted inputs maxCandidates (some call.handle)
 
 /-- Check one complete statement on connection zero with all result
 columns. Pass the returned state to the next call. For example, an

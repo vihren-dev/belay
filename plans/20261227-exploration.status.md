@@ -710,3 +710,37 @@ The public composition theorem assumes transfer and well-formed
 successors for each reachable search. ExplorationStart compares the
 Alice/Bob history with ordinary execution and checks a zero retention
 bound. General dispatch discharge and operation-level budgets remain.
+
+## S5 connection and prepared operations
+
+prepareResult keeps the connection after SQL preparation errors.
+Check open, close, prepare, complete prepared execution and idle
+finalization through ordinary fallback. Prove the public history
+theorems for any completion extending a partial report. ExplorationStart
+covers failed preparation, reuse and execution after disposal.
+
+## S5 joint checks through the public state
+
+State.checkJoint matches the reply and the observed field from the same
+successor. Lift checkJoint_history to a public composition theorem.
+ExplorationStart rejects a pair made from two different executions and
+withholds exclusion when a requested counter is unknown.
+
+## S5 independent probe allowance
+
+RowCandidate.search takes a separate allowance for point probes.
+Count failed probe batches and keep concrete samples with a gap if
+post-execution checks lose the layout. With zero retry allowance,
+reuse the evaluated witness. ExplorationStart tests independent limits.
+
+## S5 shared operation limits
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Carry remaining branch and probe allowances between slots. Preserve
+refused inputs with gaps. Generalize the selection theorem to different
+input and output slot types and prove scheduling preserves the exact
+input list. ExplorationStart checks zero, one and two dispatched
+branches for two possible systems. A branch counts a dispatch, which
+can itself describe multiple ordinary outcomes.

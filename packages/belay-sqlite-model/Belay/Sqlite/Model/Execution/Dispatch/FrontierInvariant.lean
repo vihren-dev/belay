@@ -52,11 +52,30 @@ theorem inspect_subset {α : Type} [DecidableEq α] (f : RowFrontier)
   cases eq : read (d.system.inspect id) <;> simp [inspected, eq] at pair
   exact pair.2 ▸ hd
 
+/-- For any input frontier, search schedule, projection, stop, observation
+and limit, if all returned candidates are well formed, then every retained
+slot is well formed. No proof is needed for slots outside the selection
+or when an entry returns an invalid candidate. Proof sketch: recover the
+entry for each retained representative and use its successor invariant. -/
+theorem compareResults_wellFormed {C : Type} [DecidableEq α] [DecidableEq β] (f : RowFrontier)
+    (entries : List C) (search : C → RowSearch) (p : ReplyProjection α β)
+    (stop : Option Nat) (wanted : β) (limit : Option Nat)
+    (wf : ∀ c ∈ entries, ∀ out d, (out, d) ∈ (search c).replies →
+      LayoutAssignment.WellFormed d.components d.system) :
+    ∀ d ∈ (f.compareResults (entries.map search) p stop wanted limit).next.slots,
+      LayoutAssignment.WellFormed d.components d.system := by
+  intro d mem
+  have hit := (Selection.collect_correct wanted
+    ((entries.map search).flatMap fun (r : RowSearch) => r.project p stop wanted) limit).sound d mem
+  obtain ⟨r, hr, pair⟩ := List.mem_flatMap.mp hit
+  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hr
+  exact (search c).observed_wellFormed p stop (wf c hc) wanted d
+    ((search c).project_correct p stop wanted |>.sound _ pair)
+
 /-- For any projection, stop, observation and retention bound, a
 well-formed successor list for each search gives well-formed retained
-slots. An empty frontier requires no witness. Proof sketch: trace a
-retained candidate back through collection and representative selection
-to the search whose output supplied that candidate. -/
+slots. An empty frontier requires no witness. Proof sketch: use
+{name}`compareResults_wellFormed` with the original input slots. -/
 theorem check_wellFormed [DecidableEq α] [DecidableEq β] (f : RowFrontier)
     (search : RowCandidate → RowSearch) (p : ReplyProjection α β)
     (stop : Option Nat) (wanted : β) (limit : Option Nat)
@@ -64,12 +83,6 @@ theorem check_wellFormed [DecidableEq α] [DecidableEq β] (f : RowFrontier)
       LayoutAssignment.WellFormed d.components d.system) :
     ∀ d ∈ (f.check search p stop wanted limit).next.slots,
       LayoutAssignment.WellFormed d.components d.system := by
-  intro d mem
-  have hit := (Selection.collect_correct wanted
-    ((f.slots.map search).flatMap fun (r : RowSearch) => r.project p stop wanted) limit).sound d mem
-  obtain ⟨r, hr, pair⟩ := List.mem_flatMap.mp hit
-  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hr
-  exact (search c).observed_wellFormed p stop (wf c hc) wanted d
-    ((search c).project_correct p stop wanted |>.sound _ pair)
+  exact f.compareResults_wellFormed f.slots search p stop wanted limit wf
 
 end Belay.Sqlite.Model.RowFrontier

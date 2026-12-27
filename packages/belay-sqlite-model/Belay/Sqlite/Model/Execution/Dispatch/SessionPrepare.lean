@@ -102,15 +102,25 @@ end SqliteHandle
 
 namespace SqliteSystem
 
+/-- Compile under a fresh statement key. Return the connection after
+preparation even on a primary SQLite error, in which case there is
+no saved statement. Only a model restriction fails the outer result. -/
+def prepareResult (s : SqliteSystem) (id key : Int) (context : ResolveContext)
+    (api : PrepareApi) (sql : Syntax.Statement) : Except String (SqliteSystem × Option Nat) := do
+  let some h := s.handles.lookup id | throw s!"Unknown connection {id}. Open it before preparing SQL."
+  if (h.statements.lookup key).isSome then throw s!"Statement {key} is live. Choose a fresh key."
+  match ← h.compile (s.locks id h) context api sql with
+  | .ready next p => return (s.putHandle id (next.save key p), none)
+  | .failed next code => return (s.putHandle id next, some code)
+
 /-- Prepare one statement and retain it under a fresh caller-selected
 key. For a failed SQL prepare, use the direct call to observe its error. -/
 def prepareSql (s : SqliteSystem) (id key : Int) (context : ResolveContext)
     (api : PrepareApi) (sql : Syntax.Statement) : Except String SqliteSystem := do
-  let some h := s.handles.lookup id | throw s!"Unknown connection {id}. Open it before preparing SQL."
-  if (h.statements.lookup key).isSome then throw s!"Statement {key} is live. Choose a fresh key."
-  match ← h.compile (s.locks id h) context api sql with
-  | .ready next p => return s.putHandle id (next.save key p)
-  | .failed _ code => throw s!"Statement {key} on connection {id} failed preparation with code {code}. Use runSession to observe the SQL error."
+  let (next, failure) ← s.prepareResult id key context api sql
+  match failure with
+  | none => return next
+  | some code => throw s!"Statement {key} on connection {id} failed preparation with code {code}. Use runSession to observe the SQL error."
 
 /-- Dispose of an idle statement. Its preparation effects survive. -/
 def finalizeSql (s : SqliteSystem) (id key : Int) : Except String SqliteSystem := do
