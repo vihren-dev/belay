@@ -192,6 +192,7 @@ private def twoCopies : Bool := Id.run do
   let mut c : RowCandidate := { system := initial }
   let setup := sql r"CREATE TABLE s(x);
     INSERT INTO s VALUES(1),(2),(3),(4),(5),(6),(7),(8);
+    CREATE TEMP TABLE extra(y); INSERT INTO extra VALUES (42);
     CREATE TEMP TABLE a AS SELECT x FROM s;
     CREATE TEMP TABLE b AS SELECT x FROM s"
   for (stmt, _) in setup.statements do
@@ -206,7 +207,17 @@ private def twoCopies : Bool := Id.run do
     let [(_, next)] := result.replies | return false
     if result.gap.isSome || result.work.resolutions != 0 || next.components.length != 2 then return false
     c := next
-  let dependent := sql r"SELECT (SELECT x FROM a WHERE rowid=1)"
+  let writes := sql r"
+    UPDATE extra SET y=(SELECT count(*) FROM s);
+    DELETE FROM extra WHERE y=8"
+  for (stmt, _) in writes.statements do
+    let result := c.search 1 none runContext none 0 stmt [] 1
+    let [(.done 1, next)] := result.replies | return false
+    if result.gap.isSome || result.work.resolutions != 0 || next.components.length != 2 then return false
+    c := next
+  let dependent := sql r"SELECT (SELECT x FROM a WHERE rowid=1);
+    UPDATE a SET x=1; DELETE FROM b WHERE x=3;
+    UPDATE s SET x=(SELECT x FROM a WHERE rowid=1)"
   for (stmt, _) in dependent.statements do
     let result := c.search 1 none runContext none 0 stmt [] 1
     if result.gap.isNone || result.work.resolutions == 0 then return false

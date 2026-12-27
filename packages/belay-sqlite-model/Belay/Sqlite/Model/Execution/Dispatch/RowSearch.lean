@@ -4,6 +4,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.RowTransactions
 public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
 public import Belay.Sqlite.Model.Execution.Dispatch.CorrelatedPoints
 public import Belay.Sqlite.Model.Execution.Dispatch.FiniteTransfer
+public import Belay.Sqlite.Model.Execution.Dispatch.WriteFootprint
 import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
@@ -253,7 +254,8 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
   let moving := boundary || groups.any fun g =>
     (g.restoreTarget id h plan).isSome || (g.dropTemp id h plan).isSome
   let independent := groups.all (·.independent id h p)
-  if !moving && independent then return c.carryRead groups budget step
+  if !moving && (independent || (plan.writeFootprint id h s).clears groups) then
+    return c.carryRead groups budget step
   if moving then
     let result := step s
     if let (.continued (.done n) next [], []) := result then

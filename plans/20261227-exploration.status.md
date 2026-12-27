@@ -146,6 +146,9 @@ site schedule and arrival order. SQL integration remains open.
 The ten pinned Nix suites passed 787 tests with no skips. The locked
 verdict retained the S0 counts.
 
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
 CorrelatedPoints reuses the query classifier for plain copies of one
 physical key into a distinct, concrete table. RowSearch executes the
 original INSERT on each restricted witness. ExplorationDifferential
@@ -447,3 +450,38 @@ connect concrete and relational handlers to direct projection after any
 filtered prefix, including ordinary faults, missing input, exhausted input,
 step advancement and retained cached values. Each delivered row strictly
 decreases the remaining input length.
+
+## S3 keyed INSERT SELECT
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+InsertProbeLaws proves that the actual search collects exactly the
+reported output and successor pairs when each probe continues once
+and its retained assignments commute with that call. InsertSqlLaws
+discharges the source agreement and execution parts for eligible rowid
+reads through the existing write laws. ScanFrameLaws derives catalog
+agreement for successful scans. The caller must establish the frame
+conditions, including target isolation, file mirroring, valid retained
+layouts and successful probes within budget.
+
+## S3 plain write dependencies
+
+WriteDependencies and WriteFootprint include the target, the nested
+query index and destination images. The new path carries permutation
+groups through an unrelated rule-free UPDATE or DELETE after checking
+the successor. WriteAgreementLaws proves agreement on target and nested
+reads. PlainWriteLaws transports ordinary runs and output, including
+RETURNING and errors. Session publication is a separate obligation.
+ExplorationDifferential checks disjoint writes at budget one and
+dependent targets or nested reads that must leave coverage open.
+
+## S2 aggregate streaming
+
+StreamDeliveryLaws gives the equations of the ordinary streaming loop.
+CursorFoldLaws proves that opening the cursor fixes one order for every
+host limit and collecting concrete pulls reproduces that loop under
+the same environment. The clock adapter preserves missing request IDs.
+StreamScanExamples checks zero pulls, a deliberate one-row stop and a
+missing second reading with the same prefix. Buffered delivery and
+session cleanup require their own arguments.

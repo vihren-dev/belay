@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Execution.Dispatch.WriteFootprint
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteFootprint
 public import Belay.Sqlite.Model.Execution.Dispatch.QueryFootprint
 public import Belay.Sqlite.Model.Execution.Dispatch.RowComponentLaws
 import Belay.Sqlite.Model.Execution.Dispatch.FocusLaws
@@ -184,5 +186,38 @@ theorem Footprint.agrees_candidate_of_avoids (fp : Footprint) (c : RowCandidate)
     · cases rebuilt
       exact fp.agrees_install_of_avoids c.system only away real
   · contradiction
+
+/-- For every system and every assignment realized by components that
+project to the given groups, if {name}`Footprint.clears` accepts the reads
+and writes then installation preserves all reads and the assignment has
+no replacement at any written location. Empty lists impose no requirements.
+No claim follows if component projection or clearance fails.
+
+Proof sketch: apply read disjointness to the combined list. Every actual
+change belongs to one of the groups checked against each write. -/
+theorem Footprint.agrees_install_of_clears (s : SqliteSystem)
+    {cs : List SqliteComponent} {groups : List RowGroup} {xs : LayoutAssignment}
+    {reads : List ReadRequirement} {writes : List RowLocation}
+    (only : cs.mapM (fun
+      | .permutation g => some g
+      | .alternatives _ => none) = some groups)
+    (away : (Footprint.known reads writes).clears groups = true) (real : Realizes cs xs) :
+    (Footprint.known reads writes).Agrees s (install (lookup xs) s) ∧
+      ∀ loc ∈ writes, lookup xs loc.image loc.name = none := by
+  let all := Footprint.known (reads ++ writes.map ReadRequirement.layout) []
+  have clear : all.avoids groups = true := away
+  constructor
+  · intro r hr
+    exact all.agrees_install_of_avoids s only clear real r (List.mem_append_left _ hr)
+  intro loc hit
+  have miss : xs.find? (fun x => x.location.matchesTable loc.image loc.name) = none := by
+    apply List.find?_eq_none.mpr
+    intro x hx eq
+    obtain ⟨g, found, member⟩ := realized_location only real x hx
+    simp only [all, avoids, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at clear
+    apply clear.2 (.layout loc) (by simp [hit]) g found _ member
+    simp [RowLocation.matchesTable] at eq
+    exact eq.symm
+  simp [lookup, miss]
 
 end Belay.Sqlite.Model

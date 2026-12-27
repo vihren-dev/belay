@@ -12,6 +12,7 @@ public import Belay.Sqlite.Model.Query.Calm.SelectResolutionLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementOutputLaws
 public import Belay.Sqlite.Model.Query.Eval.AggregateEvaluationLaws
+public import Belay.Sqlite.Model.Query.Eval.StreamDeliveryLaws
 public import Belay.Sqlite.Model.Query.Eval.ProjectionDemandLaws
 public import Belay.Sqlite.Model.Query.Eval.AggregateRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.CompoundRulesLaws
