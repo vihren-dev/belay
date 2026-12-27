@@ -96,6 +96,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.QueryFrameLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.QueryTargetLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadAttemptLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadSessionLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ReadTransferLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ReadSearchLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowReadLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowRestore
 public import Belay.Sqlite.Model.Execution.Dispatch.RowTransactions
