@@ -23,7 +23,7 @@ structure StepProjection where
   source : StepClock.Source
   /-- Identify the sites evaluated once in this plan. Use a constant
   false predicate when all expressions run on every row. -/
-  cached : List Nat → Bool
+  cached : List Nat → Expr → Bool
 
 namespace StepProjection
 

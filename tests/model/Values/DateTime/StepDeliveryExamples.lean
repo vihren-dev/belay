@@ -29,7 +29,7 @@ private def now : List Value := [.text [110,111,119]]
 input record represents a row discarded before projection. -/
 private def plan : StepProjection :=
   let e := Expr.date .unixepoch (.cons (.column 0) .nil)
-  ⟨[([0], e), ([1], e)], fun row => if row.isEmpty then none else some (.plain 0), source, fun _ => false⟩
+  ⟨[([0], e), ([1], e)], fun row => if row.isEmpty then none else some (.plain 0), source, fun _ _ => false⟩
 
 /-- Repeat an expected integer in both projections. -/
 private def pair (n : Int) : List Value := [.integer n, .integer n]
@@ -47,7 +47,7 @@ private def rows : List (List Value) := [[], now, [.integer 2440588], [], now]
   | _ => false
 
 /-- A saved first projection must leave the other site free to demand time. -/
-private def cached : StepProjection := { plan with cached := fun path => path == [0] }
+private def cached : StepProjection := { plan with cached := fun path _ => path == [0] }
 #guard (cached.deliver .stream start rows).rows ==
   [pair 0, [.integer 0, .integer 43200], [.integer 0, .integer 2]]
 
@@ -78,4 +78,29 @@ private def failingRows := [now ++ [.integer 1], now ++ [.integer (-922337203685
 #guard plan.deliver .buffer start rows (some 3) matches ⟨[_, _, _], .stopped _⟩
 #guard plan.deliver .buffer start rows (some 4) matches ⟨[_, _, _], .finished _⟩
 
+/-- A parameter and a column both contain "now". Only the parameter
+uses a saved result. The ordinary filter discards rows before projection. -/
+private def scan : Query where
+  sources := [⟨.inner, .table 0, none⟩]
+  filter := some (.column 1)
+  aggregate := false
+  groupBy := []
+  columns := [.scalar (.date .unixepoch (.cons (.parameter 1) .nil)),
+    .scalar (.date .unixepoch (.cons (.column 0) .nil))]
+  names := ["a", "b"]
+  orderBy := []
+  offset := 0
+  limit := none
+
+#guard match scan.stepProjection { EvalContext.plain 0 with parameters := now } source with
+  | some p =>
+    let inputs := [now ++ [.integer 0], now ++ [.integer 1],
+      [.integer 2440588, .integer 1], now ++ [.integer 1]]
+    (p.deliver .stream start inputs).rows ==
+      [pair 0, [.integer 0, .integer 43200], [.integer 0, .integer 2]]
+  | none => false
+
+#guard ({ scan with offset := 1 }.stepProjection (.plain 0) source).isNone
+#guard ({ scan with limit := some 1 }.stepProjection (.plain 0) source).isNone
+#guard ({ scan with filter := some (.now .timestamp) }.stepProjection (.plain 0) source).isNone
 end StepDeliveryExamples

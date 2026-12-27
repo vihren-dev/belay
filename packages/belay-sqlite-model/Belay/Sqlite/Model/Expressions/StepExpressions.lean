@@ -25,7 +25,7 @@ structure TimedRow where
   /-- Evaluated only on a clock cache miss. -/
   source : StepClock.Source
   /-- Whether the resolved site has a once instruction. -/
-  cached : List Nat → Bool
+  cached : List Nat → Expr → Bool
 
 /-- A demanded reading can be missing. A fault during a demanded
 argument prevents replacing that subexpression by a literal. -/
@@ -42,9 +42,9 @@ abbrev Eval := StateT (StepClock Value) (Except DemandFailure)
 
 /-- Read a time-dependent value on demand, reusing a saved result at
 a cached site. The saved value can differ from this step's reading. -/
-def timed (r : TimedRow) (site : List Nat)
+def timed (r : TimedRow) (site : List Nat) (expr : Expr)
     (read : StepClock Value → Except RequestId (Value × StepClock Value)) : Eval Expr :=
-  fun s => match (if r.cached site then s.once site read else read s) with
+  fun s => match (if r.cached site expr then s.once site read else read s) with
     | .error id => .error (.missing id)
     | .ok (v, t) => .ok (.literal v, t)
 
@@ -55,11 +55,31 @@ def selector (r : TimedRow) (e : Expr) : Eval Value := do
   if fault != .none then throw (.fault fault)
   return value
 
+/-- SQLite tags nonnegative integer literals up to 2147483647 at parse
+time. Propagate a known truth value through conjunctions and disjunctions
+before visiting either operand. For instance, a real zero or a bound zero
+does not receive the integer literal tag. -/
+private def folded : Expr → Option Bool
+  | .literal (.integer i) => if 0 ≤ i && i ≤ 2147483647 then some (i != 0) else none
+  | .and x y =>
+    match folded x, folded y with
+    | some false, _ | _, some false => some false
+    | some true, b | b, some true => b
+    | none, none => none
+  | .or x y =>
+    match folded x, folded y with
+    | some true, _ | _, some true => some true
+    | some false, b | b, some false => b
+    | none, none => none
+  | .literal _ | .column _ | .aggregateValue _ | .parameter _ | .counter _ | .exists _
+  | .subquery _ | .now _ | .date .. | .compare .. | .arithmetic .. | .not _ | .isNull ..
+  | .cast .. | .coalesce .. | .json .. | .scalar .. | .inQuery .. | .inList .. => none
+
 mutual
 
 /-- Resolve clock calls in a projection, skipping unselected COALESCE
 and IIF operands. AND and OR in a projection evaluate both operands.
-The producer must first remove terms folded by the SQLite plan and
+Fold tagged integer literals first. The producer must
 supply subqueries with their own schedules. Do not use this traversal
 for branch instructions or to infer evaluation order around a fault. -/
 def resolve (r : TimedRow) (site : List Nat) (expr : Expr) : Eval Expr := do
@@ -67,20 +87,24 @@ def resolve (r : TimedRow) (site : List Nat) (expr : Expr) : Eval Expr := do
   match expr with
   | .literal _ | .column _ | .aggregateValue _ | .parameter _ | .counter _
   | .exists _ | .subquery _ => return expr
-  | .now k => r.timed site fun s => do
+  | .now k => r.timed site expr fun s => do
     let (ms, t) ← s.demand r.source
     return (k.value ms, t)
   | .date f args =>
-    if r.cached site then
+    if r.cached site expr then
       if let some value := (← get).lookup site then return .literal value
     let args ← r.arguments site args
     let (values, fault) := args.evaluate r.context r.cells
     if fault != .none then throw (.fault fault)
-    r.timed site (fun s => s.date r.source f values)
+    r.timed site expr (fun s => s.date r.source f values)
   | .compare op aff a b c =>
     return .compare op aff (← r.resolve (0 :: site) a) (← r.resolve (1 :: site) b) c
-  | .and a b => return .and (← r.resolve (0 :: site) a) (← r.resolve (1 :: site) b)
-  | .or a b => return .or (← r.resolve (0 :: site) a) (← r.resolve (1 :: site) b)
+  | .and a b =>
+    if folded expr == some false then return .literal (.integer 0)
+    return .and (← r.resolve (0 :: site) a) (← r.resolve (1 :: site) b)
+  | .or a b =>
+    if folded expr == some true then return .literal (.integer 1)
+    return .or (← r.resolve (0 :: site) a) (← r.resolve (1 :: site) b)
   | .arithmetic op a b =>
     return .arithmetic op (← r.resolve (0 :: site) a) (← r.resolve (1 :: site) b)
   | .not a => return .not (← r.resolve (0 :: site) a)
