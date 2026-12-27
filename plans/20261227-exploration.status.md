@@ -18,3 +18,17 @@ MaterializationRuns checks the next copy and dispatch costs.
 ExplorationDifferential compares paired histories after each prefix
 of 128 seeded programs and checks a deliberately lost dependency.
 The external consumer owns recording identities and timing comparisons.
+
+## S1 representation laws
+
+The eight selected Nix suites passed 449 tests with no skips. The
+locked verdict matched S0.
+
+Belay.Core.Symbolic interprets independent components as a product of
+changes and frontiers as unions. It proves witness membership under
+stability, reordering under commutation, removal of identity components,
+exact regrouping and restriction through a suffix that preserves and reflects the
+observation. These are conditional laws. SQLite must establish the premises
+at use sites. The answer fold charges rejected attempts and distinguishes
+consumer stops from exhaustion. Core/SymbolicExamples checks a correlated
+pair and all three stop conditions. SQLite integration remains open.
