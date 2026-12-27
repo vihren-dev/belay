@@ -1,5 +1,6 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Mutation.Writes.RecordTransferLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges

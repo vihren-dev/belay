@@ -1,0 +1,84 @@
+{
+  "caller": "codex",
+  "commit": "ab6eca3885847bb0e5dea87fdb41c26b9ae10928",
+  "date": "2026-12-27T03:20:40+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FreeCopyLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/MirrorCopyLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PublishLayoutLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CopyOrderLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md"
+  ],
+  "findings": [
+    {
+      "id": "20261227T032040Z-ab6eca38#1",
+      "line": 187,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`mapWithId_main` is a public library `@[simp]` theorem used in `PublishLayoutLaws` without a proof sketch in its docstring. Fix: add a 1-5 sentence proof sketch to `mapWithId_main`."
+    },
+    {
+      "id": "20261227T032040Z-ab6eca38#2",
+      "line": 191,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`mapWithId_temp` is a public library `@[simp]` theorem used in `PublishLayoutLaws` without a proof sketch in its docstring. Fix: add a 1-5 sentence proof sketch to `mapWithId_temp`."
+    },
+    {
+      "id": "20261227T032040Z-ab6eca38#3",
+      "line": 55,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PublishLayoutLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`onHandle_refresh` omits `f`, `id`, and `changed` from its docstring and conflates `db` with `changed` as \"the incoming database\" and \"the transformed incoming database\". Fix: quantify all parameters and state that transforming `db` at live MAIN (and at saved MAIN when a snapshot exists) equals `changed`."
+    },
+    {
+      "id": "20261227T032040Z-ab6eca38#4",
+      "line": 100,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PublishLayoutLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`Mirrors` omits the handle-membership, `i ≠ id`, and matching-file assumptions, writes \"exactly when\" for a one-way snapshot implication, and omits the cases where it requires nothing. Fix: restate the quantified handle assumptions, the one-way saved-MAIN implication when a snapshot exists, and that `Mirrors` requires nothing otherwise."
+    },
+    {
+      "id": "20261227T032040Z-ab6eca38#5",
+      "line": 110,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PublishLayoutLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "`broadcast` claims in its docstring that the acting MAIN must agree with the file, which is not assumed by the theorem. Fix: state only that `Mirrors` holds for unlocked peers on the file without requiring acting-MAIN agreement."
+    }
+  ],
+  "id": "20261227T032040Z-ab6eca38",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "5ceb47542bce7ff5e6e23ca00602c585b7d763ce..ab6eca3885847bb0e5dea87fdb41c26b9ae10928",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -318,3 +318,42 @@ search theorem uses these laws for any prefix and suffix when each
 ordinary call commutes with the residual installations and preserves
 the resulting product. It does not claim that every point plan has
 these properties or that address disjointness implies independence.
+
+## S3 CTAS production and publication
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+FreeCopyLaws relates the successful unordered sample to all ordinary
+permitted arrangements. The ordinary listing can explicitly run out
+of budget. PublishLayoutLaws proves that installation commutes with
+file publication under matching live and saved MAIN images. The joint
+replacement at the locations of an idle file-backed MAIN copy satisfies
+these image conditions. The statement-level link through materialization
+and the obligations for existing groups are still separate.
+
+## S3 INSERT SELECT alternatives
+
+InsertSourceLaws and RecordTransferLaws establish agreement for the
+producer selected by INSERT SELECT. InsertFrameLaws transports every
+ordinary rule-free outcome through an unrelated row installation.
+InsertAttemptLaws links both ready attempts lists to the same original
+alternatives, including failures, without classifying every order as a
+free permutation. The publication and incomplete cases remain separate.
+
+## S3 finite products
+
+StableStorageLaws proves that rebuilding a valid patch agrees with
+installing it, including the shortcut for identical rows. FiniteProductLaws
+splits a product at any component boundary. RowCandidate.group_exact
+relates one grouped reply to ordinary output and successor pairs when
+the prior layouts commute with every alternative. Discharging that
+premise for concrete writes and linking the dispatch guard remain open.
+
+## S3 grouped INSERT SELECT
+
+GroupedInsertLaws connects the executable dispatch checks to group_exact
+for any budget. Successful migration without a rename retains the old
+components. The grouped branch does one evaluation and keeps alternatives
+paired with their resulting system. This theorem still assumes transfer
+of each prior layout through the ordinary call.
