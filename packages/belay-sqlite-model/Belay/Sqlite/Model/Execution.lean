@@ -135,6 +135,15 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ReadAttemptLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.CursorOrderLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScanCursor
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionScan
+public import Belay.Sqlite.Model.Execution.Dispatch.RowDelivery
+public import Belay.Sqlite.Model.Execution.Dispatch.RowDeliveryLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ReplyProjection
+public import Belay.Sqlite.Model.Execution.Dispatch.ReplyProjectionLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ProjectedSearch
+public import Belay.Sqlite.Model.Execution.Dispatch.ProjectedSearchLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.SearchTransferLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.RowFrontier
+public import Belay.Sqlite.Model.Execution.Dispatch.RowFrontierLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadSessionLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadTransferLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadSearchLaws
