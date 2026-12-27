@@ -1,0 +1,111 @@
+{
+  "caller": "codex",
+  "commit": "dd16493da75f444781cdbe680b60416d27298ebc",
+  "date": "2026-12-27T01:59:16+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-core/Belay/Core/Symbolic/Frame.lean",
+    "packages/belay-core/Belay/Core/Symbolic.lean",
+    "packages/belay-core/lakefile.toml",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FallbackLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FootprintLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/Footprints.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Core/FrameExamples.lean",
+    "tests/model/lakefile.toml"
+  ],
+  "findings": [
+    {
+      "id": "20261227T015916Z-dd16493d#1",
+      "line": 18,
+      "path": "packages/belay-core/Belay/Core/Symbolic/Frame.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "Public propositions, `Prop` fields and theorems in this module (`Respects`, `Exact`, `Composition.first`, `Composition.second`, `Composition.install`, `Readback.restores`, `Covers`, and the module's theorems) omit checked `{name}` references, explicit quantifiers and vacuous cases, and `Composition.first`, `Composition.second`, `readOnly_exact` and `Exact.bind` summarize intent instead of restating their formulas. Fix: restate each public proposition, `Prop` field and theorem statement faithfully with its quantifiers, assumptions, vacuous cases and checked `{name}` references."
+    },
+    {
+      "id": "20261227T015916Z-dd16493d#2",
+      "line": 214,
+      "path": "packages/belay-core/Belay/Core/Symbolic/Frame.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`Exact.lift` is a public library theorem used in `tests/model/Core/FrameExamples.lean`, but its docstring has no proof sketch. Fix: add a 1-5 sentence proof sketch to `Exact.lift` stating how antisymmetry combines `Exact.lift_sound` and `Exact.lift_covers`."
+    },
+    {
+      "id": "20261227T015916Z-dd16493d#3",
+      "line": 220,
+      "path": "packages/belay-core/Belay/Core/Symbolic/Frame.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`fallback_sound` is a public library theorem used by `fallback_exact`, but its docstring has no proof sketch. Fix: add a 1-5 sentence proof sketch to `fallback_sound` stating that bind monotonicity lifts the subset inclusion."
+    },
+    {
+      "id": "20261227T015916Z-dd16493d#4",
+      "line": 50,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/Footprints.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "Public propositions `ReadRequirement.Agrees`, `Footprint.Agrees` and `Footprint.MayWrite` omit explicit quantifiers, per-case structure, vacuous cases and checked `{name}` references. Fix: restate each constructor case of `ReadRequirement.Agrees`, `Footprint.Agrees` and `Footprint.MayWrite` with quantifiers, vacuous cases and checked `{name}` references."
+    },
+    {
+      "id": "20261227T015916Z-dd16493d#5",
+      "line": 19,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FootprintLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "Public theorems in this module omit checked `{name}` references, explicit quantifiers, per-conjunct structure (in `checked_known`) and vacuous cases (such as when `checked` returns `Footprint.wholeSystem` or `tryAgree` returns `none`). Fix: restate each theorem statement with its quantifiers, assumptions, conjuncts, vacuous cases and checked `{name}` references."
+    },
+    {
+      "id": "20261227T015916Z-dd16493d#6",
+      "line": 32,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FootprintLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`ReadRequirement.refl` is a public library theorem used by `ReadRequirement.layout_implies` and `Footprint.refl`, but its docstring has no proof sketch. Fix: add a 1-5 sentence proof sketch to `ReadRequirement.refl` describing the case split over read requirements and optional table images."
+    },
+    {
+      "id": "20261227T015916Z-dd16493d#7",
+      "line": 76,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FootprintLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`Footprint.refl` is a public library theorem used by `Footprint.agrees_combine` and `Footprint.checked_agrees`, but its docstring has no proof sketch. Fix: add a 1-5 sentence proof sketch to `Footprint.refl` explaining how known footprints delegate to `ReadRequirement.refl` and `Footprint.wholeSystem` uses reflexivity of equality."
+    },
+    {
+      "id": "20261227T015916Z-dd16493d#8",
+      "line": 6,
+      "path": "tests/model/Core/FrameExamples.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The test module docstring names only `Frame.Exact.lift`, leaving the `#guard` checks in `FootprintExamples` without a docstring naming the repository definitions they check and why. Fix: state in the module or `FootprintExamples` docstring that those checks exercise `Footprint.tryAgree`, `Footprint.checked` and `ReadRequirement.agrees` across read modes and invalid patches."
+    }
+  ],
+  "id": "20261227T015916Z-dd16493d",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "2517f784c086bc02fd25aa400f3e80240d014908..dd16493da75f444781cdbe680b60416d27298ebc",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -2,6 +2,7 @@ module
 
 public import Belay.Core.Nondeterminism
 public import Belay.Core.Symbolic.Exec
+public import Belay.Core.Symbolic.Frame
 
 public section
 

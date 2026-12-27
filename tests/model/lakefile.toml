@@ -30,6 +30,7 @@ globs = [
   "Conformance.Tooling.Conformance.RunPassExecutionsExamples",
   "Core.EffectsExamples",
   "Core.ExecutionExamples",
+  "Core.FrameExamples",
   "Core.InterpreterExamples",
   "Core.RequestExamples",
   "Core.SqliteReplayExamples",
