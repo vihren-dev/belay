@@ -17,6 +17,7 @@ globs = [
   "Bags.AssignmentExamples",
   "Bags.BagExamples",
   "Bags.OrderExamples",
+  "Bags.PairPrefixExamples",
   "Catalog.CanonicalCreateExamples",
   "Conformance.Programs.Claims.RunPassExamples",
   "Conformance.Programs.Scripts.RunPassExecutionsExamples",

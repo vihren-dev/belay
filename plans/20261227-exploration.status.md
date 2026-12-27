@@ -565,3 +565,38 @@ recording. Preserve every matching successor, keep only genuine pairs
 and account for all replies or show two distinct replies. Selecting
 over this subset gives a correct summary of the full set. The laws
 compose over a family of input states.
+
+## S5 projected prefixes
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Ranked.otherPrefix finds a different visible prefix without enumerating
+orders. The laws justify both its witness and its negative result, assuming
+a valid sample. The projection laws account for input rows becoming
+indistinguishable. PairPrefixExamples covers empty and repeated ranks,
+a stop inside a tie, exhaustion and a long deterministic prefix.
+
+## S5 compact successors
+
+Selection.Correct.compact lifts reply evidence and matching state
+coverage through a slot interpretation. Every returned slot must have
+a concrete witness. HistoryExamples checks retention of both orders
+in one slot and the empty-slot counterexample.
+
+## S5 bounded reply examples
+
+For each ranked result and fixed successor, prefixExamples supplies at
+most three distinct replies. The full prefix, projected through any
+row mapping, has the same matching states and diversity evidence as
+this selection. PairPrefixExamples checks matches outside the first two witnesses, exhaustion
+before the requested length and a constant projection.
+
+## S5 composition across compact inputs
+
+Selection.check_slots joins per-slot transfers to the history before
+this call. It justifies evidence for all original replies and the new
+history for every storage limit. HistoryExamples applies it to two
+possible inputs that issue the same reply and retain only one future.
+Representatives.map_list preserves matching under an injective reply
+encoding even if the wanted reply has a different result tag.

@@ -101,3 +101,64 @@ theorem correct (h : Representatives wanted small full) {acc : Selection A S}
 
 end Representatives
 end Belay.Core.Symbolic
+
+namespace Belay.Core.Symbolic.Representatives
+
+variable {A B S T : Type} {wantedA : A} {wantedB : B} {full : ND (A × S)}
+
+/-- For every selection satisfying {name}`Representatives`, injective
+reply encoding and
+arbitrary successor map, suppose that every reply encoding to the new
+request equals the old request. Then the mapped selection represents
+the mapped executions for the new request. The new request may be
+outside the image and distinct successors may map to the same value.
+
+Proof sketch: lift soundness with the original pair. For a match,
+recover the required input reply and keep its specific successor.
+For diversity, injectivity keeps two selected replies distinct. -/
+theorem map {small : ND (A × S)} (h : Representatives wantedA small full)
+    (f : A → B) (g : S → T) (inj : Function.Injective f)
+    (reflect : ∀ a, f a = wantedB → a = wantedA) :
+    Representatives wantedB ((fun p : A × S => (f p.1, g p.2)) <$> small)
+      ((fun p : A × S => (f p.1, g p.2)) <$> full) := by
+  constructor
+  · rintro p ⟨q, selected, eq⟩
+    exact ⟨q, h.sound _ selected, eq⟩
+  · rintro t ⟨⟨a, s⟩, seen, eq⟩
+    have old := reflect a (Prod.mk.inj eq.symm).1
+    subst a
+    exact ⟨(wantedA, s), h.matching s seen, eq⟩
+  · rintro b ⟨t, ⟨a, s⟩, seen, eq⟩
+    have reply : b = f a := (Prod.mk.inj eq).1
+    subst b
+    rcases h.diverse a ⟨s, seen⟩ with ⟨u, hit⟩ | ⟨x, y, ⟨u, left⟩, ⟨v, right⟩, ne⟩
+    · exact .inl ⟨g u, (a, u), hit, rfl⟩
+    · exact .inr ⟨f x, f y, ⟨g u, (x, u), left, rfl⟩, ⟨g v, (y, v), right, rfl⟩,
+        fun same => ne (inj same)⟩
+
+/-- For every list satisfying {name}`Representatives`, injective reply
+encoding and arbitrary successor map, assume each reply encoding to
+the new request equals the old request. Mapping the list of
+pairs then represents the mapped executions as in
+{name}`map`. The list may be empty or contain duplicate pairs.
+
+Proof sketch: membership in the mapped list is precisely membership
+in the image of the original list predicate. Apply {name}`map`. -/
+theorem map_list {xs : List (A × S)}
+    (h : Representatives wantedA (fun p => p ∈ xs) full)
+    (f : A → B) (g : S → T) (inj : Function.Injective f)
+    (reflect : ∀ a, f a = wantedB → a = wantedA) :
+    Representatives wantedB (fun p => p ∈ xs.map fun z => (f z.1, g z.2))
+      ((fun p : A × S => (f p.1, g p.2)) <$> full) := by
+  let members : ND (A × S) := fun p => p ∈ xs
+  have eq : ((fun p => (f p.1, g p.2)) <$> members) =
+      (fun p => p ∈ xs.map fun z => (f z.1, g z.2)) := by
+    apply ND.ext
+    intro p
+    rw [ND.map_apply, List.mem_map]
+    exact exists_congr fun z => and_congr_right fun _ => eq_comm
+  have mapped := h.map f g inj reflect
+  rw [← eq]
+  exact mapped
+
+end Belay.Core.Symbolic.Representatives

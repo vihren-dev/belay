@@ -83,3 +83,76 @@ example : (Selection.collect 1 [(0, false), (1, true)]).Correct
     exact .inr ⟨0, 1, ⟨false, by simp⟩, ⟨true, by simp⟩, by decide⟩
 
 end Belay.Core.Symbolic
+
+namespace Belay.Core.Symbolic
+
+/-- In {name}`Selection.denote`, keeping a single slot retains both concrete orders behind the
+reply. Proof sketch: each Boolean belongs to the same retained slot. -/
+example (b : Bool) : (Selection.collect 0 [(0, ())] (some 1)).denote
+    (fun _ _ => True) b := by
+  exact ⟨(), by decide, trivial⟩
+
+/-- Check the inhabitedness premise of {name}`Selection.replies_expand`.
+An empty slot loses its reply under {name}`Selection.expand`.
+Proof sketch: expansion would require an inhabitant of the empty relation. -/
+example : ¬History.replies (Selection.expand (fun _ : Unit => fun _ : Bool => False)
+    (fun _ : Nat × Unit => True)) 0 := by
+  simp [History.replies, Selection.expand]
+
+end Belay.Core.Symbolic
+
+namespace Belay.Core.Symbolic
+
+/-- Exercise {name}`Selection.check_slots`. Two slots issue the same reply but have different futures. A
+storage limit loses one future even though the reply is unique.
+Proof sketch: use a singleton interpretation at each Boolean slot,
+identity transitions and both initial possibilities. -/
+example :
+    let slots := [false, true]
+    let decode := fun c s : Bool => s = c
+    let original := Selection.frontier slots decode
+    let search := fun b : Bool => [(0, b)]
+    let acc := Selection.collect 0 (slots.flatMap search) (some 1)
+    acc.evidence.Valid 0 (acc.coverage ⟨true, true⟩)
+      (fun _ : Unit => original >>= fun s => History.replies (pure (0, s))) ∧
+    History (fun _ : Unit => original >>= fun s => History.matching (pure (0, s)) 0)
+      (Selection.frontier acc.retained decode) false := by
+  intro slots decode original search acc
+  apply Selection.check_slots (E := Unit) (decode := decode)
+    inferInstance (History.start original) (fun _ s => pure (0, s)) search
+    (fun c p => p ∈ search c) 0 (some 1) ⟨true, true⟩
+  · exact fun _ _ => Representatives.refl _ _
+  · exact fun _ _ _ d _ => ⟨d, rfl⟩
+  · intro c _
+    constructor
+    · rintro _ a ⟨_, d, mem, _⟩
+      exact ⟨c, rfl, d, List.mem_singleton.mp mem⟩
+    · rintro _ _ a ⟨s, hs, d, hit⟩
+      change s = c at hs
+      subst s
+      exact ⟨d, d, List.mem_singleton.mpr hit, rfl⟩
+  · intro c _
+    constructor
+    · rintro _ t ⟨d, mem, ht⟩
+      change t = d at ht
+      subst t
+      exact ⟨c, rfl, List.mem_singleton.mp mem⟩
+    · rintro _ _ t ⟨s, hs, hit⟩
+      change s = c at hs
+      subst s
+      exact ⟨t, List.mem_singleton.mpr hit, rfl⟩
+
+end Belay.Core.Symbolic
+
+namespace Belay.Core.Symbolic
+
+/-- Check {name}`Representatives.map_list` when the request lies outside
+the image of the response tag. Proof sketch: a present value cannot
+equal the missing tag, and the encoding is injective. -/
+example (pairs : List (Nat × Bool)) :
+    Representatives none (fun p => p ∈ pairs.map fun z => (some z.1, z.2))
+      ((fun p : Nat × Bool => (some p.1, p.2)) <$> (fun p => p ∈ pairs : ND (Nat × Bool))) :=
+  (Representatives.refl 0 (fun p => p ∈ pairs)).map_list some id
+    (fun _ _ h => Option.some.inj h) (by simp)
+
+end Belay.Core.Symbolic
