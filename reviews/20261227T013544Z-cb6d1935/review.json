@@ -1,0 +1,100 @@
+{
+  "caller": "codex",
+  "commit": "cb6d193573ddf89555a865b5bffccd37d87e0bda",
+  "date": "2026-12-27T01:35:44+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-core/Belay/Core/Effects/Exec.lean",
+    "packages/belay-core/Belay/Core/Effects/RequestInterpreters.lean",
+    "packages/belay-core/Belay/Core/Effects/RequestLaws.lean",
+    "packages/belay-core/Belay/Core/Effects/RequestReplay.lean",
+    "packages/belay-core/Belay/Core/Effects/RequestReproduction.lean",
+    "packages/belay-core/Belay/Core/Effects/Requests.lean",
+    "packages/belay-core/Belay/Core/Effects.lean",
+    "packages/belay-core/lakefile.toml",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/RequestLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/Requests.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Core/InterpreterExamples.lean",
+    "tests/model/Core/RequestExamples.lean",
+    "tests/model/lakefile.toml"
+  ],
+  "findings": [
+    {
+      "id": "20261227T013544Z-cb6d1935#1",
+      "line": 19,
+      "path": "packages/belay-core/Belay/Core/Effects/RequestReproduction.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`Complete` quantifies over every `Request K A` (including unasked requests) and requires the decoded answer to match `pick` for engine requests and `e.read` for non-engine requests, which its docstring does not restate faithfully. Fix: restate `Complete` for all requests `q` with both the engine (`pick`) and non-engine (`e.read`) cases explicitly."
+    },
+    {
+      "id": "20261227T013544Z-cb6d1935#2",
+      "line": 22,
+      "path": "packages/belay-core/Belay/Core/Effects/RequestLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "Public library theorems `supplied_spec`, `occurrence_allocate`, and `allocate_eq_iff` are used by later proofs in this file but have no proof sketches. Fix: add a 1-5 sentence proof sketch to the docstrings of `supplied_spec`, `occurrence_allocate`, and `allocate_eq_iff`."
+    },
+    {
+      "id": "20261227T013544Z-cb6d1935#3",
+      "line": 32,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/RequestLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The public library theorem `sample_isSome_iff` is used to construct proofs in `InterpreterExamples` without a proof sketch in its docstring. Fix: add a 1-5 sentence proof sketch to `sample_isSome_iff`."
+    },
+    {
+      "id": "20261227T013544Z-cb6d1935#4",
+      "line": 6,
+      "path": "tests/model/Core/InterpreterExamples.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The test module docstring describes the rollback scenario without naming which declarations or modules of this repository it checks. Fix: state in the docstring which `Belay.Core.Effects` request interpreter and replay definitions this test checks."
+    },
+    {
+      "id": "20261227T013544Z-cb6d1935#5",
+      "line": 62,
+      "path": "tests/model/Core/InterpreterExamples.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "`index` matches on `SqliteRequest` with a catch-all `_` case instead of matching each constructor explicitly. Fix: replace the wildcard arm with explicit cases for `clock`, `randomBytes`, and `permutation`."
+    },
+    {
+      "id": "20261227T013544Z-cb6d1935#6",
+      "line": 6,
+      "path": "tests/model/Core/RequestExamples.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The test module docstring does not name the repository code under test (`RequestRoots`, `RequestScope`, and `SqliteRequest` validation and sampling). Fix: state in the docstring which `Belay.Core.Effects` and `SqliteRequest` definitions this test checks."
+    }
+  ],
+  "id": "20261227T013544Z-cb6d1935",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "0c882fe5a0a006d9382e0273d0df0ff94e032893..cb6d193573ddf89555a865b5bffccd37d87e0bda",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
