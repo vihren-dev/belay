@@ -45,3 +45,20 @@ checks witness membership under the validity conditions. The surface
 fixtures cover 36 joint choices, 12 equal pairs, four after fixing Alice,
 a stale image, a refused expansion and two eight-row copies. General
 dependency inference and transport proofs remain for later stages.
+
+## S2 requests and interpretation
+
+The nine pinned Nix suites passed 543 tests with no skips. The locked
+verdict retained the S0 counts.
+
+The allocator uses private sparse natural keys for supplied identities and
+per-site counters. Both the operations and the read-back law need only
+the Lean prelude.
+
+Core Effects allocates invocation roots and nested questions. It gives
+concrete membership, exact residual denotation for ordinary continuations,
+replay validity and complete-log reproduction under handler laws. A
+rollback example binds the original result, restores the stored cell and
+asks a fresh question whose domain depends on the earlier result. SQLite
+Values defines the typed domains and permits engine samples only.
+Production, step scheduling and external replay integration remain open.

@@ -29,6 +29,8 @@ globs = [
   "Conformance.Tooling.Conformance.RunPassExecutionsExamples",
   "Core.EffectsExamples",
   "Core.ExecutionExamples",
+  "Core.InterpreterExamples",
+  "Core.RequestExamples",
   "Core.SymbolicExamples",
   "Core.TransferExamples",
   "Frontend.Codecs.StatementExamples",

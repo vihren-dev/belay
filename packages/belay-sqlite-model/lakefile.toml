@@ -504,6 +504,8 @@ globs = [
   "Belay.Sqlite.Model.Values.Core.Names",
   "Belay.Sqlite.Model.Values.Core.Operators",
   "Belay.Sqlite.Model.Values.Core.Profile",
+  "Belay.Sqlite.Model.Values.Core.RequestLaws",
+  "Belay.Sqlite.Model.Values.Core.Requests",
   "Belay.Sqlite.Model.Values.Core.Schema",
   "Belay.Sqlite.Model.Values.Core.ValueLaws",
   "Belay.Sqlite.Model.Values.DateTime.Core",

@@ -1,6 +1,7 @@
 module
 
 public import Belay.Core.Effects.Syntax
+public import Belay.Core.Effects.Requests
 
 public section
 
