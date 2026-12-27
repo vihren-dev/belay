@@ -56,6 +56,41 @@ theorem Answer.unique {left right : Option α} (distinct : (entries.map Prod.fst
     subst j
     simp_all
 
+/-- Every list of entries gives at least one {name}`Answer` at every key, including
+absence. Proof sketch: a key in the projection has a corresponding entry. -/
+theorem Answer.exists_for {α : Type} (rows : List (Nat × α)) (k : Nat) :
+    ∃ a, Answer rows k a := by
+  by_cases existsKey : k ∈ rows.map Prod.fst
+  · obtain ⟨⟨j, a⟩, mem, rfl⟩ := List.mem_map.mp existsKey
+    exact ⟨some a, mem⟩
+  · exact ⟨none, existsKey⟩
+
+/-- For distinct keys and an {name}`Answer` at the given key, filtering the entries
+by that key yields exactly the answer paired with the key, or an empty list
+for absence. Proof sketch: at the matching head, uniqueness determines
+the answer and excludes a second match. Otherwise recurse on the tail. -/
+theorem Answer.filter_at_key {α : Type} {rows : List (Nat × α)} {k : Nat} {answer : Option α}
+    (h : Answer rows k answer) (distinct : (rows.map Prod.fst).Nodup) :
+    rows.filter (fun p => p.1 == k) = answer.toList.map (fun x => (k, x)) := by
+  induction rows with
+  | nil => cases answer <;> simp [Answer] at *
+  | cons p rows ih =>
+    obtain ⟨j, v⟩ := p
+    have nd := List.nodup_cons.mp distinct
+    by_cases same : j = k
+    · subst j
+      have actual : Answer ((k, v) :: rows) k (some v) := by simp [Answer]
+      have eq := h.unique distinct actual
+      subst answer
+      have absent : rows.filter (fun p => p.1 == k) = [] := by
+        apply List.filter_eq_nil_iff.mpr
+        intro a mem eq
+        exact nd.1 (List.mem_map.mpr ⟨a, mem, eq_of_beq eq⟩)
+      simp [absent]
+    · have tail : Answer rows k answer := by
+        cases answer <;> simp [Answer, Ne.symm same] at h ⊢ <;> exact h
+      simp [same, ih tail nd.2]
+
 variable [DecidableEq α]
 
 /-- For any group {lit}`s` that satisfies {name}`Valid`, any key {lit}`k`

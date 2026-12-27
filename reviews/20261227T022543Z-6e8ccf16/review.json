@@ -1,0 +1,64 @@
+{
+  "caller": "codex",
+  "commit": "6e8ccf16d9f1dcab19fcb8af0cb6ffab4cf48ed1",
+  "date": "2026-12-27T02:25:43+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ActiveProgramLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PrepareLayoutLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md"
+  ],
+  "findings": [
+    {
+      "id": "20261227T022543Z-6e8ccf16#1",
+      "line": 31,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PrepareLayoutLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `live` does not restate the catalog-map equality for `f`, `id` and `h` or reference `schemas` and `Database.catalog` with `{name}`. Fix: restate that mapping `{name}`Database.catalog`` before and after `{name}`schemas`` at the live target for `id` gives equal catalog families."
+    },
+    {
+      "id": "20261227T022543Z-6e8ccf16#2",
+      "line": 34,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PrepareLayoutLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `saved` omits the quantifier over `h.session.state.snapshot`, the vacuous case when no snapshot exists, and `{name}` references to `schemas` and `Database.catalog`. Fix: restate the catalog-map equality for every `db` in `h.session.state.snapshot` using `{name}`schemas`` and `{name}`Database.catalog``, and state that `none` imposes no condition."
+    },
+    {
+      "id": "20261227T022543Z-6e8ccf16#3",
+      "line": 55,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PrepareLayoutLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `stableCatalog` speaks about layout installation instead of restating `StableCatalog f id h` with its quantifiers and a checked `{name}` reference. Fix: restate that `{name}`StableCatalog`` holds for every lookup, handle identifier and handle."
+    }
+  ],
+  "id": "20261227T022543Z-6e8ccf16",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "308f7db104d40bcae69cb0c498dadd7275292475..6e8ccf16d9f1dcab19fcb8af0cb6ffab4cf48ed1",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

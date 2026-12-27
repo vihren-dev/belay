@@ -164,3 +164,61 @@ A column-dependent call uses the current step. StepDeliveryExamples and
 TimedRowExamples cover both, including tagged integer AND and OR folding.
 The caller supplies scan order. Other producers and checker wiring remain
 open.
+
+## S3 point restrictions
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Bags.PointLaws and Execution.Dispatch.ProbeLaws prove that successful
+counted probes partition all represented assignments at natural keys.
+After a successful probe at key.toNat, the physical rows at the original
+integer key agree across residual permutations, even for a negative key.
+Refusal makes no claim of completion.
+
+## S3 query frame substitution
+
+Catalog.AppendTableLaws and Query.Eval.ScanFrameLaws establish lookup
+agreement through the real scan frame. Execution.Dispatch.QueryFrameLaws
+relates resolved footprints to that agreement and proves exact substitution
+in statementRun and finish for a fixed target and connection. The following
+sections cover preparation and local publication.
+
+## S3 query targets
+
+QueryTargetLaws proves that a SELECT preserves the target state on
+success and failure. Two targets with matching counters and agreeing
+scan inputs have equal outputs. For a focused slot that can be replaced
+by itself, a completed plan without a private edit preserves both
+database versions while updating settings and trigger bindings.
+
+## S3 installed images
+
+Schemas.mapWithId transforms MAIN, TEMP and every attachment in a single
+pass. SchemaFamilyExamples checks nonconsecutive slots. FocusLaws relates
+the transformed images to catalog resolution and slot lookup. InstallLaws
+proves local read publication commutes with installation for corresponding
+successors under the stated file, snapshot or lock conditions.
+
+## S3 preparation
+
+ActiveProgramLaws equates selected direct and prepared calls with actual
+plan execution. PrepareLayoutLaws proves that a selected program stays
+the same after installing alternative row layouts, including automatic
+recompilation. The resulting handle carries the corresponding layouts.
+
+## S3 SELECT attempts
+
+ReadAttemptLaws connects the projection of ordinary query attempts to
+row installation. With a ready run, known inputs, valid slots, successful
+focus and agreeing scan frames, the same answer or gap accompanies the
+corresponding connection. Global checks and private edits are excluded.
+ReadSessionLaws applies this under journal admission and local publication.
+
+## S3 recorded calls
+
+SessionStep.recordedCall is the shared direct and prepared call used by
+RowSearch. ReadSessionLaws proves that a single observed query reply and
+the corresponding successor commute with installation given journal
+admission, unchanged clock inputs, matching schema observations and
+local publication. It does not cover busy or blocked operations.

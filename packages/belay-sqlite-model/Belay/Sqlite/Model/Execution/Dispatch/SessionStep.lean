@@ -120,5 +120,13 @@ def runSession (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock :
     (index : Nat) (sql : Syntax.Statement) (params : List Value) (recorded : Bool := false) : SystemStep :=
   (s.sessionCoverage id context clock index sql params recorded).1
 
+/-- Select the actual direct or prepared execution in the same recorded
+mode as the row dispatcher. For a prepared call the key selects the SQL. -/
+def recordedCall (s : SqliteSystem) (id : Int) (key : Option Int) (ctx : ResolveContext)
+    (clock : Option Clock) (index : Nat) (sql : Syntax.Statement) (params : List Value) :=
+  match key with
+  | none => s.sessionCoverage id ctx clock index sql params true
+  | some k => s.preparedCoverage id k ctx clock index params true
+
 end SqliteSystem
 end Belay.Sqlite.Model

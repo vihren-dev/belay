@@ -97,4 +97,78 @@ theorem get_replace_other {s next : Schemas α} {id i : SchemaId} {x : α}
 /-- After setting TEMP to {lit}`x`, MAIN is unchanged. Proof sketch: reduce the record update. -/
 @[simp] theorem setTemp_main (s : Schemas α) (x : α) : (s.setTemp x).main = s.main := by simp [setTemp]
 
+/-- For every family, transformation and slot, {name}`Schemas.get`
+after {name}`Schemas.mapWithId` returns the old value transformed at
+that slot, or {name}`Option.none` if absent. For example, a TEMP lookup
+uses the TEMP transformation even when MAIN holds the same value.
+
+Proof sketch: MAIN and TEMP are direct projections. Mapping preserves
+the first matching attachment and its slot number, or the absence of a match. -/
+@[simp] theorem get_mapWithId (s : Schemas α) (f : SchemaId → α → β) (i : SchemaId) :
+    (s.mapWithId f).get i = (s.get i).map (f i) := by
+  cases i with
+  | main | temp => rfl
+  | attached j =>
+    simp only [mapWithId, get, List.find?_map, Function.comp_def, Option.map_map]
+    cases found : s.attached.find? (fun a => a.slot == j) with
+    | none => rfl
+    | some a =>
+      have same := List.find?_some found
+      have slot : a.slot = j := eq_of_beq same
+      simp [slot]
+
+/-- For any family, update and projection, suppose the projection gives
+the same result before and after the update for every slot and every
+payload, including ones outside the family. Then projecting with
+{name}`Schemas.map` after {name}`Schemas.mapWithId` gives exactly the
+original projection. For example, row edits can preserve every catalog.
+An update that changes even one projected value falls outside this law.
+
+Proof sketch: compose the two maps on attachments and apply the same
+pointwise equality as on MAIN and TEMP. -/
+theorem map_mapWithId_of_invariant (s : Schemas α) (f : SchemaId → α → α) (g : α → β)
+    (same : ∀ i x, g (f i x) = g x) :
+    (s.mapWithId f).map g = s.map g := by
+  simp [mapWithId, map, List.map_map, Function.comp_def, same]
+
+/-- For every family and transformation, {name}`Schemas.ValidSlots`
+holds after {name}`Schemas.mapWithId` exactly when it held before.
+For example, a repeated slot number remains repeated.
+
+Proof sketch: projecting the attachment numbers gives the same list. -/
+@[simp] theorem validSlots_mapWithId (s : Schemas α) (f : SchemaId → α → β) :
+    (s.mapWithId f).ValidSlots ↔ s.ValidSlots := by
+  simp [ValidSlots, mapWithId, Function.comp_def]
+
+/-- For every family satisfying {name}`Schemas.ValidSlots`, slot and value,
+if {name}`Schemas.get` finds that value at that slot, {name}`Schemas.replace`
+with the same value succeeds and returns the original family. For example,
+writing back the current TEMP database changes nothing. A missing slot
+or a repeated attachment number gives no guarantee.
+
+Proof sketch: MAIN and TEMP reduce to field updates. The matching
+attachment is unique, so every entry in the replacement map stays equal. -/
+theorem replace_get_self {s : Schemas α} {id : SchemaId} {x : α}
+    (valid : s.ValidSlots) (found : s.get id = some x) : s.replace id x = some s := by
+  cases id with
+  | main | temp => simp [get] at found; subst x; rfl
+  | attached i =>
+    simp only [replace, found, Option.isSome_some, ite_true]
+    simp only [get, Option.map_eq_some_iff] at found
+    obtain ⟨a, ha, rfl⟩ := found
+    have same := List.find?_some ha
+    have slot : a.slot = i := eq_of_beq same
+    have mem := List.mem_of_find?_eq_some ha
+    rw [ValidSlots, List.Nodup, List.pairwise_map] at valid
+    have unique := valid.imp (S := fun b c => b.slot = c.slot → b = c)
+      (fun {_ _} h e => False.elim (h e))
+    congr 2
+    refine Eq.trans (List.map_congr_left (g := _root_.id) ?_) (List.map_id _)
+    intro b hb
+    by_cases eq : b.slot = i
+    · have h := List.Pairwise.forall_of_forall_of_flip (fun _ _ _ => rfl)
+        unique (unique.imp fun {_ _} h e => (h e.symm).symm) hb mem (eq.trans slot.symm)
+      simp [h]
+    · simp [eq]
+
 end Belay.Sqlite.Model.Schemas

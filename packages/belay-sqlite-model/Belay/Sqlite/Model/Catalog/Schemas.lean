@@ -86,5 +86,21 @@ def setMain (s : Schemas α) (value : α) : Schemas α := { s with main := value
 /-- Change only the mandatory TEMP slot. -/
 def setTemp (s : Schemas α) (value : α) : Schemas α := { s with temp := value }
 
+/-- Transform each payload using its {name}`SchemaId`. Keep attachment
+names, slot numbers and order so the same references still work. For
+example, update the rows of a table in TEMP independently of a table
+with the same name in MAIN. Use {name}`Schemas.map` when the update
+ignores the slot. -/
+def mapWithId (f : SchemaId → α → β) (s : Schemas α) : Schemas β :=
+  ⟨f .main s.main, f .temp s.temp, s.attached.map fun a =>
+    ⟨a.slot, a.name, f (.attached a.slot) a.value⟩⟩
+
+/-- A family satisfies this predicate exactly when its attachment slot
+numbers are pairwise distinct. This makes an attachment lookup identify
+one entry for replacement. Zero or one attachment always qualifies.
+For example, use {name}`Schemas.pair` for MAIN and TEMP alone. This
+predicate concerns slot numbers only, so equal names are allowed. -/
+def ValidSlots (s : Schemas α) : Prop := (s.attached.map (·.slot)).Nodup
+
 end Schemas
 end Belay.Sqlite.Model
