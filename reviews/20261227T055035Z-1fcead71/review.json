@@ -1,0 +1,73 @@
+{
+  "caller": "codex",
+  "commit": "1fcead71456d3e6924d66186a632c6f4f947ca34",
+  "date": "2026-12-27T05:50:35+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay/Belay/Sqlite/Exploration/Joint.lean",
+    "packages/belay/Belay/Sqlite/Exploration.lean",
+    "packages/belay/lakefile.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/JointStepLaws.lean",
+    "plans/20261227-exploration.status.md",
+    "tests/surface/Programs/Tests/ExplorationStart.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261227T055035Z-1fcead71#1",
+      "line": 54,
+      "path": "packages/belay/Belay/Sqlite/Exploration/Joint.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `State.checkJoint_correct` omits the quantified `inputs`, `run`, `permits` and `probe` parameters (with `stop = none`) and omits the vacuous cases where `E` is empty or `s.Valid`, `known` or `transfer` does not hold. Fix: include all quantified parameters in the plain-words restatement and name each case in which the theorem requires nothing."
+    },
+    {
+      "id": "20261227T055035Z-1fcead71#2",
+      "line": 89,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/JointStepLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `joint_wellFormed` omits the search-result and handle quantifiers and says \"An empty set imposes no conditions\" instead of the actual vacuous cases where `(a, d)` is outside `jointRuns` or `r.replies` contains an ill-formed candidate. Fix: add the result and handle quantifiers and state that pairs outside `jointRuns` and searches with an ill-formed reply candidate require no well-formedness proof."
+    },
+    {
+      "id": "20261227T055035Z-1fcead71#3",
+      "line": 108,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/JointStepLaws.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The proof sketch of `joint_live` still says to discard the extra field, which now happens inside `joint_wellFormed`, and omits `RowCandidate.witness_mem`. Fix: update the sketch to obtain well-formedness from `joint_wellFormed` and extract a concrete witness with `RowCandidate.witness_mem`."
+    },
+    {
+      "id": "20261227T055035Z-1fcead71#4",
+      "line": 186,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/JointStepLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `checkJoint_wellFormed` omits the frontier and search quantifiers and names only an empty frontier as vacuous, omitting an ill-formed reply candidate and candidates outside `next.slots`. Fix: include the frontier and search quantifiers and state all cases in which the theorem requires nothing."
+    }
+  ],
+  "id": "20261227T055035Z-1fcead71",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "13f097e5943a10830bf3435d956bfc3f5d827118..1fcead71456d3e6924d66186a632c6f4f947ca34",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -109,6 +109,18 @@ def RowCandidate.fallback (c : RowCandidate) (budget : Nat)
     (some s!"Delayed row layouts exceed budget {budget} or have stale images. Increase the budget or check the table locations.")
   return { sample with work }
 
+/-- Retry an unsuccessful frame transfer with a separately reserved
+layout allowance. Without that allowance, keep the already evaluated
+witness and signal the missing alternatives. -/
+private def RowCandidate.retry (c : RowCandidate) (budget : Nat)
+    (step : SqliteSystem → SystemStep × List SystemExecution)
+    (result : SystemStep × List SystemExecution) : RowSearch :=
+  if budget = 0 then RowSearch.concrete result []
+    (some "No layout allowance remains after the transfer. Increase the branch limit.")
+  else
+    let fallback := c.fallback budget step
+    { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
+
 /-- A simple full-column projection reads the bag of one ordinary
 table. Its free delivery order is independent of every earlier layout.
 Leave expressions, subqueries and rowid access to concrete expansion. -/
@@ -164,13 +176,18 @@ private def pointSearch (groups : List RowGroup) (s : SqliteSystem) (id : Int)
   let results := probes.map fun (witness, pinned) =>
     let kept := ((groups.set i pinned).filter RowGroup.pending).map SqliteComponent.permutation
     RowSearch.concrete (step witness) kept
+  let restricted := fun (_ : Unit) =>
+    let samples := results.flatMap fun r => r.replies.map fun (out, c) => (out, RowCandidate.mk c.system [])
+    some (RowSearch.mk samples
+      (some "A point update invalidated a retained layout. Retry with concrete inputs.")
+      { probes := count, evaluations := probes.length })
   if !(plan.statement matches .query ..) then
     for r in results do
       for (_, next) in r.replies do
         for component in next.components do
-          let .permutation kept := component | return (count, none)
+          let .permutation kept := component | return (count, restricted ())
           if (kept.assignment.replaceWitness kept.assignment kept.locations next.system).isNone then
-            return (count, none)
+            return (count, restricted ())
   return (count, some ⟨results.flatMap (·.replies), results.findSome? (·.gap),
     { probes := count, evaluations := probes.length }⟩)
 
@@ -212,28 +229,27 @@ private def finiteStep (c : RowCandidate) (id : Int) (h : SqliteHandle) (plan : 
     return ⟨[(.done n, ⟨next, added ++ keep⟩)], none, { evaluations := 1 }⟩
   if let some found := grouped then return found
   if c.components.isEmpty then return RowSearch.concrete result
-  let fallback := c.fallback budget step
-  return { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
+  return c.retry budget step result
 
 /-- A read of unrelated tables retains the same product. Check every
 successor before retaining the layouts. Charge the attempted call even
 when a stale image forces ordinary enumeration. -/
 def RowCandidate.carryRead (c : RowCandidate) (groups : List RowGroup)
     (budget : Nat) (step : SqliteSystem → SystemStep × List SystemExecution) : RowSearch :=
-  let concrete := RowSearch.concrete (step c.system) c.components
+  let result := step c.system
+  let concrete := RowSearch.concrete result c.components
   if concrete.replies.all (fun (_, next) => groups.all fun g =>
       (g.assignment.replaceWitness g.assignment g.locations next.system).isSome) then
     concrete
-  else
-    let fallback := c.fallback budget step
-    { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
+  else c.retry budget step result
 
 /-- Run one request against all components. For example, two independent
 free copies can retain both assignments until a point read selects one.
-Use the budget to limit point expansion and whole-layout fallback. -/
+The layout budget also limits point expansion unless the caller supplies
+a separate probe budget. A speculative transfer can use one extra call. -/
 def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (context : ResolveContext)
     (clock : Option Clock) (index : Nat) (sql : Syntax.Statement) (params : List Value)
-    (budget : Nat) : RowSearch := Id.run do
+    (budget : Nat) (probeBudget : Nat := budget) : RowSearch := Id.run do
   let s := c.system
   let step := fun (sys : SqliteSystem) => sys.recordedCall id key context clock index sql params
   let some (h, p) := s.activeProgram id key context sql | return c.fallback budget step
@@ -249,8 +265,11 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
       return ⟨[(x.output, ⟨x.next, keep⟩)], none, {}⟩
   if groups.isEmpty then return RowSearch.concrete (step s)
   if (plan.queryFootprint id h).avoids groups then return c.carryRead groups budget step
-  let (count, found) := pointSearch groups s id h plan params budget step
+  let (count, found) := pointSearch groups s id h plan params probeBudget step
   if let some result := found then return result
+  if count != 0 then
+    let fallback := c.fallback budget step
+    return { fallback with work := { fallback.work with probes := count } }
   let boundary := plan.statement matches .begin | .rollback | .commit
   let moving := boundary || groups.any fun g =>
     (g.restoreTarget id h plan).isSome || (g.dropTemp id h plan).isSome
@@ -263,9 +282,7 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
     if let (.continued (.done n) next [], []) := result then
       if let some keep := transport groups s id h p plan ⟨.done n, next⟩ then
         return ⟨[(.done n, ⟨next, keep⟩)], none, { evaluations := 1 }⟩
-    let fallback := c.fallback budget step
-    return { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
-  let fallback := c.fallback budget step
-  return { fallback with work := { fallback.work with probes := count } }
+    return c.retry budget step result
+  return c.fallback budget step
 
 end Belay.Sqlite.Model

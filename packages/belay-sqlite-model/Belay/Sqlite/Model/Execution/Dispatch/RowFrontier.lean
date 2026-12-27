@@ -40,18 +40,24 @@ structure Result (β : Type) where
   /-- Keep only successors paired with the requested observation. -/
   next : RowFrontier
 
+/-- Compare already scheduled searches with a shared retention
+allowance. Callers must justify the input correspondence separately. -/
+def compareResults [DecidableEq α] [DecidableEq β] (front : RowFrontier)
+    (results : List RowSearch) (p : ReplyProjection α β)
+    (stop : Option Nat) (wanted : β) (limit : Option Nat) : Result β :=
+  let acc := RowSearch.select results p stop wanted limit
+  let full := results.all RowSearch.covered
+  let flags := acc.coverage (Coverage.after ⟨full, full⟩ front.complete)
+  let current := { flags with observations := !front.slots.isEmpty && flags.observations }
+  ⟨results, acc.evidence, current, ⟨acc.retained, flags.successors⟩⟩
+
 /-- Evaluate each retained candidate once. Share the storage allowance
 across the operation. For an empty input, withhold observation coverage
 so the absence of a consistent prefix cannot imply a forbidden reply. -/
 def check [DecidableEq α] [DecidableEq β] (front : RowFrontier)
     (search : RowCandidate → RowSearch) (p : ReplyProjection α β)
     (stop : Option Nat) (wanted : β) (limit : Option Nat) : Result β :=
-  let results := front.slots.map search
-  let acc := RowSearch.select results p stop wanted limit
-  let full := results.all RowSearch.covered
-  let flags := acc.coverage (Coverage.after ⟨full, full⟩ front.complete)
-  let current := { flags with observations := !front.slots.isEmpty && flags.observations }
-  ⟨results, acc.evidence, current, ⟨acc.retained, flags.successors⟩⟩
+  front.compareResults (front.slots.map search) p stop wanted limit
 
 end RowFrontier
 end Belay.Sqlite.Model

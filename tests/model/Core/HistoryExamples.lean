@@ -118,7 +118,7 @@ example :
     History (fun _ : Unit => original >>= fun s => History.matching (pure (0, s)) 0)
       (Selection.frontier acc.retained decode) false := by
   intro slots decode original search acc
-  apply Selection.check_slots (E := Unit) (decode := decode)
+  apply Selection.check_slots (E := Unit) (before := decode) (decode := decode)
     inferInstance (History.start original) (fun _ s => pure (0, s)) search
     (fun c p => p ∈ search c) 0 (some 1) ⟨true, true⟩
   · exact fun _ _ => Representatives.refl _ _

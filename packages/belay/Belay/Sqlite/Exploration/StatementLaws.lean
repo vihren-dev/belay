@@ -30,6 +30,42 @@ def State.Transfers {E : Type} (s : State) (search : RowCandidate → RowSearch)
     LayoutAssignment.WellFormed d.components d.system
 
 /-- For every inhabited completion type, initial history satisfying
+{name}`State.Valid`, search, inputs, projection, wanted reply and limit,
+assume {name}`State.Transfers` for the supplied execution relation.
+For every row permission predicate, {name}`RowSearch.projected` uses
+it to interpret predicate-only outputs under complete consumption.
+If {name}`State.checkSearch` succeeds, then:
+
+* {name}`CheckResult.Correct` holds for the projected replies before filtering.
+* {name}`State.Valid` holds for the next state with exactly the matching histories.
+
+An invocation error yields no verdict. Proof sketch: specialize
+{name}`RowFrontier.check_history` to complete consumption and preserve
+the slot invariant using {name}`RowFrontier.check_wellFormed`. -/
+private theorem State.checkSearch_correct {E α β : Type} [DecidableEq α] [DecidableEq β]
+    {s : State} {original : E → ND SqliteSystem} (env : Nonempty E)
+    (h : s.Valid original) {search : RowCandidate → RowSearch} {inputs : Inputs}
+    {p : ReplyProjection α β} {wanted : β} {limit : Option Nat} {r : CheckResult}
+    {handle : Option Int} (ok : s.checkSearch search p wanted inputs limit handle = .ok r)
+    (run : E → SqliteSystem → ND SystemExecution)
+    (permits : E → SqliteSystem → Bags.Ranked ResultRow → Prop)
+    (transfer : s.Transfers search run) :
+    let step := RowSearch.projected p none run permits
+    r.Correct wanted (fun i => original i >>= fun t => History.replies (step i t)) ∧
+    r.next.Valid (fun i => original i >>= fun t => History.matching (step i t) wanted) := by
+  obtain ⟨e, next⟩ := RowFrontier.check_history (front := s.frontier) env h.1 run
+    search p none wanted limit permits transfer.1 transfer.2
+  unfold checkSearch at ok
+  cases eq : s.reserve inputs.operation with
+  | error err => simp [eq] at ok
+  | ok pair =>
+    rcases pair with ⟨scope, roots⟩
+    simp only [eq] at ok
+    cases ok
+    exact ⟨⟨e.permitted, e.forbidden, e.unique, e.multiple⟩, next,
+      s.frontier.check_wellFormed _ p none wanted limit transfer.2⟩
+
+/-- For every inhabited completion type, initial history satisfying
 {name}`State.Valid`, call, inputs, projection, wanted reply and limit,
 assume {name}`State.Transfers` for the supplied execution relation.
 For every row permission predicate, {name}`RowSearch.projected` uses
@@ -53,16 +89,6 @@ theorem State.checkDirect_correct {E α β : Type} [DecidableEq α] [DecidableEq
     let step := RowSearch.projected p none run permits
     r.Correct wanted (fun i => original i >>= fun t => History.replies (step i t)) ∧
     r.next.Valid (fun i => original i >>= fun t => History.matching (step i t) wanted) := by
-  obtain ⟨e, next⟩ := RowFrontier.check_history (front := s.frontier) env h.1 run
-    (call.search inputs) p none wanted limit permits transfer.1 transfer.2
-  unfold checkDirect at ok
-  cases eq : s.reserve inputs.operation with
-  | error err => simp [eq] at ok
-  | ok pair =>
-    rcases pair with ⟨scope, roots⟩
-    simp only [eq] at ok
-    cases ok
-    exact ⟨⟨e.permitted, e.forbidden, e.unique, e.multiple⟩, next,
-      s.frontier.check_wellFormed _ p none wanted limit transfer.2⟩
+  exact s.checkSearch_correct env h ok run permits transfer
 
 end Belay.Sqlite.Exploration

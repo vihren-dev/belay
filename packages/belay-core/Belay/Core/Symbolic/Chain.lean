@@ -11,7 +11,7 @@ The search and its proofs can reason about each input separately. -/
 
 namespace Belay.Core.Symbolic.Selection
 
-variable {E A C S : Type}
+variable {E A C D S : Type}
 
 /-- Combine the slots into one state predicate so the next step can
 reason about the history without knowing how states were grouped. -/
@@ -50,7 +50,7 @@ retention limit. No slot uniqueness or equality test is needed.
 Proof sketch: relate flatMap to relational bind by membership,
 then apply the union and selection laws for representatives. -/
 theorem collect_slots [DecidableEq A] (slots : List C)
-    (search : C → List (A × C)) (runs : C → ND (A × C))
+    (search : C → List (A × D)) (runs : C → ND (A × D))
     (wanted : A) (limit : Option Nat)
     (each : ∀ c ∈ slots, Representatives wanted (fun p => p ∈ search c) (runs c)) :
     (collect wanted (slots.flatMap search) limit).Correct wanted
@@ -58,14 +58,16 @@ theorem collect_slots [DecidableEq A] (slots : List C)
   have rep := Representatives.bind (fun c => c ∈ slots : ND C)
     (selected := fun c p => p ∈ search c) each
   apply rep.correct
-  have eq : ((fun c => c ∈ slots : ND C) >>= fun c => (fun p => p ∈ search c : ND (A × C)) : ND (A × C)) =
+  have eq : ((fun c => c ∈ slots : ND C) >>= fun c => (fun p => p ∈ search c : ND (A × D)) : ND (A × D)) =
       fun p => p ∈ slots.flatMap search := by
     funext p
     exact propext List.mem_flatMap.symm
   rw [eq]
   exact collect_correct _ _ _
 
-/-- For an inhabited completion type, start from a valid history and
+/-- For an inhabited completion type, allow different representations for
+input and successor slots. For example, an input can include an assigned
+search allowance that the successor discards. Start from a valid history and
 assume each local search gives representatives of compact executions
 with inhabited successor slots. Require separate history guarantees
 for replies and matching successors at each input. For every requested reply and retention
@@ -85,16 +87,16 @@ Proof sketch: combine the local searches, then use the history of the
 input twice, once for each projection. Union commutes with expansion
 by exchanging the slot and state witnesses. -/
 theorem check_slots [DecidableEq A] {original : E → ND S}
-    {decode : C → ND S} {slots : List C} {prior : Bool}
-    (inputs : Nonempty E) (h : History original (frontier slots decode) prior)
-    (step : E → S → ND (A × S)) (search : C → List (A × C))
-    (runs : C → ND (A × C)) (wanted : A) (limit : Option Nat) (cov : Coverage)
+    {before : C → ND S} {decode : D → ND S} {slots : List C} {prior : Bool}
+    (inputs : Nonempty E) (h : History original (frontier slots before) prior)
+    (step : E → S → ND (A × S)) (search : C → List (A × D))
+    (runs : C → ND (A × D)) (wanted : A) (limit : Option Nat) (cov : Coverage)
     (each : ∀ c ∈ slots, Representatives wanted (fun p => p ∈ search c) (runs c))
     (live : ∀ c ∈ slots, ∀ a d, runs c (a, d) → ∃ s, decode d s)
-    (outputs : ∀ c ∈ slots, History (fun i => decode c >>= fun s => History.replies (step i s))
+    (outputs : ∀ c ∈ slots, History (fun i => before c >>= fun s => History.replies (step i s))
       (History.replies (expand decode (runs c))) cov.observations)
     (states : ∀ c ∈ slots, History
-      (fun i => decode c >>= fun s => History.matching (step i s) wanted)
+      (fun i => before c >>= fun s => History.matching (step i s) wanted)
       (History.matching (expand decode (runs c)) wanted) cov.successors) :
     let acc := collect wanted (slots.flatMap search) limit
     let flags := acc.coverage (cov.after prior)

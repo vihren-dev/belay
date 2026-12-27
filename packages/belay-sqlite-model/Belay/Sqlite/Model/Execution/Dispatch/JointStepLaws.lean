@@ -82,17 +82,18 @@ theorem Transfer.joint_history {r : RowSearch} {c : RowCandidate}
     apply (r.expand_joint p stop id read a field t).mpr
     exact ⟨sql, hv.trans (congrArg some ((known i t value hv field).mp obs).symm)⟩
 
-/-- For every result, projection, stop, handle and inspection, each
-member of {name}`jointRuns` has an inhabited successor provided all
-returned candidates are well formed. Pairs outside {name}`jointRuns` and searches with an ill-formed
-reply candidate require no witness.
-Proof sketch: discard the extra field and use {name}`live`. -/
-theorem joint_live (r : RowSearch) (p : ReplyProjection α β) (stop : Option Nat)
+/-- For every search result and handle, each observed joint successor
+is well formed when all returned
+candidates are well formed, for every projection, stop and inspection.
+Pairs outside {name}`jointRuns` and results with an ill-formed reply
+candidate require no well-formedness proof. Proof sketch: discard the extra
+field and use {name}`observed_wellFormed` for the same successor. -/
+theorem joint_wellFormed (r : RowSearch) (p : ReplyProjection α β) (stop : Option Nat)
     (id : Int) (read : RowFrontier.Inspection δ)
     (wf : ∀ out d, (out, d) ∈ r.replies →
       LayoutAssignment.WellFormed d.components d.system)
     (a : β × δ) (d : RowCandidate) (mem : r.jointRuns p stop id read (a, d)) :
-    ∃ t, RowCandidate.representation.γ d t := by
+    LayoutAssignment.WellFormed d.components d.system := by
   obtain ⟨pair, hit, answer⟩ := mem
   unfold jointMeaning at answer
   cases val : read (pair.2.system.inspect id) <;> rw [val] at answer
@@ -100,7 +101,21 @@ theorem joint_live (r : RowSearch) (p : ReplyProjection α β) (stop : Option Na
   · obtain ⟨⟨b, c⟩, hb, eq⟩ := answer
     have same : d = c := congrArg Prod.snd eq
     subst d
-    exact r.live p stop wf b c ⟨pair, hit, hb⟩
+    exact r.observed_wellFormed p stop wf b c ⟨pair, hit, hb⟩
+
+/-- For every result, projection, stop, handle and inspection, each
+member of {name}`jointRuns` has an inhabited successor provided all
+returned candidates are well formed. Pairs outside {name}`jointRuns` and searches with an ill-formed
+reply candidate require no witness.
+Proof sketch: use {name}`joint_wellFormed` to establish validity, then
+extract a witness with {name}`RowCandidate.witness_mem`. -/
+theorem joint_live (r : RowSearch) (p : ReplyProjection α β) (stop : Option Nat)
+    (id : Int) (read : RowFrontier.Inspection δ)
+    (wf : ∀ out d, (out, d) ∈ r.replies →
+      LayoutAssignment.WellFormed d.components d.system)
+    (a : β × δ) (d : RowCandidate) (mem : r.jointRuns p stop id read (a, d)) :
+    ∃ t, RowCandidate.representation.γ d t := by
+  exact ⟨_, d.witness_mem (r.joint_wellFormed p stop id read wf a d mem)⟩
 
 end Belay.Sqlite.Model.RowSearch
 
@@ -158,7 +173,7 @@ theorem checkJoint_history {E α β δ : Type} [DecidableEq α] [DecidableEq β]
       exact ⟨s, hs, t, pair⟩
     · rintro ok i a ⟨s, hs, t, pair⟩
       exact ⟨t, (hist c mem).full (each ok c mem) i _ ⟨s, hs, pair⟩⟩
-  obtain ⟨e, next⟩ := Selection.check_slots inputs h step pairs runs wanted limit ⟨full, full⟩
+  obtain ⟨e, next⟩ := Selection.check_slots (decode := RowCandidate.representation.γ) inputs h step pairs runs wanted limit ⟨full, full⟩
     (fun c _ => (search c).joint_correct p stop wanted id read)
     (fun c mem => (search c).joint_live p stop id read (wf c mem)) replies
     (fun c mem => ⟨fun i t => (hist c mem).sound i (wanted, t),
@@ -166,5 +181,27 @@ theorem checkJoint_history {E α β δ : Type} [DecidableEq α] [DecidableEq β]
   obtain ⟨seen, summary, sound, complete⟩ := e.justified
   simp only [checkJoint, List.flatMap_map]
   exact ⟨⟨inputs, seen, summary, sound, fun ok => complete (Bool.and_eq_true_iff.mp ok).2⟩, next⟩
+
+/-- For every frontier, search, projection, handle, inspection, stop, observation and
+limit, well-formed returned candidates imply well-formed retained
+slots. An empty frontier, a search returning an ill-formed candidate on
+an input slot or a candidate outside the retained slots requires no proof. Proof sketch: trace
+each retained slot through collection to a joint representative. -/
+theorem checkJoint_wellFormed [DecidableEq α] [DecidableEq β] [DecidableEq δ]
+    (f : RowFrontier) (search : RowCandidate → RowSearch) (p : ReplyProjection α β)
+    (stop : Option Nat) (wanted : β × δ) (limit : Option Nat)
+    (id : Int) (read : Inspection δ)
+    (wf : ∀ c ∈ f.slots, ∀ out d, (out, d) ∈ (search c).replies →
+      LayoutAssignment.WellFormed d.components d.system) :
+    ∀ d ∈ (f.checkJoint search p stop wanted limit id read).next.slots,
+      LayoutAssignment.WellFormed d.components d.system := by
+  intro d mem
+  have hit := (Selection.collect_correct wanted
+    ((f.slots.map search).flatMap fun (r : RowSearch) => r.joint p stop wanted.1 id read)
+    limit).sound d mem
+  obtain ⟨r, hr, pair⟩ := List.mem_flatMap.mp hit
+  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hr
+  exact (search c).joint_wellFormed p stop id read (wf c hc) wanted d
+    ((search c).joint_correct p stop wanted id read |>.sound _ pair)
 
 end Belay.Sqlite.Model.RowFrontier

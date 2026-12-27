@@ -147,17 +147,20 @@ on all search results satisfies
   coverage additionally requires that no matching slot overflowed.
 
 Empty sets require no witnesses in their direction of inclusion.
+For every input slot type and source function, interpret the slot
+as the candidate selected by that function. Search the slot itself,
+including any scheduling information it carries.
 Proof sketch: project each transfer history separately to replies and
 matching states. All-results coverage implies each individual flag.
 Apply {name}`select_history` to those projections. -/
 theorem select_transfer [DecidableEq α] [DecidableEq β]
-    {original : E → ND SqliteSystem} {slots : List RowCandidate} {prior : Bool}
-    (inputs : Nonempty E)
-    (h : History original (Selection.frontier slots RowCandidate.representation.γ) prior)
-    (run : E → SqliteSystem → ND SystemExecution) (search : RowCandidate → RowSearch)
+    {original : E → ND SqliteSystem} {C : Type} {slots : List C} {prior : Bool}
+    (source : C → RowCandidate) (inputs : Nonempty E)
+    (h : History original (Selection.frontier slots (fun c => RowCandidate.representation.γ (source c))) prior)
+    (run : E → SqliteSystem → ND SystemExecution) (search : C → RowSearch)
     (p : ReplyProjection α β) (stop : Option Nat) (wanted : β) (limit : Option Nat)
     (permits : E → SqliteSystem → Bags.Ranked ResultRow → Prop)
-    (valid : ∀ c ∈ slots, Transfer (search c) c run)
+    (valid : ∀ c ∈ slots, Transfer (search c) (source c) run)
     (wf : ∀ c ∈ slots, ∀ out d, (out, d) ∈ (search c).replies →
       LayoutAssignment.WellFormed d.components d.system) :
     let results := slots.map search
@@ -169,9 +172,9 @@ theorem select_transfer [DecidableEq α] [DecidableEq β]
     History (fun i => original i >>= fun s => History.matching (step i s) wanted)
       (Selection.frontier acc.retained RowCandidate.representation.γ) flags.successors := by
   let complete := (slots.map search).all covered
-  have each (ok : complete = true) (c : RowCandidate) (mem : c ∈ slots) :
+  have each (ok : complete = true) (c : C) (mem : c ∈ slots) :
       (search c).covered = true := List.all_eq_true.mp ok _ (List.mem_map_of_mem mem)
-  apply select_history inputs h (projected p stop run permits) search p stop wanted limit
+  apply select_history source inputs h (projected p stop run permits) search p stop wanted limit
     ⟨complete, complete⟩ wf
   · intro c mem
     have hist := (valid c mem).history p stop permits
