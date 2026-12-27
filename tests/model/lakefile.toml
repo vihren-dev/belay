@@ -58,6 +58,7 @@ globs = [
   "Programs.Scripts.AdmittedAtomsTheoremExamples",
   "Programs.Scripts.AdmittedRunsConditionExamples",
   "Programs.Scripts.AdmittedRunsExamples",
+  "Programs.Scripts.ConnectionObservationExamples",
   "Programs.Scripts.CounterExamples",
   "Programs.Scripts.CounterReadExamples",
   "Programs.Scripts.CounterRowExamples",

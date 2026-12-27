@@ -644,3 +644,35 @@ RowFrontier.check_history preserves the history invariant for each
 verified transfer. RowDeliveryExamples checks a forbidden observation,
 two possible futures, overflow and the prohibition on vacuous exclusion
 after an inconsistent prefix.
+
+## S5 connection observations
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+SqliteSystem.inspect reads counters, autocommit and pager transaction
+states together. RowCandidate.inspect_eq proves agreement for every
+represented system. ConnectionObservationExamples checks absent handles,
+unknown counters, deferred transactions and an attached writer.
+
+## S5 inspection histories
+
+RowFrontier.inspect checks a projection of the handle state per slot.
+The proof permits arbitrary original answers for unknown fields and
+requires agreement for known fields. ConnectionObservationExamples
+checks a missing counter, an independent autocommit observation and
+the counter becoming unique after that observation.
+
+## S5 correlated reply and inspection
+
+RowSearch.joint attaches fields from the actual successor. Its expansion
+law rules out combining a reply from one state with a probe from another.
+RowDeliveryExamples checks crossed error and autocommit pairs and an
+absent handle.
+
+## S5 joint observation histories
+
+RowFrontier.checkJoint_history combines the statement and probe
+semantics at the same successor and environmental completion.
+RowDeliveryExamples checks crossed fields are forbidden, missing
+fields remain undecided and a complete match retains the correct state.

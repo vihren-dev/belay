@@ -1,0 +1,40 @@
+{
+  "caller": "codex",
+  "commit": "0c140fde81ba014e2e336ed0d8993956fdb1c4ce",
+  "date": "2026-12-27T05:13:07+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/InspectFrontier.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/InspectFrontierLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Programs/Scripts/ConnectionObservationExamples.lean"
+  ],
+  "findings": [],
+  "id": "20261227T051307Z-0c140fde",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "f1c23e68cbd974b1caccf2370a41b1a248530429..0c140fde81ba014e2e336ed0d8993956fdb1c4ce",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
