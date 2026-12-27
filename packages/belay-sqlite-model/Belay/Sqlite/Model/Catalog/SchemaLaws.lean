@@ -183,4 +183,61 @@ theorem mapWithId_mapWithId {A B C : Type} (s : Schemas A)
     (s.mapWithId g).mapWithId f = s.mapWithId (fun i a => f i (g i a)) := by
   simp [mapWithId, Function.comp_def]
 
+/-- For every family and slot-aware transformation, {name}`mapWithId` sets
+the MAIN field to the transformation applied at {name}`SchemaId.main`
+to the original MAIN value.
+Proof sketch: unfold the MAIN field of {name}`mapWithId`. -/
+@[simp] theorem mapWithId_main (s : Schemas α) (f : SchemaId → α → β) :
+    (s.mapWithId f).main = f .main s.main := by rfl
+
+/-- For every family and slot-aware transformation, {name}`mapWithId` sets
+the TEMP field to the transformation applied at {name}`SchemaId.temp`
+to the original TEMP value.
+Proof sketch: unfold the TEMP field of {name}`mapWithId`. -/
+@[simp] theorem mapWithId_temp (s : Schemas α) (f : SchemaId → α → β) :
+    (s.mapWithId f).temp = f .temp s.temp := by rfl
+
+/-- For every family, replacement and slot-aware transformation, changing
+MAIN with {name}`setMain` before {name}`mapWithId` equals replacing MAIN
+with the replacement transformed at {name}`SchemaId.main`
+after mapping. Proof sketch: TEMP and the attachment list are identical. -/
+theorem mapWithId_setMain (s : Schemas α) (f : SchemaId → α → β) (x : α) :
+    (s.setMain x).mapWithId f = (s.mapWithId f).setMain (f .main x) := by rfl
+
+
+/-- Each slot identifies its own attachment when slot numbers are unique.
+Induct over attachment order and rule out an earlier matching slot. -/
+private theorem ownSlot {α : Type} {xs : List (Attachment α)} {a : Attachment α}
+    (slots : (xs.map (·.slot)).Nodup) (member : a ∈ xs) :
+    xs.find? (fun b => b.slot == a.slot) = some a := by
+  induction xs with
+  | nil => contradiction
+  | cons b xs ih =>
+    simp only [List.map_cons, List.nodup_cons] at slots
+    rcases List.mem_cons.mp member with rfl | rest
+    · simp
+    · have diff : b.slot ≠ a.slot := fun eq =>
+        slots.1 (List.mem_map.mpr ⟨a, rest, eq.symm⟩)
+      simp [diff, ih slots.2 rest]
+
+/-- For every family satisfying {name}`ValidSlots`, if a function
+fixes every value returned by {name}`get` at its slot, {name}`mapWithId`
+leaves the family unchanged. Missing slots impose no condition. If
+either premise fails the theorem gives no guarantee.
+Proof sketch: recover each attachment by slot and apply the hypothesis. -/
+theorem mapWithId_fixed {α : Type} {s : Schemas α} {f : SchemaId → α → α}
+    (slots : s.ValidSlots) (fixed : ∀ i x, s.get i = some x → f i x = x) :
+    s.mapWithId f = s := by
+  have main := fixed .main s.main (get_main _)
+  have temp := fixed .temp s.temp (get_temp _)
+  have attached : s.attached.map (fun a =>
+      { a with value := f (.attached a.slot) a.value }) = s.attached := by
+    refine (List.map_congr_left (g := id) ?_).trans (List.map_id _)
+    intro a member
+    have lookup : s.get (.attached a.slot) = some a.value := by
+      simp only [get, ownSlot slots member, Option.map_some]
+    simp [fixed _ _ lookup]
+  unfold mapWithId
+  rw [main, temp, attached]
+
 end Belay.Sqlite.Model.Schemas

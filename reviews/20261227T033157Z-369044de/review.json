@@ -1,0 +1,89 @@
+{
+  "caller": "codex",
+  "commit": "369044de33785021c978a2bda7fd479fdfac5d80",
+  "date": "2026-12-27T03:31:57+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FiniteProductLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StableStorageLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md"
+  ],
+  "findings": [
+    {
+      "id": "20261227T033157Z-369044de#1",
+      "line": 223,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`Schemas.mapWithId_fixed` omits checked `{name}` references and does not state the cases where `s.get i = none` or where a premise fails. Fix: Enable `doc.verso` if needed, use checked `{name}` references, and state the vacuous and failed-premise cases."
+    },
+    {
+      "id": "20261227T033157Z-369044de#2",
+      "line": 121,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/FiniteProductLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`RowCandidate.group_exact` omits checked `{name}` references, leaves out the empty-gap `.continued` requirement on `call`, and states `transfer` as one-way preservation rather than an equivalence on `SystemStep.reported` with its vacuous case. Fix: Restate `call` and both directions of `transfer` (including when `Realizes old a` fails) using checked `{name}` references."
+    },
+    {
+      "id": "20261227T033157Z-369044de#3",
+      "line": 17,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StableStorageLaws.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`RowImage.stored` gives no reason for the helper in its docstring and calls `s` \"the original system\" instead of an arbitrary system. Fix: Explain that `RowImage.stored` unifies committed, live, and snapshot lookups on `s` for storage invariants and installer proofs."
+    },
+    {
+      "id": "20261227T033157Z-369044de#4",
+      "line": 26,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StableStorageLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`SqliteSystem.StableStorage` does not restate its five conjuncts, and its `live`, `saved`, and `names` field docstrings omit quantifiers, lookup assumptions, checked `{name}` references, and the cases where they require nothing. Fix: Restate the structure conjuncts and each `Prop` field with explicit quantifiers, assumptions, vacuous cases, and checked `{name}` references."
+    },
+    {
+      "id": "20261227T033157Z-369044de#5",
+      "line": 131,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StableStorageLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`LayoutAssignment.install_unchanged` omits checked `{name}` references and does not state the vacuous empty-patch case or that failed premises make no claim. Fix: Reference `SqliteSystem.StableStorage`, `RowLocation.read`, `install`, and `lookup` with `{name}` and state the vacuous and failed-premise cases."
+    },
+    {
+      "id": "20261227T033157Z-369044de#6",
+      "line": 167,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StableStorageLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`LayoutAssignment.install_of_rebuild` omits quantifiers, checked `{name}` references, and the cases where `s.StableStorage` fails or `rebuild a s` is not `some t`. Fix: Quantify over `s`, `t`, and `a`, add checked `{name}` references, and state that failed premises make no claim."
+    }
+  ],
+  "id": "20261227T033157Z-369044de",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "b327859276546108308d61c81d76d8072b5867b5..369044de33785021c978a2bda7fd479fdfac5d80",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

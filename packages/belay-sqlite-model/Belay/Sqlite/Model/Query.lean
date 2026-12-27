@@ -24,6 +24,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumLaws
 public import Belay.Sqlite.Model.Query.Eval.ScanLaws
 public import Belay.Sqlite.Model.Query.Eval.ScanFrameLaws
+public import Belay.Sqlite.Model.Query.Eval.CopyOrderLaws
 public import Belay.Sqlite.Model.Query.Eval.ScanTransferLaws
 public import Belay.Sqlite.Model.Query.Eval.SchemaReadLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectJoinRulesLaws
@@ -41,6 +42,7 @@ public import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
 public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Query.Steps.DependencyLaws
 public import Belay.Sqlite.Model.Query.Steps.PointQueryLaws
+public import Belay.Sqlite.Model.Query.Steps.InsertSourceLaws
 public import Belay.Sqlite.Model.Query.Steps.AggregateChoiceLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockDemandLaws

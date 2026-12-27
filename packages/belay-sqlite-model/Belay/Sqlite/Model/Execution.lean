@@ -76,6 +76,9 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.CoverageLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.ClockRetentionLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StableStorageLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.FiniteProductLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.GroupedInsertLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.GroupLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SharedLayoutLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowWitnessLaws
@@ -85,6 +88,11 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ActiveProgramLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.PrepareLayoutLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.FocusLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.InstallLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.FreeCopyLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PublishLayoutLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.InsertFrameLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.InsertAttemptLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.MirrorCopyLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.FootprintLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.FallbackLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RequestEvidence
