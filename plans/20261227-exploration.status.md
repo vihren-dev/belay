@@ -87,3 +87,18 @@ arguments, including the format of strftime. The date laws compare a
 call directly with the ordinary evaluator and justify omitted time for
 a fixed date. Integration with expression evaluation and row delivery
 remains open.
+
+## S2 timed projections
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+TimedRow skips unselected COALESCE and IIF branches. Projected AND
+and OR evaluate both operands. The producer must account for constant
+folding, branch instructions and fault order. The producer owns the schedule and annotation of cached
+sites. StepExpressionLaws proves erasure on the clock-free path, including
+the fault and step state. TimedRowExamples exercises a skipped step,
+a delayed first use, shared storage, a fresh conversion, unavailable
+readings and a skipped conditional. This is a projection primitive.
+The statement evaluator still needs to supply production order and
+handle exits and interrupted delivery.

@@ -64,6 +64,9 @@ def demand (s : StepClock α) (source : Source) : Except RequestId (Int × StepC
     | none => .error s.question.id
     | some t => .ok (t.val, { s with current := some t })
 
+/-- Inspect an earlier once result before evaluating any of its arguments. -/
+def lookup (s : StepClock α) (site : List Nat) : Option α := s.saved.lookup site
+
 /-- Run a site only on its first evaluation. For example, a skipped
 COALESCE operand first enters the cache when a later row needs it. -/
 def once (s : StepClock α) (site : List Nat)

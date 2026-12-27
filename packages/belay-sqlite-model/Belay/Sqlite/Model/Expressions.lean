@@ -3,6 +3,7 @@ module -- shake: keep-all
 public import Belay.Sqlite.Model.Expressions.CallSafetyLaws
 public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Expressions.EvaluationLaws
+public import Belay.Sqlite.Model.Expressions.StepExpressionLaws
 public import Belay.Sqlite.Model.Expressions.Exec
 public import Belay.Sqlite.Model.Expressions.InProbeLaws
 public import Belay.Sqlite.Model.Expressions.InValueLaws

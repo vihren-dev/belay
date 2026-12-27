@@ -1,0 +1,76 @@
+{
+  "caller": "codex",
+  "commit": "f66837ad97f290cdf9246884ec9f553234420fc5",
+  "date": "2026-12-27T01:52:37+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/StepExpressionLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/StepExpressions.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/DateTime/StepClock.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Values/DateTime/TimedRowExamples.lean",
+    "tests/model/lakefile.toml"
+  ],
+  "findings": [
+    {
+      "id": "20261227T015237Z-f66837ad#1",
+      "line": 74,
+      "path": "plans/20261227-exploration.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status entry assumes `TimedRow` resolves only reached clock expressions, but current reality is that `TimedRow.resolve` always visits both operands of `.and` and `.or` even when the left operand short-circuits or faults. Fix: narrow the status claim to `COALESCE` and `IIF` reachability and note that `AND` and `OR` still resolve both operands, or short-circuit `.and` and `.or` in `TimedRow.resolve`."
+    },
+    {
+      "id": "20261227T015237Z-f66837ad#2",
+      "line": 60,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/StepExpressions.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `TimedRow.resolve` says that it resolves clock calls at reached sites, whereas its `.and` and `.or` branches unconditionally resolve the right operand when the left operand short-circuits or faults. Fix: short-circuit `.and` and `.or` via `TimedRow.selector` or state in `TimedRow.resolve`'s docstring that `AND` and `OR` resolve both operands eagerly."
+    },
+    {
+      "id": "20261227T015237Z-f66837ad#3",
+      "line": 14,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/StepExpressionLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The plain-words restatements of `resolve_free` and `project_free` omit `resolve_free`'s preserved `StepClock` state and absence of `DemandFailure`, omit `project_free`'s row, site and expression quantifiers, add an unstated \"needing a reading\" claim, and lack checked `{name}` references for `Expr.readsClock`, `project` and `Expr.evaluate`. Fix: restate every quantifier, assumption and conclusion of `resolve_free` and `project_free` faithfully using checked `{name}` references for the declarations in each statement."
+    },
+    {
+      "id": "20261227T015237Z-f66837ad#4",
+      "line": 21,
+      "path": "tests/model/Values/DateTime/TimedRowExamples.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "`TimedRowExamples` never caches a `.date` site or exercises an argument `Fault`, so deleting `StepClock.lookup` on cached `.date` expressions or the `DemandFailure.fault` checks in `TimedRow.selector` and `.date` would not fail any test. Fix: add tests for a cached `.date` call across steps and for a faulting selector or `.date` argument when no clock reading is supplied."
+    }
+  ],
+  "id": "20261227T015237Z-f66837ad",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "523809fc228d2784df3aff7b4c4384ea3b0c1e38..f66837ad97f290cdf9246884ec9f553234420fc5",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
