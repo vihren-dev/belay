@@ -32,3 +32,16 @@ observation. These are conditional laws. SQLite must establish the premises
 at use sites. The answer fold charges rejected attempts and distinguishes
 consumer stops from exhaustion. Core/SymbolicExamples checks a correlated
 pair and all three stop conditions. SQLite integration remains open.
+
+## S1 SQLite reconstruction
+
+The 11 pinned Nix suites passed 829 tests with no skips. The locked
+verdict retained the S0 counts.
+
+RowComponents and RowSearch retain independent permutations and support
+joint finite layouts. RowComponentLaws relates completed expansion to
+the product, proves disjoint reconstruction independent of order and
+checks witness membership under the validity conditions. The surface
+fixtures cover 36 joint choices, 12 equal pairs, four after fixing Alice,
+a stale image, a refused expansion and two eight-row copies. General
+dependency inference and transport proofs remain for later stages.

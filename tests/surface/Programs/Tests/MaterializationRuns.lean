@@ -222,7 +222,7 @@ private def history : Bool := Id.run do
     let result := c.search 1 none runContext none 0 stmt [] 8
     if result.gap.isSome then return false
     let [(_, next)] := result.replies | return false
-    if next.group.isNone then return false
+    if next.components.isEmpty then return false
     c := next
   let [(read, _)] := (sql r"SELECT id FROM d WHERE rowid=1").statements | return false
   let first := c.search 2 none runContext none 0 read [] 8
@@ -251,9 +251,9 @@ private def boundaries : Bool := Id.run do
   let [(create, _)] := (sql r"CREATE TABLE independent(x)").statements | return false
   let unrelated := active.search 1 none runContext none 2 create [] 1
   if unrelated.work.evaluations != 1 || unrelated.work.resolutions != 0 then return false
-  let some g := active.group | return false
+  let [.permutation g] := active.components | return false
   let stale := { g with assignment := { g.assignment with pool := g.assignment.pool.reverse } }
-  let failed := { active with group := some stale }.search 1 none runContext none 2 read [] 3
+  let failed := { active with components := [.permutation stale] }.search 1 none runContext none 2 read [] 3
   if failed.work.probes != 3 || failed.work.resolutions != 1 || failed.gap.isNone then return false
   let possibilities := active.search 1 none runContext none 2 read [] 3
   if possibilities.gap.isSome || possibilities.replies.length != 3 then return false
@@ -273,7 +273,7 @@ private def boundaries : Bool := Id.run do
 
 #guard boundaries
 
-/-- Reading the whole table in rowid order needs {name}`Model.RowGroup.fallback`.
+/-- Reading the whole table in rowid order needs {name}`Model.RowCandidate.fallback`.
 A budget of six covers every permutation. Five leaves one concrete answer
 and a gap, so its exhaustion cannot prove that answer unique. -/
 private def fallback : Bool := Id.run do
@@ -288,7 +288,7 @@ private def fallback : Bool := Id.run do
   return complete.gap.isNone && outputs.eraseDups.length == 6 &&
     complete.work.resolutions == 1 && complete.work.evaluations == 6 &&
     partialResult.work.resolutions == 1 && partialResult.work.evaluations == 1 &&
-    partialResult.gap.isSome && outputs.contains out && sample.group.isNone
+    partialResult.gap.isSome && outputs.contains out && sample.components.isEmpty
 
 #guard fallback
 
@@ -304,7 +304,7 @@ private def refreshedCopy : Bool := Id.run do
   let initial : Model.RowCandidate := { system := changed.system }
   let result := initial.search 1 (some 7) runContext none 0 copy [] 1
   let [(.done _, next)] := result.replies | return false
-  if result.gap.isSome || next.group.isNone then return false
+  if result.gap.isSome || next.components.isEmpty then return false
   let observed := next.search 2 none runContext none 1 read [] 3
   let expected := [1,2,3].map fun x => Output.bag [[.integer x, .integer 9]]
   return observed.gap.isNone && (observed.replies.map Prod.fst).isPerm expected
@@ -320,11 +320,11 @@ private def repeatedPayload : Bool := Id.run do
   let [(copy, _), (read, _)] := (sql r"CREATE TABLE d AS SELECT 7 AS x FROM s;
     SELECT x FROM d WHERE rowid=2").statements | return false
   let [(_, copied)] := (c.search 1 none runContext none 0 copy [] 1).replies | return false
-  let some g := copied.group | return false
+  let [.permutation g] := copied.components | return false
   if (g.probes copied.system 2 0).isSome then return false
   let found := copied.search 2 none runContext none 1 read [] 1
   let [(out, next)] := found.replies | return false
-  let some pinned := next.group | return false
+  let [.permutation pinned] := next.components | return false
   return found.gap.isNone && found.work.probes == 1 && found.work.evaluations == 1 && out == Output.bag [[7]] &&
     pinned.assignment.pool == [[.integer 7], [.integer 7]] && pinned.assignment.slots == [1, 3]
 

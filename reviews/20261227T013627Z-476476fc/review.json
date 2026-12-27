@@ -1,0 +1,76 @@
+{
+  "caller": "codex",
+  "commit": "476476fc021e0bb72e23eb6decdc9a98acd12dd2",
+  "date": "2026-12-27T01:36:27+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowComponentLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowComponents.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowSearch.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/surface/Programs/Tests/ExplorationDifferential.lean",
+    "tests/surface/Programs/Tests/MaterializationRuns.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261227T013627Z-476476fc#1",
+      "line": 123,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowSearch.lean",
+      "rule": "R5",
+      "severity": "must",
+      "text": "`transport` matches `plan.statement` with a catch-all `_` branch instead of handling each statement constructor explicitly. Fix: Match every constructor of `plan.statement` without `_` so adding a statement constructor causes a compile error where `transport` does not handle it."
+    },
+    {
+      "id": "20261227T013627Z-476476fc#2",
+      "line": 191,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowComponentLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `SqliteComponent.Valid` claims finite alternatives use a set of addresses and contain expected old rows, whereas the formula neither requires distinct addresses nor checks `before` against a system and omits that empty alternatives are false. Fix: Restate each case of `SqliteComponent.Valid` as written and state that distinct addresses and stored-row checks belong to `LayoutAssignment.WellFormed`."
+    },
+    {
+      "id": "20261227T013627Z-476476fc#3",
+      "line": 212,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowComponentLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `LayoutAssignment.WellFormed` omits the conjunct requiring `x.before = x.after` across the combined sample and leaves `∀ c ∈ cs, c.Valid` implicit. Fix: Restate every conjunct of `LayoutAssignment.WellFormed`, including component validity and that every sampled change satisfies `x.before = x.after`."
+    },
+    {
+      "id": "20261227T013627Z-476476fc#4",
+      "line": 1,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowComponents.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The new `RowComponents` module has no module docstring explaining what it does and why. Fix: Add a module docstring at the top of the file stating what component layouts and system reconstruction do and why."
+    }
+  ],
+  "id": "20261227T013627Z-476476fc",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "760eeb264998cbab447970d28be55b8214ab4384..476476fc021e0bb72e23eb6decdc9a98acd12dd2",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

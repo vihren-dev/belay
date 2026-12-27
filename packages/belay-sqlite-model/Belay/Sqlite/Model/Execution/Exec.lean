@@ -9,6 +9,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaRead
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionStep
+public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
 public import Belay.Sqlite.Model.Execution.Dispatch.RowLayout
 public import Belay.Sqlite.Model.Execution.Dispatch.DelayedCopy
 public import Belay.Sqlite.Model.Execution.Dispatch.RowReads

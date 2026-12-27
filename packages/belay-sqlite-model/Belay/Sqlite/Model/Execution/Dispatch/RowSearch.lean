@@ -1,6 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.RowTransactions
+public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
 import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
@@ -14,13 +15,13 @@ An unsupported symbolic operation retains concrete witnesses with a gap. -/
 
 namespace Belay.Sqlite.Model
 
-/-- A concrete witness for the whole history and, when possible, one
-group describing additional compatible histories. -/
+/-- A concrete witness for the whole history and, when possible, independent
+components describing additional compatible histories. -/
 structure RowCandidate where
-  /-- All live and saved copies contain the group's current witness. -/
+  /-- All live and saved copies contain the current witness. -/
   system : SqliteSystem
-  /-- An absent group denotes just the concrete system. -/
-  group : Option RowGroup := none
+  /-- The empty product denotes just the concrete system. -/
+  components : List SqliteComponent := []
 
 /-- Count dispatch work independently of the number of replies. For
 example, one evaluator call can yield six successors. Use the defaults
@@ -75,55 +76,86 @@ def RowGroup.independent (g : RowGroup) (id : Int) (h : SqliteHandle) (p : Prepa
       privateOnly && slot == .main &&
       (p.wanted.temp == .unlocked || (p.plan.statement matches .rewrite ..))
 
-/-- Keep the concrete successors and any restriction. A caller that
-cannot transport the group supplies a reason for losing its alternatives. -/
+/-- Keep each concrete successor with all components that survive this
+call. Use the empty list when no row order remains unresolved. -/
 def RowSearch.concrete (result : SystemStep × List SystemExecution)
-    (group : Option RowGroup := none) (missing : Option String := none) : RowSearch :=
+    (components : List SqliteComponent := []) (missing : Option String := none) : RowSearch :=
   let (steps, gap) := match result.1 with
     | .ended reason => (result.2, some reason)
     | .continued .. => (result.1.executions, missing)
-  ⟨steps.map (fun x => (x.output, ⟨x.next, group⟩)), gap, { evaluations := 1 }⟩
+  ⟨steps.map (fun x => (x.output, ⟨x.next, components⟩)), gap, { evaluations := 1 }⟩
 
-/-- Preserve sharing across a successful restore, DROP or transaction boundary. Refuse an
-unexpected branch count or error so the caller can fall back. The first
-result counts step calls even on refusal. -/
-def RowGroup.transfer (g : RowGroup) (s : SqliteSystem) (id : Int) (h : SqliteHandle)
-    (plan : SchemaPlan) (step : Unit → SystemStep × List SystemExecution) :
-    Nat × Option RowSearch := Id.run do
-  let target := g.restoreTarget id h plan
-  let drop := g.dropTemp id h plan
-  let boundary := plan.statement matches .begin | .rollback | .commit
-  unless target.isSome || drop.isSome || boundary do return (0, none)
-  let (.continued (.done n) next [], []) := step () | return (1, none)
-  let some group := (match target with
-    | some name => g.restored s id h plan.slot name ⟨.done n, next⟩
-    | none => if boundary then g.transaction s id h plan.statement next else drop)
-    | return (1, none)
-  let keep := if group.locations.isEmpty then none else some group
-  return (1, some ⟨[(.done n, ⟨next, keep⟩)], none, { evaluations := 1 }⟩)
+/-- Only choices with at least two unassigned slots and a surviving
+location can affect a future observation. A single residual occurrence
+already has its physical location in the witness. -/
+def RowGroup.pending (g : RowGroup) : Bool :=
+  !g.locations.isEmpty && g.assignment.pool.length > 1
 
-/-- Use ordinary evaluation on all residual layouts if the number of
-permutations fits the budget. Repeated payloads do not create extra
-systems. On exhaustion, the existing witness still supplies evidence. -/
-def RowGroup.fallback (g : RowGroup) (s : SqliteSystem) (budget : Nat)
+/-- Expand the entire product for a call without a specific rule.
+On refusal, retain the checked witness with a coverage gap. -/
+def RowCandidate.fallback (c : RowCandidate) (budget : Nat)
     (step : SqliteSystem → SystemStep × List SystemExecution) : RowSearch := Id.run do
-  let size := g.assignment.pool.length
-  if Resolved.selectionUnits budget size size > 0 then
-    let layouts := (Bags.permutationsOf g.assignment.pool).eraseDups
-    let systems := layouts.mapM fun values =>
-      g.assignment.replaceWitness { g.assignment with pool := values } g.locations s
-    if let some witnesses := systems then
-      let results := witnesses.map fun sys => RowSearch.concrete (step sys)
-      return ⟨results.flatMap (·.replies), results.findSome? (·.gap),
-        { resolutions := 1, evaluations := results.length }⟩
-  let sample := RowSearch.concrete (step s) none
-    (some s!"Delayed copy with {size} free rows exceeds budget {budget} or has stale images. Increase the budget or check the table locations.")
-  return { sample with work := { resolutions := 1, evaluations := 1 } }
+  if c.components.isEmpty then return RowSearch.concrete (step c.system)
+  let work : RowSearchWork := { resolutions := c.components.length, evaluations := 1 }
+  if let some witnesses := LayoutAssignment.expand c.components c.system budget then
+    let results := witnesses.map fun sys => RowSearch.concrete (step sys)
+    return ⟨results.flatMap (·.replies), results.findSome? (·.gap),
+      { work with evaluations := results.length }⟩
+  let sample := RowSearch.concrete (step c.system) []
+    (some s!"Delayed row layouts exceed budget {budget} or have stale images. Increase the budget or check the table locations.")
+  return { sample with work }
 
-/-- Run one SQL statement across a {name}`RowCandidate`. Try a free copy before listing concrete
-orders. For a point read, evaluate one ordinary request per distinct
-payload to obtain the possible outputs. The budget limits this expansion
-independently of the number of matching histories retained afterwards. -/
+/-- A simple full-column projection reads the bag of one ordinary
+table. Its free delivery order is independent of every earlier layout.
+Leave expressions, subqueries and rowid access to concrete expansion. -/
+private def freeProjection (plan : SchemaPlan) : Bool := Id.run do
+  let .createTableAs _ _ _ _ q [] := plan.statement | return false
+  let [{ source := .table _, condition := none, .. }] := q.sources | return false
+  return q.filter.isNone && q.having.isNone && q.groupBy.isEmpty &&
+    q.columns.all (· matches .scalar (.column _))
+
+/-- Determine each group's new locations from one successful ordinary
+transition. A group that cannot follow it forces whole-system expansion. -/
+private def transport (groups : List RowGroup) (s : SqliteSystem) (id : Int) (h : SqliteHandle)
+    (p : PreparedSql) (plan : SchemaPlan) (execution : SystemExecution) :
+    Option (List SqliteComponent) := do
+  let moved ← groups.mapM fun g => do
+    match plan.statement with
+    | .begin | .rollback | .commit => g.transaction s id h plan.statement execution.next
+    | .setting .. | .createTable .. | .createView .. | .createTrigger .. | .createIndex ..
+    | .addColumn .. | .drop .. | .rewrite .. | .dropColumn .. | .insert .. | .update ..
+    | .upsert .. | .delete .. | .createTableAs .. | .insertSelect .. | .prepareError .. | .query .. =>
+      if let some name := g.restoreTarget id h plan then
+        g.restored s id h plan.slot name execution
+      else if let some kept := g.dropTemp id h plan then pure kept
+      else if g.independent id h p then pure g
+      else none
+  let keep := moved.filter RowGroup.pending
+  guard (keep.all fun g =>
+    (g.assignment.replaceWitness g.assignment g.locations execution.next).isSome)
+  return keep.map .permutation
+
+/-- A point can select at most one group. The other components stay
+attached to the same successor even if the answer projects one column. -/
+private def pointSearch (groups : List RowGroup) (s : SqliteSystem) (id : Int)
+    (h : SqliteHandle) (plan : SchemaPlan) (params : List Value) (budget : Nat)
+    (step : SqliteSystem → SystemStep × List SystemExecution) :
+    Nat × Option RowSearch := Id.run do
+  for g in groups, i in [:groups.length] do
+    let some point := g.readKey id h plan params | continue
+    let some k := point | return (0, some (RowSearch.concrete (step s) (groups.map .permutation)))
+    let (count, answers) := g.countProbes s k budget
+    let some probes := answers | return (count, none)
+    let results := probes.map fun (witness, pinned) =>
+      let kept := ((groups.set i pinned).filter RowGroup.pending).map SqliteComponent.permutation
+      RowSearch.concrete (step witness) kept
+    return (count, some ⟨results.flatMap (·.replies), results.findSome? (·.gap),
+      { probes := count, evaluations := probes.length }⟩)
+  return (0, none)
+
+/-- Run one request against all components. For example, two independent
+free copies can retain both assignments until a point read selects one.
+Use the budget to limit point expansion and whole-layout fallback. -/
 def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (context : ResolveContext)
     (clock : Option Clock) (index : Nat) (sql : Syntax.Statement) (params : List Value)
     (budget : Nat) : RowSearch := Id.run do
@@ -131,34 +163,36 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
   let step := fun (sys : SqliteSystem) => match key with
     | some k => sys.preparedCoverage id k context clock index params true
     | none => sys.sessionCoverage id context clock index sql params true
-  let some g := c.group.filter (fun x => x.assignment.pool.length > 1) | do
-    if let some (h, p) := s.activeProgram id key context sql then
-      if let some (x, group) := s.delayCopy id h p context.profile clock index params then
-        let keep := if group.assignment.pool.length > 1 then some group else none
-        return ⟨[(x.output, ⟨x.next, keep⟩)], none, {}⟩
-    return RowSearch.concrete (step s)
-  let some (h, p) := s.activeProgram id key context sql | return g.fallback s budget step
+  let some (h, p) := s.activeProgram id key context sql | return c.fallback budget step
   let plan := p.livePlan h
-  if let some point := g.readKey id h plan params then
-    let some k := point | return RowSearch.concrete (step s) (some g)
-    match g.countProbes s k budget with
-    | (probes, none) =>
-      let result := g.fallback s budget step
-      return { result with work := { result.work with probes } }
-    | (count, some probes) =>
-      let results := probes.map fun (witness, pinned) => RowSearch.concrete (step witness) (some pinned)
-      return ⟨results.flatMap (·.replies), results.findSome? (·.gap),
-        { probes := count, evaluations := probes.length }⟩
-  let (calls, moved) := g.transfer s id h plan (fun _ => step s)
-  if let some result := moved then return result
-  let mut prior := calls
-  if g.independent id h p then
-    let result := RowSearch.concrete (step s) (some g)
-    if result.replies.all (fun (_, next) =>
-        (g.assignment.replaceWitness g.assignment g.locations next.system).isSome) then
-      return { result with work := { evaluations := prior + 1 } }
-    prior := prior + 1
-  let result := g.fallback s budget step
-  return { result with work := { result.work with evaluations := prior + result.work.evaluations } }
+  let some groups := c.components.mapM (fun
+      | .permutation g => some g
+      | .alternatives _ => none) | return c.fallback budget step
+  if groups.isEmpty || freeProjection plan then
+    if let some (x, group) := s.delayCopy id h p context.profile clock index params then
+      let keep := if group.pending then .permutation group :: c.components else c.components
+      return ⟨[(x.output, ⟨x.next, keep⟩)], none, {}⟩
+  if groups.isEmpty then return RowSearch.concrete (step s)
+  let (count, found) := pointSearch groups s id h plan params budget step
+  if let some result := found then return result
+  let boundary := plan.statement matches .begin | .rollback | .commit
+  let moving := boundary || groups.any fun g =>
+    (g.restoreTarget id h plan).isSome || (g.dropTemp id h plan).isSome
+  let independent := groups.all (·.independent id h p)
+  if moving || independent then
+    let result := step s
+    if moving then
+      if let (.continued (.done n) next [], []) := result then
+        if let some keep := transport groups s id h p plan ⟨.done n, next⟩ then
+          return ⟨[(.done n, ⟨next, keep⟩)], none, { evaluations := 1 }⟩
+    else
+      let concrete := RowSearch.concrete result c.components
+      if concrete.replies.all (fun (_, next) => groups.all fun g =>
+          (g.assignment.replaceWitness g.assignment g.locations next.system).isSome) then
+        return concrete
+    let fallback := c.fallback budget step
+    return { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
+  let fallback := c.fallback budget step
+  return { fallback with work := { fallback.work with probes := count } }
 
 end Belay.Sqlite.Model
