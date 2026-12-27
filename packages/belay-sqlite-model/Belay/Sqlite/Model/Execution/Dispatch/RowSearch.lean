@@ -169,9 +169,7 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
     (clock : Option Clock) (index : Nat) (sql : Syntax.Statement) (params : List Value)
     (budget : Nat) : RowSearch := Id.run do
   let s := c.system
-  let step := fun (sys : SqliteSystem) => match key with
-    | some k => sys.preparedCoverage id k context clock index params true
-    | none => sys.sessionCoverage id context clock index sql params true
+  let step := fun (sys : SqliteSystem) => sys.recordedCall id key context clock index sql params
   let some (h, p) := s.activeProgram id key context sql | return c.fallback budget step
   let plan := p.livePlan h
   let some groups := c.components.mapM (fun

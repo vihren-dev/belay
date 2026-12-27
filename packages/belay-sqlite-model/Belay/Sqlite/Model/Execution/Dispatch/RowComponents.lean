@@ -69,10 +69,7 @@ def database (f : Lookup) (image : RowImage) (db : Database) : Database :=
 
 /-- Update all slots in attachment order, retaining the attachment identities. -/
 def schemas (f : Lookup) (image : SchemaId → RowImage) (db : Schemas Database) : Schemas Database :=
-  db.attached.foldl (fun out a =>
-    let slot := SchemaId.attached a.slot
-    (out.replace slot (database f (image slot) a.value)).getD out)
-    ((db.setMain (database f (image .main) db.main)).setTemp (database f (image .temp) db.temp))
+  db.mapWithId fun slot => database f (image slot)
 
 /-- Install row changes in one pass. Preserve connection and file order
 even when an assignment affects two handles on the same file. -/

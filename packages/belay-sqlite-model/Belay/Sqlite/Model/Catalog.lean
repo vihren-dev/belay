@@ -2,6 +2,7 @@ module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
 public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
+public import Belay.Sqlite.Model.Catalog.AppendTableLaws
 public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 public import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
 public import Belay.Sqlite.Model.Catalog.DropKeyLaws

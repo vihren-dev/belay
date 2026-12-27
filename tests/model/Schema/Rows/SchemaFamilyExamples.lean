@@ -29,4 +29,15 @@ def four : Option (Schemas Nat) := do
 #guard (four.bind fun s => (s.replace (.attached 9) 7).bind (·.get (.attached 3))) == some 4
 #guard (four.bind fun s => (s.replace (.attached 9) 7).bind (·.get (.attached 9))) == some 7
 
+/-- Record the slot used by {name}`Schemas.mapWithId` along with the old value.
+An attachment number can differ from its position in the list. -/
+private def indexed := four.map (·.mapWithId fun id n => (id, n))
+
+#guard indexed.bind (·.get .main) == some (.main, 1)
+#guard indexed.bind (·.get .temp) == some (.temp, 2)
+#guard indexed.bind (·.get (.attached 3)) == some (.attached 3, 4)
+#guard indexed.bind (·.get (.attached 9)) == some (.attached 9, 3)
+#guard indexed.bind (·.get (.attached 1)) == none
+#guard indexed.map (fun s => s.attached.map (·.slot)) == some [9, 3]
+
 end Belay.Sqlite.Model.SchemaFamilyExamples
