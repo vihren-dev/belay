@@ -103,9 +103,9 @@ private def subset (xs ys : List (Path SqliteSystem)) : Bool :=
 
 /-- Check each prefix against {name}`SqliteSystem.sessionCoverage`. For the
 deliberate fault, require a spurious pair with legal individual projections. -/
-private def check (inputs : List Call) (fault : Bool) : Except String Unit := do
+private def check (inputs : List Call) (fault : Bool) (peer : Bool := true) : Except String Unit := do
   let start ← SqliteSystem.empty.openConnection 1 (some "db")
-  let start ← start.openConnection 2 (some "db")
+  let start ← if peer then start.openConnection 2 (some "db") else pure start
   let mut delayed := false
   let mut expected : List (Path SqliteSystem) := [([], start)]
   let mut frontier : List (Path RowCandidate) := [([], { system := start })]
@@ -276,5 +276,42 @@ private def correlatedCopies : Bool := Id.run do
   return true
 
 #guard correlatedCopies
+
+/-- Compare {name}`RowCandidate.search` with ordinary execution after each
+catalog edit and then observe the physical rows of both rebuilt tables. -/
+private def checkRebuild : IO Unit := do
+  let setup := sql r"CREATE TABLE a(id TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE b(id TEXT PRIMARY KEY, v TEXT);
+      INSERT INTO a VALUES('c','1'),('a','2'),('b','3');
+      INSERT INTO b VALUES('d','4'),('f','5'),('e','6');
+      CREATE TABLE na(id TEXT PRIMARY KEY, v TEXT, extra TEXT);
+      INSERT INTO na(id,v) SELECT id,v FROM a;
+      DROP TABLE a; ALTER TABLE na RENAME TO a;
+      CREATE TABLE nb(id TEXT PRIMARY KEY, v TEXT, extra TEXT);
+      INSERT INTO nb(id,v) SELECT id,v FROM b;
+      DROP TABLE b; ALTER TABLE nb RENAME TO b"
+  let read := sql r"SELECT id FROM a WHERE rowid=1; SELECT id FROM b WHERE rowid=1"
+  IO.ofExcept (check (calls 1 (setup ++ read)) false false)
+  let start ← IO.ofExcept (SqliteSystem.empty.openConnection 1 (some "db"))
+  let mut c : RowCandidate := { system := start }
+  for (stmt, _) in setup.statements do
+    let r := c.search 1 none runContext none 0 stmt [] 2
+    let [(.done _, next)] := r.replies | throw (IO.userError "Expected one shared successor.")
+    if r.gap.isSome || r.work.resolutions != 0 then throw (IO.userError "Unexpected expansion.")
+    c := next
+  unless c.components.length == 2 && (LayoutAssignment.expand c.components c.system 4).any
+      (·.length == 4) do throw (IO.userError "Expected two independent pairs.")
+
+  let [(id, h)] := c.system.handles | throw (IO.userError "Missing handle.")
+  let changed := { h with session.state.counters.changes := some 999 }
+  if c.system.sameContext { c.system with handles := [(id, changed)] } then
+    throw (IO.userError "Cannot share different counters.")
+  let sensitive := sql r"INSERT INTO b(id,v) SELECT id,v FROM a; DROP TABLE a"
+  for (stmt, _) in sensitive.statements do
+    let r := c.search 1 none runContext none 0 stmt [] 2
+    if r.gap.isNone || r.work.resolutions != 2 then
+      throw (IO.userError "A dependent write must examine both components.")
+
+#eval checkRebuild
 
 end ExplorationDifferential

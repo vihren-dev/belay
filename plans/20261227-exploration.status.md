@@ -222,3 +222,19 @@ RowSearch. ReadSessionLaws proves that a single observed query reply and
 the corresponding successor commute with installation given journal
 admission, unchanged clock inputs, matching schema observations and
 local publication. It does not cover busy or blocked operations.
+
+## S3 finite rebuilds
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Group equal replies only when each patch reconstructs the whole
+single-handle successor, including main file images and counters.
+Carry finite alternatives through disjoint inserts and catalog edits.
+A changed context, failed relocation or possible dependence goes
+through the ordinary evaluator with the original budget. Clock retention
+is proved for ordinary plan results. The differential fixture compares
+two rebuilds and checks refusal on a dependent write or differing counters.
+GroupLaws proves that grouping one recorded call on one system preserves
+the complete set of reply and successor pairs and produces a well-formed
+component. Transfer through older components remains separate work.
