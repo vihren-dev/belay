@@ -35,7 +35,7 @@ theorem probe_valid (valid : g.assignment.Valid) {answer : Option (List Value)}
     cases pin : g.assignment.pin k value with
     | none => simp [probe, pin] at ok
     | some t =>
-      cases changed : g.assignment.replaceWitness t g.locations s with
+      cases changed : (g.patchTo t).rebuild s with
       | none => simp [probe, pin, changed] at ok
       | some state =>
         simp [probe, pin, changed] at ok

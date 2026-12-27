@@ -144,6 +144,65 @@ theorem observations_query (p : SchemaPlan) (c : SchemaConnection) (target : Con
 
 open LayoutAssignment
 
+/-- For every query, nested index, installation, connection ID and
+successful pair of scans, assume the original target sees identical
+{name}`SqlState.statementRun` results on both frames, and
+{name}`Output.ofStep` agrees at every fixed run and transition. Both
+use no initial image. Require successful original focus, distinct live
+attachment slots, known clock and counter inputs, and a ready run with
+the original connection images. Exclude global checks and private edits.
+For any profile, index and bindings, {name}`observations` after installation
+keeps every reply or refusal and maps {name}`onConnection` over the
+successors. For example, the frames can differ outside the queried key.
+There is no claim if any premise fails.
+Proof sketch: first substitute the frame on the original target. Then
+transfer readiness and output to the installed target using agreement
+of the second frame with itself. Apply {name}`observations_query` twice
+and commute the metadata update with installation. -/
+theorem observations_install_of_frame (p : SchemaPlan) (f : Lookup) (id : Int)
+    (c : SchemaConnection) (target : Connection)
+    (profile : Profile) (clock : Option Clock) (index : Nat) (params : List Value)
+    (q : Resolved.Query) (nested : List Resolved.Query) (first second : Database) (value : Int)
+    (focus : c.focus p.slot = some target) (localOnly : p.checkAll = false)
+    (stmt : p.statement = .query q nested)
+    (time : statementClock clock index (.query q nested) = some value)
+    (counts : target.state.counters.firstUnknown (Resolved.Statement.query q nested).counterReads = none)
+    (scan : scanFrame p.inputs c.state.database target.state.database = .ok first)
+    (other : scanFrame p.inputs (onConnection f id c).state.database
+      (onFocus f id p.slot target).state.database = .ok second)
+    (runEq : target.state.statementRun value params (.query q nested) none first (some c.state.database) =
+      target.state.statementRun value params (.query q nested) none second (some c.state.database))
+    (outEq : ∀ run tr,
+      Output.ofStep value params (.query q nested) {target.state with database := first} run tr =
+      Output.ofStep value params (.query q nested) {target.state with database := second} run tr)
+    (ready : (target.state.statementRun value params (.query q nested) none first
+      (some c.state.database)).ready = true)
+    (noEdit : p.privateEdit = none) (valid : c.state.database.ValidSlots) :
+    p.observations (onConnection f id c) profile clock index params =
+      (p.observations c profile clock index params).map (fun xs =>
+        xs.map fun x => x.map fun pair => (pair.1, onConnection f id pair.2)) := by
+  let t := onFocus f id p.slot target
+  have focused : (onConnection f id c).focus p.slot = some t := by
+    rw [focus_install, focus]; rfl
+  have self : ∀ r ∈ q.dependencies nested, r.Agrees second second none none := by
+    intro r _
+    cases r <;> rfl
+  have same := SqlState.query_ready target.state t.state rfl value params q nested second second
+    (some c.state.database) (some (onConnection f id c).state.database) self
+  have slots : (onConnection f id c).state.database.ValidSlots :=
+    (validSlots_schemas ..).mpr valid
+  rw [p.observations_query _ t profile clock index params q nested second value
+    focused localOnly stmt time counts other (by rwa [← same, ← runEq]) noEdit slots,
+    p.observations_query c target profile clock index params q nested first value
+      focus localOnly stmt time counts scan ready noEdit valid]
+  dsimp only
+  have output := Output.query_targets target.state t.state rfl index value params q nested second second
+    (some c.state.database) (some (onConnection f id c).state.database) self
+  dsimp only at output
+  rw [runEq, outEq, output]
+  generalize Output.ofStep .. = out
+  cases out <;> simp [readObservation, readSuccessor, onConnection, Except.map]
+
 /-- For every system of replacements, connection ID, query plan, source
 and focused target, assume both scans succeed and agree on every query
 dependency without initial images. Require distinct attachment slots,
@@ -153,9 +212,9 @@ For every profile, index and bindings, {name}`observations` after installing
 the replacements equals mapping {name}`onConnection` on each original
 successor. This retains the reply and any refusal. If a premise fails,
 no claim follows.
-Proof sketch: transport the focus, readiness and output through the two
-scan frames. Apply {name}`observations_query` twice, then inspect the output.
-The plan updates only metadata, independently of the installed rows. -/
+Proof sketch: dependency agreement gives the two frame equalities by
+{name}`SqlState.query_frame` and {name}`Output.query_frame`. Apply
+{name}`observations_install_of_frame` to transfer the ordinary attempt. -/
 theorem observations_install (p : SchemaPlan) (f : Lookup) (id : Int)
     (c : SchemaConnection) (target : Connection)
     (profile : Profile) (clock : Option Clock) (index : Nat) (params : List Value)
@@ -174,24 +233,10 @@ theorem observations_install (p : SchemaPlan) (f : Lookup) (id : Int)
     p.observations (onConnection f id c) profile clock index params =
       (p.observations c profile clock index params).map (fun xs =>
         xs.map fun x => x.map fun pair => (pair.1, onConnection f id pair.2)) := by
-  let t := onFocus f id p.slot target
-  have focused : (onConnection f id c).focus p.slot = some t := by
-    rw [focus_install, focus]; rfl
-  have same := SqlState.query_ready target.state t.state rfl value params q nested first second
-    (some c.state.database) (some (onConnection f id c).state.database) dep
-  have slots : (onConnection f id c).state.database.ValidSlots :=
-    (validSlots_schemas ..).mpr valid
-  rw [p.observations_query _ t profile clock index params q nested second value
-    focused localOnly stmt time counts other (same ▸ ready) noEdit slots,
-    p.observations_query c target profile clock index params q nested first value
-      focus localOnly stmt time counts scan ready noEdit valid]
-  dsimp only
-  have output := Output.query_targets target.state t.state rfl index value params q nested first second
-    (some c.state.database) (some (onConnection f id c).state.database) dep
-  dsimp only at output
-  rw [output]
-  generalize Output.ofStep .. = out
-  cases out <;> simp [readObservation, readSuccessor, onConnection, Except.map]
+  exact p.observations_install_of_frame f id c target profile clock index params q nested first
+    second value focus localOnly stmt time counts scan other
+    (SqlState.query_frame q nested first second dep target.state value params _)
+    (Output.query_frame q nested first second dep target.state value params) ready noEdit valid
 
 end SchemaPlan
 end Belay.Sqlite.Model

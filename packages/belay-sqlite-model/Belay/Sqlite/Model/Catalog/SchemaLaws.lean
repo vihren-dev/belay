@@ -171,4 +171,16 @@ theorem replace_get_self {s : Schemas α} {id : SchemaId} {x : α}
       simp [h]
     · simp [eq]
 
+/-- For every family and every two slot-aware transformations, applying
+{name}`mapWithId` twice equals composing the transformations at each slot
+and mapping once. The result includes every attachment in its original
+order. No distinctness premise is needed.
+
+Proof sketch: both transformations see the same slot number. Compose
+the ordinary maps on the attachment list. -/
+theorem mapWithId_mapWithId {A B C : Type} (s : Schemas A)
+    (f : SchemaId → B → C) (g : SchemaId → A → B) :
+    (s.mapWithId g).mapWithId f = s.mapWithId (fun i a => f i (g i a)) := by
+  simp [mapWithId, Function.comp_def]
+
 end Belay.Sqlite.Model.Schemas

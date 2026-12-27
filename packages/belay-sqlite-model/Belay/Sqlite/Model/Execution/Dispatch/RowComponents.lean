@@ -99,6 +99,12 @@ inductive SqliteComponent where
   /-- Each alternative covers exactly the same locations. -/
   | alternatives (choices : List LayoutAssignment)
 
+/-- Replace all images of one assignment together when a point probe
+selects a new witness. Use the same reconstruction as full expansion
+so a changed table cannot move a handle or file in the system. -/
+def RowGroup.patchTo (g : RowGroup) (pinned : RowAssignment) : LayoutAssignment :=
+  g.locations.map fun loc => ⟨loc, g.assignment.witness, pinned.witness⟩
+
 /-- Construct a joint patch for one order of a shared group. The caller
 must establish that the payloads permute the residual pool. -/
 def RowGroup.layout (g : RowGroup) (pool : List (List Value)) : LayoutAssignment :=

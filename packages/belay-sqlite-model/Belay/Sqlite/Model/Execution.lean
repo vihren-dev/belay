@@ -92,6 +92,14 @@ public import Belay.Sqlite.Model.Execution.Dispatch.RowLayout
 public import Belay.Sqlite.Model.Execution.Dispatch.DelayedCopy
 public import Belay.Sqlite.Model.Execution.Dispatch.RowReads
 public import Belay.Sqlite.Model.Execution.Dispatch.ProbeLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ProbeInstallLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PointSlotLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PointTransferLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PointSearchLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.MultiSearchLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ComposeInstallLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.RebaseProbeLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.PointFrameLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.QueryFrameLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.QueryTargetLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadAttemptLaws

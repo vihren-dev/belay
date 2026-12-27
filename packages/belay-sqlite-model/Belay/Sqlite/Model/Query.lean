@@ -40,6 +40,7 @@ public import Belay.Sqlite.Model.Query.Eval.TwoStateLaws
 public import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
 public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Query.Steps.DependencyLaws
+public import Belay.Sqlite.Model.Query.Steps.PointQueryLaws
 public import Belay.Sqlite.Model.Query.Steps.AggregateChoiceLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockDemandLaws
