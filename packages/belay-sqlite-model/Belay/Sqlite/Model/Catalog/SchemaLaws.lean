@@ -241,3 +241,26 @@ theorem mapWithId_fixed {α : Type} {s : Schemas α} {f : SchemaId → α → α
   rw [main, temp, attached]
 
 end Belay.Sqlite.Model.Schemas
+
+namespace Belay.Sqlite.Model.Schemas
+
+/-- For every family, slot-aware map, slot and value, replacing after
+mapping with the transformed value equals mapping after replacement.
+A missing attachment gives no result on either side. Proof sketch:
+check mandatory slots directly and compare each mapped attachment
+according to whether its slot equals the destination. -/
+theorem replace_mapWithId (s : Schemas α) (f : SchemaId → α → β) (i : SchemaId) (x : α) :
+    (s.mapWithId f).replace i (f i x) = (s.replace i x).map (mapWithId f) := by
+  cases i with
+  | main | temp => rfl
+  | attached j =>
+    simp only [replace, get_mapWithId, Option.isSome_map]
+    split
+    · simp only [mapWithId, Option.map_some, List.map_map, Function.comp_def,
+        Option.some.injEq, Schemas.mk.injEq, true_and]
+      apply List.map_congr_left
+      intro a _
+      by_cases h : a.slot = j <;> simp [h]
+    · rfl
+
+end Belay.Sqlite.Model.Schemas
