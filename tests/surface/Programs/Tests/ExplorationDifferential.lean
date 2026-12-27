@@ -71,11 +71,9 @@ private abbrev Path (α : Type) := List Output × α
 /-- Enumerate every remaining assignment. A stale witness is a test failure. -/
 private def expand (path : Path RowCandidate) : Except String (List (Path SqliteSystem)) := do
   let (trace, c) := path
-  let some g := c.group | return [(trace, c.system)]
-  (Bags.permutationsOf g.assignment.pool).eraseDups.mapM fun pool => do
-    let some sys := g.assignment.replaceWitness { g.assignment with pool } g.locations c.system
-      | throw "Cannot reconstruct the delayed layouts."
-    return (trace, sys)
+  let some states := LayoutAssignment.expand c.components c.system 4096
+    | throw "Cannot reconstruct the delayed layouts."
+  return states.map (trace, ·)
 
 /-- List ordinary outcomes independently of the dispatcher's conversion to candidates. -/
 private def ordinary (index : Nat) (call : Call) (path : Path SqliteSystem) :
@@ -115,7 +113,7 @@ private def check (inputs : List Call) (fault : Bool) : Except String Unit := do
     let skipLink := fault && index + 1 == inputs.length
     expected := (← expected.mapM (ordinary index call)).flatten
     frontier := (← frontier.mapM (search index call skipLink)).flatten
-    delayed := delayed || frontier.any (·.2.group.isSome)
+    delayed := delayed || frontier.any (fun x => !x.2.components.isEmpty)
     let actual := (← frontier.mapM expand).flatten
     if expected.any (fun (t, _) => t.head? matches some (.permitted _) | some (.unmodeled _)) then
       throw s!"Incomplete observation at call {index}."
@@ -137,5 +135,80 @@ private def check (inputs : List Call) (fault : Bool) : Except String Unit := do
   let probe := calls 1 (sql r"CREATE TABLE s(x); INSERT INTO s VALUES(1),(2);
     CREATE TABLE d AS SELECT x FROM s; SELECT x FROM d WHERE rowid=1")
   IO.ofExcept (check probe true)
+
+/-- Check LayoutAssignment.expand on independent copies. Confirm equality
+then a partial observation without mixing in a third pair. Check that the
+finite joint component preserves the entire pair after regrouping. -/
+private def jointCopies : Bool := Id.run do
+  let setup := SqliteProgram.onConnection 1 (sql r"CREATE TABLE people(name TEXT);
+    INSERT INTO people VALUES('Alice'), ('Bob'), ('Carol');
+    CREATE TEMP TABLE a AS SELECT * FROM people ORDER BY name;
+    CREATE TEMP TABLE b AS SELECT * FROM people ORDER BY name")
+  let .ok base := SqliteSystem.empty.openConnection 1 (some "db") | return false
+  let s := (setup.run base).system
+  let a : RowLocation := ⟨.live 1 .temp, name! "a"⟩
+  let b : RowLocation := ⟨.live 1 .temp, name! "b"⟩
+  let some rows := a.read s | return false
+  let assignment := Bags.Assignment.fresh 1 (rows.map Row.values)
+  let ca : SqliteComponent := .permutation ⟨assignment, [a]⟩
+  let cb : SqliteComponent := .permutation ⟨assignment, [b]⟩
+  let some all := LayoutAssignment.expand [ca, cb] s 36 | return false
+  if (LayoutAssignment.expand [ca, cb] s 35).isSome then return false
+  if (LayoutAssignment.expand [ca, ca] s 36).isSome then return false
+  let some reversed := LayoutAssignment.expand [cb, ca] s 36 | return false
+  let pair := fun sys => (a.read sys, b.read sys)
+  if (all.map pair).eraseDups.length != 36 || !(reversed.map pair).isPerm (all.map pair) then return false
+  let equal := all.filter fun sys => (a.read sys).bind List.head? == (b.read sys).bind List.head?
+  if equal.length != 12 then return false
+  let alice := equal.filter fun sys => (a.read sys).bind List.head? == rows.head?
+  if alice.length != 4 then return false
+  let patches := equal.map fun sys =>
+    [LayoutChange.mk a rows ((a.read sys).getD []), LayoutChange.mk b rows ((b.read sys).getD [])]
+  let joint := SqliteComponent.alternatives patches
+  let first := fun (xs : LayoutAssignment) => xs.head?.bind fun x => x.after.head?
+  if (joint.tryRestrict 11 (fun _ => false)).isSome then return false
+  let some [] := joint.tryRestrict 12 (fun _ => false) | return false
+  let some observations := joint.tryObserve 12 first | return false
+  if observations.length != 12 || (observations.map Prod.fst).eraseDups.length != 3 then return false
+  let some restricted := joint.tryRestrict 12 (fun xs => first xs == rows.head?) | return false
+  let some patch := restricted.head? | return false
+  if joint.tryValidate 12 patch != some true then return false
+  let some [x, _] := restricted.head? | return false
+  let some [_, y] := (patches.find? fun xs => first xs != rows.head?) | return false
+  if joint.tryValidate 12 [x, y] != some false then return false
+  let some edited := joint.tryTransform 12 List.reverse | return false
+  let some swapped := LayoutAssignment.expand [.alternatives edited] s 12 | return false
+  if !(swapped.map pair).isPerm (equal.map pair) then return false
+  let some kept := LayoutAssignment.expand [.alternatives restricted] s 4 | return false
+  let stale : LayoutChange := ⟨a, [], rows⟩
+  return (kept.map pair).isPerm (alice.map pair) && (LayoutAssignment.rebuild [stale] s).isNone
+
+#guard jointCopies
+
+/-- Check RowCandidate.search keeps two independent free copies compact
+and conditions each one on its own point observations. -/
+private def twoCopies : Bool := Id.run do
+  let .ok initial := SqliteSystem.empty.openConnection 1 (some "db") | return false
+  let mut c : RowCandidate := { system := initial }
+  let setup := sql r"CREATE TABLE s(x);
+    INSERT INTO s VALUES(1),(2),(3),(4),(5),(6),(7),(8);
+    CREATE TEMP TABLE a AS SELECT x FROM s;
+    CREATE TEMP TABLE b AS SELECT x FROM s"
+  for (stmt, _) in setup.statements do
+    let result := c.search 1 none runContext none 0 stmt [] 1
+    let [(.done _, next)] := result.replies | return false
+    if result.gap.isSome then return false
+    c := next
+  if c.components.length != 2 then return false
+  let query := sql r"SELECT x FROM a WHERE rowid=1; SELECT x FROM b WHERE rowid=1;
+    SELECT x FROM a WHERE rowid=1; SELECT x FROM b WHERE rowid=1"
+  for (stmt, _) in query.statements, n in [2, 5, 2, 5], expected in [8, 8, 1, 1] do
+    let result := c.search 1 none runContext none 0 stmt [] expected
+    if result.gap.isSome || result.replies.length != expected then return false
+    let some (_, next) := result.replies.find? (·.1 == Output.bag [[.integer n]]) | return false
+    c := next
+  return true
+
+#guard twoCopies
 
 end ExplorationDifferential

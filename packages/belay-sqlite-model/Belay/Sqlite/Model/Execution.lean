@@ -76,6 +76,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.CoverageLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.RowWitnessLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
+public import Belay.Sqlite.Model.Execution.Dispatch.RowComponentLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowLayout
 public import Belay.Sqlite.Model.Execution.Dispatch.DelayedCopy
 public import Belay.Sqlite.Model.Execution.Dispatch.RowReads

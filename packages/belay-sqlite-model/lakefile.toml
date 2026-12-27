@@ -138,6 +138,8 @@ globs = [
   "Belay.Sqlite.Model.Execution.Dispatch.QueryRuleLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeyDdlSelectedLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.ReturningInsertUpdateLaws",
+  "Belay.Sqlite.Model.Execution.Dispatch.RowComponentLaws",
+  "Belay.Sqlite.Model.Execution.Dispatch.RowComponents",
   "Belay.Sqlite.Model.Execution.Dispatch.RowLayout",
   "Belay.Sqlite.Model.Execution.Dispatch.RowLocalInvariantLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.RowReadLaws",
