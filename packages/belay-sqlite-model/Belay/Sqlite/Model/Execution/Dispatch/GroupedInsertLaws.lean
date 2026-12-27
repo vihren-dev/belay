@@ -65,9 +65,10 @@ theorem SqliteComponent.mapM_moveFinite_noRename {s t : SqliteSystem} {db : Cata
     (ok : old.mapM (moveFinite s t db none) = some keep) : keep = old :=
   mapM_preserved ok fun _ _ h => moveFinite_noRename h
 
-/-- For every active INSERT SELECT on a single idle unlocked MAIN
-connection with no prepared statements or transaction, assume a plain
-insert without conflict clauses, RETURNING, an explicit algorithm or
+/-- Suppose the system stores exactly one handle at the given id. The
+active handle returned by {name}`SqliteSystem.activeProgram` has no prepared
+statements, no snapshot and unlocked access. Assume a plain MAIN
+INSERT SELECT without conflict clauses, RETURNING, an explicit algorithm or
 nested queries. Suppose the plan skips global checks, old locations resolve
 to live MAIN on that connection or its file, and the independence check
 selects the target.
@@ -87,7 +88,7 @@ theorem RowCandidate.search_grouped_insert (c : RowCandidate)
     {h : SqliteHandle} {p : PreparedSql} {pos cells q rules locs target n next rest keep added}
     (active : c.system.activeProgram id key ctx sql = some (h, p))
     (insert : (p.livePlan h).statement = .insertSelect pos cells q [] [] none [] rules)
-    (single : c.system.handles = [(id, h)])
+    {original : SqliteHandle} (single : c.system.handles = [(id, original)])
     (idle : h.statements.isEmpty = true ∧ h.session.state.snapshot.isNone = true ∧
       h.access = .unlocked)
     (main : (p.livePlan h).slot = .main) (localOnly : (p.livePlan h).checkAll = false)
@@ -137,7 +138,7 @@ theorem RowCandidate.search_grouped_insert_exact (c : RowCandidate)
     {h : SqliteHandle} {p : PreparedSql} {pos cells q rules locs target n next rest keep added}
     (active : c.system.activeProgram id key ctx sql = some (h, p))
     (insert : (p.livePlan h).statement = .insertSelect pos cells q [] [] none [] rules)
-    (single : c.system.handles = [(id, h)])
+    {original : SqliteHandle} (single : c.system.handles = [(id, original)])
     (idle : h.statements.isEmpty = true ∧ h.session.state.snapshot.isNone = true ∧
       h.access = .unlocked)
     (main : (p.livePlan h).slot = .main) (localOnly : (p.livePlan h).checkAll = false)

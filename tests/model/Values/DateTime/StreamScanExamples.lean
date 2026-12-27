@@ -98,4 +98,36 @@ private def failure (rows : List (List Value)) : StepProjection.Output :=
   | _ => false
 #guard (failure [[.null]]).whole?.isNone
 
+/-- Keep a prepared read across cursor reset. A peer can prevent the
+first read by holding a pending lock on the same file. -/
+private def session (busy : Bool) : SqliteSystem :=
+  let prepared : PreparedSql := {
+    sql := .commit, api := .v2, plan,
+    wanted := .pair .reader .unlocked, dependencies := [(.main, 0)] }
+  let h : SqliteHandle := {
+    session := c, bindings := .pair { file := some "main" } {},
+    statements := [(17, prepared)] }
+  let peer := { h with bindings := .pair { file := some "main", access := .pending } {}, statements := [] }
+  { files := [("main", db)], handles := (1, h) :: (if busy then [(2, peer)] else []) }
+
+/-- Check {name}`SqliteSystem.scanCall?` on a saved plan. Direct SQL is
+irrelevant for a prepared call. Cover lock contention, a missing clock
+reading, an early stop and complete delivery. -/
+private def call (s : SqliteSystem) (source : StepClock.Source) (stop : Option Nat) :=
+  s.scanCall? 1 (some 17) ⟨Profile.pinned, .execution⟩ .commit now 0
+    RequestRoots.empty.automatic.1 source (fun _ => [0,1]) stop
+
+#guard (call (session true) both none).isNone
+#guard match call (session false) partialRead none with
+  | some x => x.delivery.rows.length == 1 && x.closed.isNone
+  | none => false
+#guard match call (session false) partialRead (some 1) with
+  | some ⟨o, some s⟩ => o.whole?.isNone && o.rows.length == 1 &&
+    (s.handles.lookup 1).any (fun h => h.session.state.database.main == db &&
+      (h.statements.lookup 17).isSome && h.access == .unlocked)
+  | _ => false
+#guard match call (session false) both none with
+  | some ⟨o, some _⟩ => o.whole?.isSome && o.rows == [[.integer 0, .integer 0], [.integer 0, .integer 2]]
+  | _ => false
+
 end StreamScanExamples

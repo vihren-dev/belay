@@ -264,3 +264,12 @@ theorem replace_mapWithId (s : Schemas α) (f : SchemaId → α → β) (i : Sch
     · rfl
 
 end Belay.Sqlite.Model.Schemas
+
+namespace Belay.Sqlite.Model.Schemas
+
+/-- For every family and value, {name}`replace` of MAIN succeeds with
+exactly the family returned by {name}`setMain`. MAIN is mandatory.
+Proof sketch: replacement at MAIN unfolds directly to {name}`setMain`. -/
+theorem replace_main (s : Schemas α) (x : α) : s.replace .main x = some (s.setMain x) := by rfl
+
+end Belay.Sqlite.Model.Schemas
