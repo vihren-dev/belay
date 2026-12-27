@@ -200,6 +200,16 @@ private def twoCopies : Bool := Id.run do
     if result.gap.isSome then return false
     c := next
   if c.components.length != 2 then return false
+  let unrelated := sql r"SELECT (SELECT count(*) FROM s); SELECT x + 1 FROM s WHERE x=1"
+  for (stmt, _) in unrelated.statements do
+    let result := c.search 1 none runContext none 0 stmt [] 1
+    let [(_, next)] := result.replies | return false
+    if result.gap.isSome || result.work.resolutions != 0 || next.components.length != 2 then return false
+    c := next
+  let dependent := sql r"SELECT (SELECT x FROM a WHERE rowid=1)"
+  for (stmt, _) in dependent.statements do
+    let result := c.search 1 none runContext none 0 stmt [] 1
+    if result.gap.isNone || result.work.resolutions == 0 then return false
   let query := sql r"SELECT x FROM a WHERE rowid=1; SELECT x FROM b WHERE rowid=1;
     SELECT x FROM a WHERE rowid=1; SELECT x FROM b WHERE rowid=1"
   for (stmt, _) in query.statements, n in [2, 5, 2, 5], expected in [8, 8, 1, 1] do

@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.RowTransactions
 public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
+public import Belay.Sqlite.Model.Execution.Dispatch.QueryFootprint
 import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
@@ -178,7 +179,7 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
   let boundary := plan.statement matches .begin | .rollback | .commit
   let moving := boundary || groups.any fun g =>
     (g.restoreTarget id h plan).isSome || (g.dropTemp id h plan).isSome
-  let independent := groups.all (·.independent id h p)
+  let independent := (plan.queryFootprint id h).avoids groups || groups.all (·.independent id h p)
   if moving || independent then
     let result := step s
     if moving then
