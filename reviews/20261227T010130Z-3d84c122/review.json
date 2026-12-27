@@ -1,0 +1,76 @@
+{
+  "caller": "codex",
+  "commit": "3d84c12295359fb3678a2be909604959d3439c62",
+  "date": "2026-12-27T01:01:30+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowReadLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowReads.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowSearch.lean",
+    "plans/20261227-exploration.status.md",
+    "plans/20261227-exploration.task.md",
+    "tests/surface/Programs/Tests/ExplorationDifferential.lean",
+    "tests/surface/Programs/Tests/MaterializationRuns.lean",
+    "tests/surface_fixture_roots.json",
+    "tests/surface_schema_script_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261227T010130Z-3d84c122#1",
+      "line": 91,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowReads.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`RowGroup.countProbes` does not state in its docstring that it probes each answer to return witness pairs or why it pairs the submitted count with the probe result. Fix: state that `countProbes` returns both the submitted answer count and the probed witness pairs so callers preserve the probe count when witness replacement fails."
+    },
+    {
+      "id": "20261227T010130Z-3d84c122#2",
+      "line": 145,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowSearch.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The new `RowSearchWork` counter paths for `countProbes` fallback, `RowGroup.transfer` calls and refusals, and `RowGroup.independent` evaluation accumulation have no test that would fail without them. Fix: add assertions in `tests/surface/Programs/Tests/MaterializationRuns.lean` checking `work` counters for probe refusal, accepted and refused transfers, and `independent` dispatch."
+    },
+    {
+      "id": "20261227T010130Z-3d84c122#3",
+      "line": 5,
+      "path": "plans/20261227-exploration.task.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The specification assumes `Execution/Dispatch/RowSearch.lean` currently conflates a concrete system with a determined group until the next call, but the current reality in this PR is that `RowCandidate.search` dispatches a determined group as a concrete system. Fix: attribute that behavior to the pre-S0 baseline `2e20594e1fe0c915a993afc38bcdb2562f271170` rather than describing it as current."
+    },
+    {
+      "id": "20261227T010130Z-3d84c122#4",
+      "line": 6,
+      "path": "tests/surface/Programs/Tests/ExplorationDifferential.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The test module docstring refers to \"the production dispatcher\" and \"ordinary execution\" instead of naming which code of this repository the test checks. Fix: name `RowCandidate.search` and `SqliteSystem.sessionCoverage` in the module docstring and state why their paired trace-successor histories are compared."
+    }
+  ],
+  "id": "20261227T010130Z-3d84c122",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "2e20594e1fe0c915a993afc38bcdb2562f271170..3d84c12295359fb3678a2be909604959d3439c62",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

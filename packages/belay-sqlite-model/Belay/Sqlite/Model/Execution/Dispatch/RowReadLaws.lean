@@ -103,7 +103,7 @@ theorem probes_sound {g : RowGroup} (valid : g.assignment.Valid) (s : SqliteSyst
     (next : SqliteSystem × RowGroup) (member : next ∈ results) :
     ∃ answer ∈ g.assignment.answers k, ∀ rows,
       next.2.assignment.Realizes rows ↔ g.assignment.Realizes rows ∧ Answer rows k answer := by
-  unfold probes at ok
+  unfold probes countProbes at ok
   cases listed : collectReplies (g.assignment.answers k) [] budget with
   | none => simp [listed] at ok
   | some replies =>
@@ -131,7 +131,7 @@ theorem probes_iff {g : RowGroup} (valid : g.assignment.Valid) (s : SqliteSystem
     exact (probe_iff valid s k answer possible hit rows).mp layout
   · rintro ⟨layout, observed⟩
     have possible := (valid.answers_iff k answer).mpr ⟨rows, layout, observed⟩
-    unfold probes at ok
+    unfold probes countProbes at ok
     cases listed : collectReplies (g.assignment.answers k) [] budget with
     | none => simp [listed] at ok
     | some replies =>
