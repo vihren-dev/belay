@@ -131,3 +131,13 @@ theorem child_fresh (s : RequestScope) (a i b j : Nat) :
 
 end RequestScope
 end Belay.Core.Effects
+
+namespace Belay.Core.Effects.RequestScope
+
+/-- At every direct site and scope, the fresh request retains the supplied
+kind and takes the path allocated at that site with tag zero.
+Proof sketch: project the question from the allocator's result. -/
+theorem fresh_request {K : Type → Type 1} {A : Type} (s : RequestScope) (site : Nat) (k : K A) :
+    (s.fresh site k).1 = ⟨⟨(s.allocate 0 site).1⟩, k⟩ := by rfl
+
+end Belay.Core.Effects.RequestScope

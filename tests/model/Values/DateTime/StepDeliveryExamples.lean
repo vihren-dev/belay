@@ -29,7 +29,7 @@ private def now : List Value := [.text [110,111,119]]
 input record represents a row discarded before projection. -/
 private def plan : StepProjection :=
   let e := Expr.date .unixepoch (.cons (.column 0) .nil)
-  ⟨[([0], e), ([1], e)], fun row => if row.isEmpty then none else some (.plain 0), source, fun _ _ => false⟩
+  ⟨[([0], e), ([1], e)], fun row => if row.isEmpty then none else some (.plain 0), fun _ _ => false⟩
 
 /-- Repeat an expected integer in both projections. -/
 private def pair (n : Int) : List Value := [.integer n, .integer n]
@@ -37,24 +37,24 @@ private def pair (n : Int) : List Value := [.integer n, .integer n]
 /-- The middle output makes no demand. The two discarded inputs cost no steps. -/
 private def rows : List (List Value) := [[], now, [.integer 2440588], [], now]
 
-#guard (plan.deliver .stream start rows).rows == [pair 0, pair 43200, pair 2]
-#guard (plan.deliver .buffer start rows).rows == [pair 0, pair 43200, pair 0]
-#guard match (plan.deliver .stream start rows).status with
+#guard (plan.deliver source .stream start rows).rows == [pair 0, pair 43200, pair 2]
+#guard (plan.deliver source .buffer start rows).rows == [pair 0, pair 43200, pair 0]
+#guard match (plan.deliver source .stream start rows).status with
   | .finished clock => clock.index == 3
   | _ => false
-#guard match (plan.deliver .buffer start rows).status with
+#guard match (plan.deliver source .buffer start rows).status with
   | .finished clock => clock.index == 0
   | _ => false
 
 /-- A saved first projection must leave the other site free to demand time. -/
 private def cached : StepProjection := { plan with cached := fun path _ => path == [0] }
-#guard (cached.deliver .stream start rows).rows ==
+#guard (cached.deliver source .stream start rows).rows ==
   [pair 0, [.integer 0, .integer 43200], [.integer 0, .integer 2]]
 
-#guard match plan.deliver .stream start [now, now] with
+#guard match plan.deliver source .stream start [now, now] with
   | ⟨prefixRows, .failed (.missing id)⟩ => prefixRows == [pair 0] && id == start.advance.question.id
   | _ => false
-#guard match plan.deliver .stream start [now, now] (some 1) with
+#guard match plan.deliver source .stream start [now, now] (some 1) with
   | ⟨prefixRows, .stopped clock⟩ => prefixRows == [pair 0] && clock.index == 1
   | _ => false
 
@@ -66,17 +66,17 @@ private def fallible : StepProjection :=
 /-- The second ABS result does not fit in a signed 64-bit integer. -/
 private def failingRows := [now ++ [.integer 1], now ++ [.integer (-9223372036854775808)]]
 
-#guard fallible.deliver .stream start failingRows matches ⟨[[_, _, _]], .failed (.fault .must)⟩
-#guard fallible.deliver .stream start failingRows (some 1) matches ⟨[_], .stopped _⟩
-#guard fallible.deliver .buffer start failingRows (some 1) matches ⟨[], .failed (.fault .must)⟩
-#guard fallible.deliver .buffer start failingRows (some 0) matches ⟨[], .stopped _⟩
-#guard plan.deliver .stream start.advance [] matches ⟨[], .finished _⟩
+#guard fallible.deliver source .stream start failingRows matches ⟨[[_, _, _]], .failed (.fault .must)⟩
+#guard fallible.deliver source .stream start failingRows (some 1) matches ⟨[_], .stopped _⟩
+#guard fallible.deliver source .buffer start failingRows (some 1) matches ⟨[], .failed (.fault .must)⟩
+#guard fallible.deliver source .buffer start failingRows (some 0) matches ⟨[], .stopped _⟩
+#guard plan.deliver source .stream start.advance [] matches ⟨[], .finished _⟩
 
-#guard match plan.deliver .buffer start rows (some 1) with
+#guard match plan.deliver source .buffer start rows (some 1) with
   | ⟨out, .stopped clock⟩ => out == [pair 0] && clock.index == 0
   | _ => false
-#guard plan.deliver .buffer start rows (some 3) matches ⟨[_, _, _], .stopped _⟩
-#guard plan.deliver .buffer start rows (some 4) matches ⟨[_, _, _], .finished _⟩
+#guard plan.deliver source .buffer start rows (some 3) matches ⟨[_, _, _], .stopped _⟩
+#guard plan.deliver source .buffer start rows (some 4) matches ⟨[_, _, _], .finished _⟩
 
 /-- A parameter and a column both contain "now". Only the parameter
 uses a saved result. The ordinary filter discards rows before projection. -/
@@ -92,15 +92,15 @@ private def scan : Query where
   offset := 0
   limit := none
 
-#guard match scan.stepProjection { EvalContext.plain 0 with parameters := now } source with
+#guard match scan.stepProjection { EvalContext.plain 0 with parameters := now } with
   | some p =>
     let inputs := [now ++ [.integer 0], now ++ [.integer 1],
       [.integer 2440588, .integer 1], now ++ [.integer 1]]
-    (p.deliver .stream start inputs).rows ==
+    (p.deliver source .stream start inputs).rows ==
       [pair 0, [.integer 0, .integer 43200], [.integer 0, .integer 2]]
   | none => false
 
-#guard ({ scan with offset := 1 }.stepProjection (.plain 0) source).isNone
-#guard ({ scan with limit := some 1 }.stepProjection (.plain 0) source).isNone
-#guard ({ scan with filter := some (.now .timestamp) }.stepProjection (.plain 0) source).isNone
+#guard ({ scan with offset := 1 }.stepProjection (.plain 0)).isNone
+#guard ({ scan with limit := some 1 }.stepProjection (.plain 0)).isNone
+#guard ({ scan with filter := some (.now .timestamp) }.stepProjection (.plain 0)).isNone
 end StepDeliveryExamples

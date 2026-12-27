@@ -62,13 +62,19 @@ def Resolved.StepProjection.Output.whole? (o : Resolved.StepProjection.Output) :
     if o.rows.isEmpty then some (.error ExecutionError.functionError.primaryCode) else none
   | .stopped _ | .failed (.missing _) | .failed (.fault .none) | .failed (.fault .may) => none
 
-/-- One producer-selected order of an eligible read-only plan. The caller
-is responsible for picking an allowed order and reporting coverage.
-This guard rejects lost or duplicated occurrences. -/
-def SchemaPlan.streamScan? (p : SchemaPlan) (c : SchemaConnection) (params : List Value)
-    (root : RequestScope) (source : StepClock.Source)
-    (choose : List ResultRow → List Nat) (stop : Option Nat := none) :
-    Option Resolved.StepProjection.Output := do
+/-- The scan producer exposes the source occurrences before selecting
+their order. Equal payloads occupy separate positions and can reach
+the projection at different native steps. -/
+structure ScanInput where
+  /-- Occurrences before filtering and projection, including duplicates. -/
+  rows : List ResultRow
+  /-- The resolved expressions and their caching policy. -/
+  projection : Resolved.StepProjection
+
+/-- Prepare an unsorted streaming scan with a total, clock-free filter.
+Return none for a plan that needs another execution schedule. -/
+def SchemaPlan.scanInput? (p : SchemaPlan) (c : SchemaConnection) (params : List Value)
+    : Option ScanInput := do
   guard (!p.checkAll && p.privateEdit.isNone)
   let target ← c.focus p.slot
   let .query q [] := p.statement | none
@@ -77,14 +83,28 @@ def SchemaPlan.streamScan? (p : SchemaPlan) (c : SchemaConnection) (params : Lis
   -- No eager statementClock check. Filters are clock free and projection
   -- resolves every demanded site before ordinary expression evaluation.
   let ctx := Resolved.statementContext 0 target.state.counters params frame []
-  let some projection := q.stepProjection ctx source | none
+  let some projection := q.stepProjection ctx | none
   let input ← q.source ctx frame
   guard (input.fault == .none)
-  let order := choose input.rows
+  return ⟨input.rows, projection⟩
+
+/-- Reject missing or duplicated occurrences before evaluating any row.
+Equal payloads still have distinct indices. -/
+def ScanInput.arrange (input : ScanInput) (order : List Nat) : Option (List ResultRow) := do
   guard ((SqliteRequest.permutation input.rows.length).accepts order)
   let items := input.rows.toArray
-  let rows ← order.mapM fun i => items[i]?
-  return projection.deliver .stream (.start root) rows stop
+  order.mapM fun i => items[i]?
+
+/-- One producer-selected order of an eligible read-only plan. The caller
+is responsible for picking an allowed order and reporting coverage.
+This guard rejects lost or duplicated occurrences. -/
+def SchemaPlan.streamScan? (p : SchemaPlan) (c : SchemaConnection) (params : List Value)
+    (root : RequestScope) (source : StepClock.Source)
+    (choose : List ResultRow → List Nat) (stop : Option Nat := none) :
+    Option Resolved.StepProjection.Output := do
+  let input ← p.scanInput? c params
+  let rows ← input.arrange (choose input.rows)
+  return input.projection.deliver source .stream (.start root) rows stop
 
 /-- Consume an eligible scan to completion on its originating plan.
 For example, two step readings and the selected order determine two

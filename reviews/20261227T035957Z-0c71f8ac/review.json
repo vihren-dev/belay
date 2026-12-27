@@ -1,0 +1,63 @@
+{
+  "caller": "codex",
+  "commit": "0c71f8acd9f853786ba9e5e17a3574b493a45000",
+  "date": "2026-12-27T03:59:57+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/InsertAttemptLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/InsertFrameLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/PointSlotLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/WriteFinishLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/WriteIncompleteLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/WriteSessionLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RecordTransferLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/InsertSourceLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/PointOrderLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md"
+  ],
+  "findings": [
+    {
+      "id": "20261227T035957Z-0c71f8ac#1",
+      "line": 63,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/InsertSourceLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "`Query.InsertReads` does not state which frame parameter supplies the original context, and its `Prop` fields `nested`, `table` and `attempts` state motivation or omit the absent initial images instead of restating their formulas. Fix: State in `Query.InsertReads` that the second database parameter supplies the context, and restate `nested`, `table` and `attempts` with their quantifiers, checked `{name}` references and vacuous cases."
+    },
+    {
+      "id": "20261227T035957Z-0c71f8ac#2",
+      "line": 87,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/InsertFrameLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `insertSelectRun_mapTarget` describes `Resolved.Query.InsertReads` as taking no initial images and introduces it before the parameters and nested queries that it depends on. Fix: State that the scan frames satisfy `Resolved.Query.InsertReads` for the parameters and nested queries and that `insertSelectRun` takes no initial image."
+    }
+  ],
+  "id": "20261227T035957Z-0c71f8ac",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "b46e41495fe0ccc2efbdc61e5ab411672f6aaaa3..0c71f8acd9f853786ba9e5e17a3574b493a45000",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

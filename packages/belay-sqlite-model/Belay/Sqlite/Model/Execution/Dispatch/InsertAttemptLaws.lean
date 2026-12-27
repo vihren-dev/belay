@@ -40,8 +40,8 @@ private theorem ready_attempts (p : SchemaPlan) (c : SchemaConnection) (target :
 clock, index, bindings and local INSERT SELECT plan without rules,
 assume successful focus, known time and counters and a ready ordinary
 run on the first scan. Assume the lookup leaves the target untouched
-and the second scan succeeds with the same catalog and agreeing query
-dependencies. Then {name}`attempts` finishes the original list in order
+and the second scan succeeds with the same catalog and the frames satisfy
+{name}`Resolved.Query.InsertReads`. Then {name}`attempts` finishes the original list in order
 on the first connection. On the transformed connection it is
 exactly {name}`finish` on the transformed target and second frame for
 each original run after {name}`StatementRun.mapTarget`, in order.
@@ -65,7 +65,7 @@ theorem attempts_insertSelect (p : SchemaPlan) (f : Lookup) (id : Int)
     (other : scanFrame p.inputs (onConnection f id c).state.database
       (onFocus f id p.slot target).state.database = .ok second)
     (source : second.catalog = first.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees second first none none)
+    (reads : q.InsertReads subs params second first)
     (ready : (target.state.statementRun value params p.statement none first
       (some c.state.database)).ready = true) :
     let run := target.state.statementRun value params p.statement none first (some c.state.database)

@@ -19,8 +19,6 @@ structure StepProjection where
   /-- The producer supplies the ordinary context for each reached row.
   Return {name}`none` for a row discarded before projection. -/
   context : List Value → Option EvalContext
-  /-- Read by the question identity of the current native call. -/
-  source : StepClock.Source
   /-- Identify the sites evaluated once in this plan. Use a constant
   false predicate when all expressions run on every row. -/
   cached : List Nat → Expr → Bool
@@ -53,9 +51,9 @@ structure Output where
 
 /-- Share the step across columns and stop at the first fault. For
 example, a failing first column suppresses a clock demand in the next. -/
-def project (p : StepProjection) (ctx : EvalContext) (cells : List Value) :
+def project (p : StepProjection) (source : StepClock.Source) (ctx : EvalContext) (cells : List Value) :
     TimedRow.Eval (List Value) :=
-  let r : TimedRow := ⟨ctx, cells, p.source, p.cached⟩
+  let r : TimedRow := ⟨ctx, cells, source, p.cached⟩
   p.columns.mapM fun (site, e) => do
     let (value, fault) ← r.project site e
     if fault != .none then throw (.fault fault)
@@ -64,14 +62,14 @@ def project (p : StepProjection) (ctx : EvalContext) (cells : List Value) :
 /-- A host limit counts delivered rows. It never limits the producer
 inside an already started buffer. Use {name}`none` to consume all rows.
 The returned clock advances only after each streamed row. -/
-def deliver (p : StepProjection) (mode : Mode) (s : StepClock Value)
+def deliver (p : StepProjection) (source : StepClock.Source) (mode : Mode) (s : StepClock Value)
     (rows : List (List Value)) (limit : Option Nat := none) : Output := Id.run do
   if limit == some 0 then return ⟨[], .stopped s⟩
   let mut clock := s
   let mut output := #[]
   for cells in rows do
     let some ctx := p.context cells | continue
-    match p.project ctx cells clock with
+    match p.project source ctx cells clock with
     | .error reason =>
       let visible := match mode with
         | .stream => output.toList

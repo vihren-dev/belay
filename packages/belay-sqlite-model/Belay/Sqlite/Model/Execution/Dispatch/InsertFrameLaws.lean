@@ -83,11 +83,13 @@ theorem insertSelectOutcome_mapTarget (f : Database → Database) (db : Database
 
 /-- For every transformation of a database, assume the catalog and target
 lookup are preserved and setting any rows at the target commutes with
-the transformation. Take two scan frames with equal catalogs and
-agreement on all {name}`Resolved.Query.dependencies` without initial images.
+the transformation.
 For arbitrary clock, counters, parameters, target, cells, query, clauses,
 returning expressions, conflict algorithm, nested queries and companion
-images, the rule-free {name}`insertSelectRun` on the transformed database
+images, assume the scan frames have equal catalogs and satisfy
+{name}`Resolved.Query.InsertReads` for the query, nested queries and
+parameters. The rule-free {name}`insertSelectRun` takes no initial image.
+Its result on the transformed database
 and second frame equals the original run under {name}`StatementRun.mapTarget`.
 This includes missing targets, incomplete production, errors and every
 alternative in order. No claim follows for write rules or failed premises.
@@ -104,16 +106,16 @@ theorem insertSelectRun_mapTarget (f : Database → Database) (db : Database) (t
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subs : List Resolved.Query) (a b : Database)
     (source : b.catalog = a.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees b a none none)
+    (reads : q.InsertReads subs params b a)
     (images others : Option (Schemas Database)) :
     insertSelectRun clock counts params target cells q clauses returning algorithm subs none
       (f db) b others =
       (insertSelectRun clock counts params target cells q clauses returning algorithm subs none
         db a images).mapTarget f := by
-  obtain ⟨own, nested⟩ := (q.dependencies_iff ..).mp reads
+  have nested := reads.nested
   simp only [insertSelectRun, same, catalog, Resolved.statementContext_agrees clock counts params
-    b a subs none none nested, recordTransfer_agrees _ _ q _ _ _ catalog source own,
-    RecordTransfer.productions_agrees _ q _ _ source own]
+    b a subs none none nested, recordTransfer_agrees _ _ q _ _ _ catalog source reads,
+    RecordTransfer.productions_agrees _ q reads]
   split
   · rfl
   · split
@@ -163,8 +165,8 @@ end LayoutAssignment
 /-- For every rule-free INSERT SELECT with arbitrary inputs and
 companion images, let a layout lookup miss the target's catalog name
 in the chosen image whenever that object exists. Suppose the two scan
-frames have equal catalogs and agree on every query dependency, including
-nested queries. Then {name}`insertSelectRun` after installing the lookup
+frames have equal catalogs and satisfy {name}`Resolved.Query.InsertReads` for the
+parameters and nested queries. Then {name}`insertSelectRun` after installing the lookup
 on the database equals {name}`StatementRun.mapTarget` of the original run
 with the same installation. This covers all ordered alternatives,
 including failed writes. Missing assumptions impose no condition.
@@ -181,7 +183,7 @@ theorem insertSelectRun_install (f : LayoutAssignment.Lookup) (i : RowImage)
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subs : List Resolved.Query) (a b : Database)
     (source : b.catalog = a.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees b a none none)
+    (reads : q.InsertReads subs params b a)
     (images others : Option (Schemas Database)) :
     insertSelectRun clock counts params target cells q clauses returning algorithm subs none
       (LayoutAssignment.database f i db) b others =
@@ -204,7 +206,7 @@ theorem StatementRun.mapTarget_runs (r : StatementRun) (f : Database → Databas
 /-- For every pair of states with equal counters and the second database
 obtained by applying a row lookup to the first, assume that lookup misses
 the target object whenever present. Suppose the scan frames have equal
-catalogs and agree on the query and nested dependencies. For all other
+catalogs and satisfy {name}`Resolved.Query.InsertReads`. For all other
 inputs to a rule-free INSERT SELECT without an initial image,
 {name}`SqlState.statementRun` on the second state gives
 {name}`StatementRun.mapTarget` of the original run with that installation.
@@ -223,7 +225,7 @@ theorem SqlState.statementRun_insertSelect_install (f : LayoutAssignment.Lookup)
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subs : List Resolved.Query) (a b : Database)
     (source : b.catalog = a.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees b a none none)
+    (reads : q.InsertReads subs params b a)
     (images others : Option (Schemas Database)) :
     let stmt := Resolved.Statement.insertSelect target cells q clauses returning algorithm subs none
     t.statementRun clock params stmt none b others =

@@ -80,4 +80,32 @@ theorem Query.pointSlot_rows {q : Query} {ctx : EvalContext} {width slot : Nat}
       simp [ReadRequirement.atKey, RowAssignment.witness, List.filter_map, Function.comp_def]
     simp [absent]
 
+/-- For every plain single inner rowid scan with literal limits,
+assume a successful {name}`Query.pointKey` at the common payload width
+and successful table lookups. If at most one row matches and that list
+agrees in both frames, {name}`Query.InsertReads` holds with no nested
+queries and those parameters. No claim follows for failed premises.
+Proof sketch: the rowid source excludes raw record transfer. The signed
+filter works for every clock and counter value, so {name}`Query.point_attempts`
+supplies all streaming and buffered orders. -/
+theorem Query.point_insertReads (q : Query) (params : List Value) (first second : Database)
+    {pos width : Nat} {k : Int} {a b : Table}
+    (src : q.sources = [⟨.inner, .rowidTable pos, none⟩])
+    (key : q.pointKey params width = some k) (plain : q.compound = none)
+    (limit : q.limitParameter = none) (offset : q.offsetParameter = none)
+    (left : first.table pos = some a) (right : second.table pos = some b)
+    (wide : ∀ r ∈ a.rows, r.values.length = width)
+    (other : ∀ r ∈ b.rows, r.values.length = width)
+    (short : (a.rows.filter fun r => r.rowid == k).length ≤ 1)
+    (equal : (a.rows.filter fun r => r.rowid == k) = (b.rows.filter fun r => r.rowid == k)) :
+    q.InsertReads [] params second first := by
+  refine ⟨by simp, ?_, ?_⟩
+  · intro mode slot cond single
+    simp [src] at single
+  · intro clock counts stream
+    symm
+    apply q.point_attempts _ first second src _ plain limit offset left right wide other short equal stream
+    apply Query.pointKey_sound
+    simpa only [statementContext_parameters] using key
+
 end Belay.Sqlite.Model.Resolved
