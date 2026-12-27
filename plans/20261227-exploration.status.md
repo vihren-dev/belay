@@ -62,3 +62,16 @@ rollback example binds the original result, restores the stored cell and
 asks a fresh question whose domain depends on the earlier result. SQLite
 Values defines the typed domains and permits engine samples only.
 Production, step scheduling and external replay integration remain open.
+
+## S2 bounded order enumeration and SQLite replay
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Bags.Orders streams permutations by index. The index proof establishes
+coverage and the fold proof connects arbitrary consumers to the reference
+list fold. Joint expansion now uses the checked collection. Small domains
+include repeated values and the empty ordering. A thousand-row example
+stops after the first or second order. RequestEvidence checks the producer's
+current site, occurrence sequence, answer type, domain and fixed external
+input. Recognition of production sites remains with the producer.

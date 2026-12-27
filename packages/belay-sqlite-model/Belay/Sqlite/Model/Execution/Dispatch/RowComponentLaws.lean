@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.RowSearch
 public import Belay.Core.Symbolic
 public import Belay.Sqlite.Model.Bags.AssignmentLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.RowComponents
-import Belay.Sqlite.Model.Bags.Ranked
+import Belay.Sqlite.Model.Bags.OrderLaws
 
 public section
 
@@ -93,8 +93,11 @@ theorem listWithin_iff (c : SqliteComponent) (n : Nat) {xs : List LayoutAssignme
   | permutation g =>
     simp only [listWithin] at ok
     split at ok
-    · cases ok
-      simp [Permits, List.mem_eraseDups, Bags.mem_permutationsOf, eq_comm]
+    · split at ok
+      · rename_i done
+        cases ok
+        simp [Permits, List.mem_eraseDups, Bags.collectOrders_iff _ _ _ done, eq_comm]
+      · contradiction
     · contradiction
   | alternatives ys =>
     simp only [listWithin] at ok

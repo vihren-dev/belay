@@ -1,0 +1,96 @@
+{
+  "caller": "codex",
+  "commit": "6cb6c2776253cb2fcd1a449e6754dbff1957b73c",
+  "date": "2026-12-27T01:42:02+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Orders.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RequestEvidence.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowComponentLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowComponents.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Bags/OrderExamples.lean",
+    "tests/model/Core/SqliteReplayExamples.lean",
+    "tests/model/lakefile.toml"
+  ],
+  "findings": [
+    {
+      "id": "20261227T014202Z-6cb6c277#1",
+      "line": 144,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RequestEvidence.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `record_decodes` omits the `id = q.id` conjunct, does not state that engine requests require no matching external input or that non-matching `record` results require nothing, and lacks checked `{name}` references in the restatement. Fix: restate both conjuncts, all assumptions with their vacuous cases, and the statement's declarations using checked `{name}` references."
+    },
+    {
+      "id": "20261227T014202Z-6cb6c277#2",
+      "line": 114,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RequestEvidence.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `decode_iff` hides the `q.kind.origin = .engine` case where external input is unconstrained, and the proposition docstrings in this file omit quantifiers and checked `{name}` references for declarations in their formulas. Fix: state the quantifiers, each conjunct and disjunction case, and checked `{name}` references in `typed_encode`, `Context.aligned`, and `decode_iff`."
+    },
+    {
+      "id": "20261227T014202Z-6cb6c277#3",
+      "line": 64,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `foldIndices_eq` describes `List.range' i count` as the full index list instead of quantifying over arbitrary `atIndex`, start index `i`, and `count`, and omits checked `{name}` references. Fix: restate the equality for all `atIndex`, `accept`, `i`, `count`, `budget`, and `acc` over `List.range' i count` with checked `{name}` references."
+    },
+    {
+      "id": "20261227T014202Z-6cb6c277#4",
+      "line": 113,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `collectOrders_iff` paraphrases `(collectOrders xs budget).reason = .exhausted` as having room for every index without stating the vacuous non-exhausted case, and the theorem restatements in this file omit checked `{name}` references and vacuous assumption cases. Fix: restate the exact hypotheses, vacuous cases, and referenced declarations with checked `{name}` references across the theorems in this module."
+    },
+    {
+      "id": "20261227T014202Z-6cb6c277#5",
+      "line": 45,
+      "path": "tests/model/Core/SqliteReplayExamples.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "Replay checks construct every `Entry` literal by hand and never call `SqliteReplay.record`, so no test would fail if `record` rejected valid aligned requests. Fix: add `#guard` checks in this test module that exercise `SqliteReplay.record` on aligned, unaligned, and unknown-site requests."
+    },
+    {
+      "id": "20261227T014202Z-6cb6c277#6",
+      "line": 6,
+      "path": "tests/model/Bags/OrderExamples.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "None of the docstrings in this test file name which repository declarations the test checks. Fix: state in the module docstring that the file checks `Belay.Sqlite.Model.Bags.foldOrders` with a checked `{name}` reference and why."
+    }
+  ],
+  "id": "20261227T014202Z-6cb6c277",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "cb6d193573ddf89555a865b5bffccd37d87e0bda..6cb6c2776253cb2fcd1a449e6754dbff1957b73c",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

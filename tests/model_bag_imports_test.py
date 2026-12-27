@@ -97,10 +97,11 @@ def test_problems_name_each_other_module_and_each_unknown_file() -> None:
 
 
 def core_facades(path: Path) -> tuple[tuple[str, ...], ...]:
-    """ADR 0037 D10 lets assignment laws use the shared representation contract."""
+    """Orders use the answer fold. Only laws use the representation contract."""
+    executable = (*ND_FACADES, ("Belay", "Core", "Symbolic", "Exec"))
     if path.stem.endswith("Laws"):
-        return (*ND_FACADES, ("Belay", "Core", "Symbolic"))
-    return ND_FACADES
+        return (*executable, ("Belay", "Core", "Symbolic"))
+    return executable
 
 
 @pytest.mark.unit
@@ -109,7 +110,7 @@ def test_bags_reserve_symbolic_for_laws() -> None:
     roots = (Path("/core"),)
     printed = ("/core/Belay/Core/Nondeterminism.olean\n/core/Belay/Core/Nondeterminism/Exec.olean\n"
                "/core/Belay/Core/Nondeterminism/Laws.olean\n/core/Belay/Core/Symbolic.olean\n"
-               "/core/Belay/Core/Symbolic/Private.olean\n")
+               "/core/Belay/Core/Symbolic/Exec.olean\n/core/Belay/Core/Symbolic/Private.olean\n")
     laws = core_facades(Path("AssignmentLaws.lean"))
     executable = core_facades(Path("Assignment.lean"))
     assert import_problems(printed, roots, (BAG_PARTS,), laws) == [
