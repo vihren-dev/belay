@@ -117,3 +117,15 @@ Application to the resolved plan and concrete dispatcher remains open.
 FallbackLaws connects RowCandidate.fallback to ordinary calls, including
 retained evidence on refusal, paired outputs and successors, and the
 conditions for exact coverage.
+
+## S3 SELECT dependencies
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Query.Eval.Dependencies collects the source reads of the complete query
+index. Query.Steps.DependencyLaws proves agreement for execution, possible
+results and permission. Execution.Dispatch.QueryFootprint maps current
+reads to physical tables. An unrelated nested query can keep both copies.
+A nested read of either copy still needs ordinary expansion. The map from
+system frames to lookup agreement remains a separate proof obligation.
