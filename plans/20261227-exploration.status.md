@@ -251,3 +251,16 @@ function is used by the SELECT transfer laws. StreamScanExamples swaps a
 clock-dependent row and a NULL, checks a missing second reading and a
 host stop, and rejects duplicate or omitted occurrences. The caller still
 owns order enumeration, journal admission and host cleanup.
+
+## S3 independent SELECT through search
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+RowCandidate.search_read_exact proves equality of ordinary and shared
+reply and successor pairs for a ready, admitted independent SELECT on a
+well-formed nonempty product of permutation groups, with the explicit
+focus, clock, counter, publication and witness conditions in the theorem.
+It applies at every budget, including zero. The proof uses the same
+expression and query semantics as ordinary calls. It does not claim
+point reads, finite components, busy calls or unsupported queries.

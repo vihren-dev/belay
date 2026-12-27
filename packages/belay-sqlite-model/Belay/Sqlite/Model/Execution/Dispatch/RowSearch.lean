@@ -204,6 +204,19 @@ private def finiteStep (c : RowCandidate) (id : Int) (h : SqliteHandle) (plan : 
   let fallback := c.fallback budget step
   return { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
 
+/-- A read of unrelated tables retains the same product. Check every
+successor before retaining the layouts. Charge the attempted call even
+when a stale image forces ordinary enumeration. -/
+def RowCandidate.carryRead (c : RowCandidate) (groups : List RowGroup)
+    (budget : Nat) (step : SqliteSystem → SystemStep × List SystemExecution) : RowSearch :=
+  let concrete := RowSearch.concrete (step c.system) c.components
+  if concrete.replies.all (fun (_, next) => groups.all fun g =>
+      (g.assignment.replaceWitness g.assignment g.locations next.system).isSome) then
+    concrete
+  else
+    let fallback := c.fallback budget step
+    { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
+
 /-- Run one request against all components. For example, two independent
 free copies can retain both assignments until a point read selects one.
 Use the budget to limit point expansion and whole-layout fallback. -/
@@ -224,23 +237,19 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
       let keep := if group.pending then .permutation group :: c.components else c.components
       return ⟨[(x.output, ⟨x.next, keep⟩)], none, {}⟩
   if groups.isEmpty then return RowSearch.concrete (step s)
+  if (plan.queryFootprint id h).avoids groups then return c.carryRead groups budget step
   let (count, found) := pointSearch groups s id h plan params budget step
   if let some result := found then return result
   let boundary := plan.statement matches .begin | .rollback | .commit
   let moving := boundary || groups.any fun g =>
     (g.restoreTarget id h plan).isSome || (g.dropTemp id h plan).isSome
-  let independent := (plan.queryFootprint id h).avoids groups || groups.all (·.independent id h p)
-  if moving || independent then
+  let independent := groups.all (·.independent id h p)
+  if !moving && independent then return c.carryRead groups budget step
+  if moving then
     let result := step s
-    if moving then
-      if let (.continued (.done n) next [], []) := result then
-        if let some keep := transport groups s id h p plan ⟨.done n, next⟩ then
-          return ⟨[(.done n, ⟨next, keep⟩)], none, { evaluations := 1 }⟩
-    else
-      let concrete := RowSearch.concrete result c.components
-      if concrete.replies.all (fun (_, next) => groups.all fun g =>
-          (g.assignment.replaceWitness g.assignment g.locations next.system).isSome) then
-        return concrete
+    if let (.continued (.done n) next [], []) := result then
+      if let some keep := transport groups s id h p plan ⟨.done n, next⟩ then
+        return ⟨[(.done n, ⟨next, keep⟩)], none, { evaluations := 1 }⟩
     let fallback := c.fallback budget step
     return { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
   let fallback := c.fallback budget step
