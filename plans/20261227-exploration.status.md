@@ -264,3 +264,57 @@ focus, clock, counter, publication and witness conditions in the theorem.
 It applies at every budget, including zero. The proof uses the same
 expression and query semantics as ordinary calls. It does not claim
 point reads, finite components, busy calls or unsupported queries.
+
+## S3 point witness installation
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+RowGroup.probe now rebuilds the same joint patch as full expansion.
+The earlier sequential replacement could move an updated handle and
+file ahead of an unrelated peer. The two-file regression checks list
+order and both physical row images. ProbeInstallLaws partitions the
+original patches exactly by residual pools and lifts this to ordinary
+systems for a single group. The result uses the original base for
+reconstruction. Query result transfer remains a separate obligation.
+
+## S3 point SELECT
+
+The signed key for a recognized integer comparison is retained before
+conversion to an assignment slot. PointSlotLaws connects this filter
+to at most one matching row, identical for all residual permutations.
+PointQueryLaws and PointFrameLaws establish ordinary query run and output
+agreement for matching point reads with aligned row widths, without
+requiring the entire source lists to be equal. The fixture varies both
+selected and unrelated rows. Session publication and residual product
+reconstruction are separate obligations.
+
+## S3 residual probe candidates
+
+Composition of installations preserves attachment, handle and file
+order. For a single well-formed permutation group whose installation
+of its own witness preserves the system, countProbes_pending proves
+that the union of the returned candidates is exactly the original set,
+even after switching bases and dropping determined components. Readback
+of the installed rows uses preservation of empty tables under permutation.
+This does not prove independence for a product of several groups.
+
+## S3 point calls and search
+
+PointAttemptLaws and PointTransferLaws share ordinary attempt and
+publication proofs with independent reads. The point case needs
+agreement on one matching source row or on absence. PointSearchLaws
+connects the actual single-group search replies to ordinary calls when
+each probe preserves its witness and execution commutes with residual
+installations. Establishing these premises for all eligible plans and
+extending dispatch to products remain separate work.
+
+## S3 arbitrary probe position
+
+The first classified group retains its original index. Enumerating
+that group, installing each witness and filtering determined groups
+preserves the full product under well-formedness and stability. The
+search theorem uses these laws for any prefix and suffix when each
+ordinary call commutes with the residual installations and preserves
+the resulting product. It does not claim that every point plan has
+these properties or that address disjointness implies independence.

@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Execution.Dispatch.DelayedCopy
+public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
 import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
 import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 
@@ -25,21 +25,32 @@ def RowLocation.operand (loc : RowLocation) (id : Int) (h : SqliteHandle)
   guard (slot == plan.slot || env.inputs == plan.inputs)
   return (index, shape)
 
-/-- Recognize integer point evidence on the extra hidden column. Full
-payloads at other keys cannot affect the projection of the selected row.
-Negative keys are absent because copy assignments start at one. -/
-def Resolved.Query.pointSlot (query : Resolved.Query) (params : List Value)
-    (width : Nat) : Option Nat := do
-  let some (.compare .eq (some .integer) left right _) := query.filter | none
-  let value := fun (e : Resolved.Expr) => match e with
+/-- Use ordinary parameter binding for a literal or bound point key.
+An invalid index or non-integer value cannot select a probe. -/
+def Resolved.Expr.pointConstant (params : List Value) (e : Resolved.Expr) : Option Int := do
+  let value ← match e with
     | .literal v => some v
-    | .parameter n => if n == 0 then none else params[n - 1]?
+    | .parameter n => if n == 0 then none else some (parameterValue params n)
     | .column .. | .compare .. | .and .. | .or .. | .not .. | .isNull .. | .arithmetic ..
     | .cast .. | .coalesce .. | .json .. | .now .. | .counter .. | .date .. | .scalar ..
     | .exists .. | .inQuery .. | .subquery .. | .inList .. | .aggregateValue .. => none
-  let .integer k ← (if left == .column width then value right
-    else if right == .column width then value left else none) | none
-  return k.toNat
+  let .integer k := value | none
+  return k
+
+/-- Recognize integer point evidence on the extra hidden column. Retain
+the signed key for comparison with the ordinary query evaluator. -/
+def Resolved.Query.pointKey (query : Resolved.Query) (params : List Value)
+    (width : Nat) : Option Int := do
+  let some (.compare .eq (some .integer) left right _) := query.filter | none
+  if left == .column width then right.pointConstant params else
+    if right == .column width then left.pointConstant params else none
+
+/-- Map a recognized signed key on the column at the given width to a
+natural copy-assignment slot for probe counting. Negative keys use the absent slot zero because copy assignments
+start at one. Use {name}`Resolved.Query.pointKey` for the original key. -/
+def Resolved.Query.pointSlot (query : Resolved.Query) (params : List Value)
+    (width : Nat) : Option Nat :=
+  (query.pointKey params width).map Int.toNat
 
 /-- For one base table and column projections, classify reads unaffected
 by rowid assignment and those that need a single key. An absent outer
@@ -82,7 +93,7 @@ def RowGroup.probe (g : RowGroup) (s : SqliteSystem) (k : Nat)
     (answer : Option (List Value)) : Option (SqliteSystem × RowGroup) := do
   let some payload := answer | return (s, g)
   let pinned ← g.assignment.pin k payload
-  let next ← g.assignment.replaceWitness pinned g.locations s
+  let next ← (g.patchTo pinned).rebuild s
   return (next, { g with assignment := pinned })
 
 /-- Return the submitted payload count and probed witness pairs. Keep the

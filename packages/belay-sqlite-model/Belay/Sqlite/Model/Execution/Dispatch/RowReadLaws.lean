@@ -87,7 +87,7 @@ theorem probe_iff {g : RowGroup} (valid : g.assignment.Valid) (s : SqliteSystem)
     cases pinned : g.assignment.pin k value with
     | none => simp [pinned] at ok
     | some t =>
-      cases changed : g.assignment.replaceWitness t g.locations s with
+      cases changed : (g.patchTo t).rebuild s with
       | none => simp [pinned, changed] at ok
       | some state =>
         simp only [pinned, Option.bind_eq_bind, Option.bind_some, changed, pure, Option.some.injEq] at ok

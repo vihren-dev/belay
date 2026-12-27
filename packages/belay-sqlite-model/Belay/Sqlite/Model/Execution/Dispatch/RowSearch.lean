@@ -137,6 +137,17 @@ private def transport (groups : List RowGroup) (s : SqliteSystem) (id : Int) (h 
     (g.assignment.replaceWitness g.assignment g.locations execution.next).isSome)
   return keep.map .permutation
 
+/-- Locate the first classified read and retain its original index.
+A missing key on a classified read means the answer is independent
+of the assignment. An unclassified group leaves the search open. -/
+private def firstPoint (id : Int) (h : SqliteHandle) (read : SchemaPlan)
+    (params : List Value) (i : Nat) : List RowGroup → Option (Nat × RowGroup × Option Nat)
+  | [] => none
+  | g :: gs =>
+    match g.readKey id h read params with
+    | some point => some (i, g, point)
+    | none => firstPoint id h read params (i + 1) gs
+
 /-- A point can select at most one group. The other components stay
 attached to the same successor even if the answer projects one column. -/
 private def pointSearch (groups : List RowGroup) (s : SqliteSystem) (id : Int)
@@ -144,24 +155,22 @@ private def pointSearch (groups : List RowGroup) (s : SqliteSystem) (id : Int)
     (step : SqliteSystem → SystemStep × List SystemExecution) :
     Nat × Option RowSearch := Id.run do
   let some read := plan.pointRead? id h s groups | return (0, none)
-  for g in groups, i in [:groups.length] do
-    let some point := g.readKey id h read params | continue
-    let some k := point | return (0, some (RowSearch.concrete (step s) (groups.map .permutation)))
-    let (count, answers) := g.countProbes s k budget
-    let some probes := answers | return (count, none)
-    let results := probes.map fun (witness, pinned) =>
-      let kept := ((groups.set i pinned).filter RowGroup.pending).map SqliteComponent.permutation
-      RowSearch.concrete (step witness) kept
-    if !(plan.statement matches .query ..) then
-      for r in results do
-        for (_, next) in r.replies do
-          for component in next.components do
-            let .permutation kept := component | return (count, none)
-            if (kept.assignment.replaceWitness kept.assignment kept.locations next.system).isNone then
-              return (count, none)
-    return (count, some ⟨results.flatMap (·.replies), results.findSome? (·.gap),
-      { probes := count, evaluations := probes.length }⟩)
-  return (0, none)
+  let some (i, g, point) := firstPoint id h read params 0 groups | return (0, none)
+  let some k := point | return (0, some (RowSearch.concrete (step s) (groups.map .permutation)))
+  let (count, answers) := g.countProbes s k budget
+  let some probes := answers | return (count, none)
+  let results := probes.map fun (witness, pinned) =>
+    let kept := ((groups.set i pinned).filter RowGroup.pending).map SqliteComponent.permutation
+    RowSearch.concrete (step witness) kept
+  if !(plan.statement matches .query ..) then
+    for r in results do
+      for (_, next) in r.replies do
+        for component in next.components do
+          let .permutation kept := component | return (count, none)
+          if (kept.assignment.replaceWitness kept.assignment kept.locations next.system).isNone then
+            return (count, none)
+  return (count, some ⟨results.flatMap (·.replies), results.findSome? (·.gap),
+    { probes := count, evaluations := probes.length }⟩)
 
 /-- Retain independent finite alternatives across a plain insert or a
 catalog edit on a single idle connection. A rename follows the original

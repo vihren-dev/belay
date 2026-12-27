@@ -221,6 +221,26 @@ private def twoCopies : Bool := Id.run do
 
 #guard twoCopies
 
+/-- Check {name}`RowGroup.probe` and {name}`RowGroup.patchTo` by pinning
+a different full payload in both physical images while a second
+connection and committed file precede the target. Probing must preserve
+the same ordering as full reconstruction. -/
+private def probeOrder : Bool := Id.run do
+  let setup := SqliteProgram.onConnection 1 (sql r"CREATE TABLE d(x); INSERT INTO d VALUES(1),(2)")
+  let .ok initial := SqliteSystem.empty.openConnection 1 (some "first") | return false
+  let .ok peer := (setup.run initial).system.openConnection 2 (some "other") | return false
+  let s := (SqliteProgram.onConnection 2 (sql r"CREATE TABLE unrelated(y)") |>.run peer).system
+  let current : RowLocation := ⟨.live 1 .main, name! "d"⟩
+  let file : RowLocation := ⟨.file "first", name! "d"⟩
+  let group : RowGroup := ⟨Bags.Assignment.fresh 1 [[.integer 1], [.integer 2]], [current, file]⟩
+  let some (t, _) := group.probe s 1 (some [.integer 2]) | return false
+  let some [first, second] := current.read t | return false
+  return first.values == [.integer 2] && second.values == [.integer 1] &&
+    file.read t == current.read t && s.handles.map Prod.fst == t.handles.map Prod.fst &&
+    s.files.map Prod.fst == t.files.map Prod.fst
+
+#guard probeOrder
+
 /-- Copy the two first names without inspecting either. Test whether they
 are equal, then read each name on the same pair of source layouts. -/
 private def reads : Script := sql r"INSERT INTO x SELECT name FROM a WHERE rowid=1;

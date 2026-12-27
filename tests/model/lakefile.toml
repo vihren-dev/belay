@@ -161,6 +161,7 @@ globs = [
   "Queries.Steps.GroupStepExamples",
   "Queries.Steps.MeaningRuleExamples",
   "Queries.Steps.OrderStepExamples",
+  "Queries.Steps.PointQueryExamples",
   "Queries.Steps.SourceStepExamples",
   "Schema.Columns.AdmittedAtomsExamples",
   "Schema.Columns.AdmittedAtomsResolverExamples",

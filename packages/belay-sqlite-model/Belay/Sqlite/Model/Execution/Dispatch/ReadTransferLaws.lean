@@ -205,6 +205,65 @@ private theorem SchemaPlan.read_success {plan : SchemaPlan} {c : SchemaConnectio
     (ok : plan.readObservation c o = .ok (out, next)) : next = plan.readSuccessor c := by
   cases o <;> simp [SchemaPlan.readObservation] at ok <;> exact ok.2.symm
 
+/-- For every active recorded query and installation, suppose the
+journal admits the query, focus and scan succeed, the clock and counters
+are known, live attachment slots are distinct and the run is ready.
+Exclude global checks and private edits. Assume the installed observations
+preserve replies and refusals while applying {name}`onConnection` to
+successors. Require either no MAIN file, an open transaction, or
+unlocked MAIN access without a reservation request. If the original
+call gives one complete reply, the installed call gives that same reply
+and the installed successor, without alternatives or partial results.
+For example, the reply may report an SQL error. A gap or a missing
+premise gives no guarantee.
+Proof sketch: reduce the original observations to a single ordinary
+attempt. A failed attempt contradicts complete execution. Use
+{name}`recordedCall_install` for the successful case. -/
+theorem SqliteSystem.recordedCall_of_observations (f : Lookup)
+    {s : SqliteSystem} {id : Int} {key : Option Int} {ctx : ResolveContext}
+    {sql : Syntax.Statement} {h : SqliteHandle} {p : PreparedSql}
+    (active : s.activeProgram id key ctx sql = some (h, p))
+    (clock : Option Clock) (index : Nat) (params : List Value)
+    {q nested target first value out t}
+    (query : (p.livePlan h).statement = .query q nested)
+    (access : journal (s.locks id h) h.access p.wanted.main h.session.state.snapshot.isNone
+      (.query q nested) = .proceed)
+    (focus : h.session.focus (p.livePlan h).slot = some target)
+    (localOnly : (p.livePlan h).checkAll = false)
+    (time : statementClock clock index (.query q nested) = some value)
+    (counts : target.state.counters.firstUnknown (Resolved.Statement.query q nested).counterReads = none)
+    (scan : scanFrame (p.livePlan h).inputs h.session.state.database target.state.database = .ok first)
+    (ready : (target.state.statementRun value params (.query q nested) none first
+      (some h.session.state.database)).ready = true)
+    (noEdit : (p.livePlan h).privateEdit = none) (valid : h.session.state.database.ValidSlots)
+    (same : (p.livePlan h).observations (onConnection f id h.session) ctx.profile clock index params =
+      ((p.livePlan h).observations h.session ctx.profile clock index params).map (fun xs =>
+        xs.map fun x => x.map fun pair => (pair.1, onConnection f id pair.2)))
+    (reader : h.file = none ∨ h.session.state.snapshot.isSome ∨
+      h.access = .unlocked ∧ p.wanted.main ≠ .reserved)
+    (done : s.recordedCall id key ctx clock index sql params = (.continued out t [], [])) :
+    (install f s).recordedCall id key ctx clock index sql params =
+      (.continued out (install f t) [], []) := by
+  let plan := p.livePlan h
+  have times : ∀ k, plan.recordedClock k clock = clock :=
+    known_clock (p := plan) (index := index) (value := value) (by unfold plan; rwa [query])
+  have one := plan.observations_query h.session target ctx.profile clock index params
+    q nested first value focus localOnly query time counts scan ready noEdit valid
+  dsimp only at one
+  generalize eq : SchemaPlan.readObservation .. = result at one
+  cases result with
+  | error reason =>
+    rw [recordedCall_active active] at done
+    exact False.elim (not_continued query access (times _) (SchemaPlan.observation_error _ _ _ _ _ _ one) done)
+  | ok pair =>
+    rcases pair with ⟨reply, next⟩
+    have read := SchemaPlan.read_success eq
+    obtain ⟨u, before, after⟩ := recordedCall_install f active clock index params query access
+      (times _) (times _) one same (by rw [read]; exact reader)
+    rw [done] at before
+    cases before
+    exact after
+
 /-- For every active query and row installation, assume an admitted
 journal action, successful focus with aligned rows, known clock and
 counter inputs, successful scan, ready run, distinct live attachment
@@ -250,27 +309,11 @@ theorem SqliteSystem.recordedCall_footprint (f : Lookup)
     split at known
     · contradiction
     · rename_i off; exact Bool.eq_false_iff.mpr off
-  have times : ∀ k, plan.recordedClock k clock = clock :=
-    known_clock (p := plan) (index := index) (value := value) (by unfold plan; rwa [query])
   obtain ⟨a, lookup, live⟩ := active_database active
   obtain ⟨second, other, dep⟩ := plan.installed_dependencies f lookup live query focus aligned scan known rows
   have same := plan.observations_install f id h.session target ctx.profile clock index params
     q nested first second value focus localOnly query time counts scan other dep ready noEdit valid
-  have one := plan.observations_query h.session target ctx.profile clock index params
-    q nested first value focus localOnly query time counts scan ready noEdit valid
-  dsimp only at one
-  generalize eq : SchemaPlan.readObservation .. = result at one
-  cases result with
-  | error reason =>
-    rw [recordedCall_active active] at done
-    exact False.elim (not_continued query access (times _) (SchemaPlan.observation_error _ _ _ _ _ _ one) done)
-  | ok pair =>
-    rcases pair with ⟨reply, next⟩
-    have read := SchemaPlan.read_success eq
-    obtain ⟨u, before, after⟩ := recordedCall_install f active clock index params query access
-      (times _) (times _) one same (by rw [read]; exact reader)
-    rw [done] at before
-    cases before
-    exact after
+  exact recordedCall_of_observations f active clock index params query access focus localOnly
+    time counts scan ready noEdit valid same reader done
 
 end Belay.Sqlite.Model
