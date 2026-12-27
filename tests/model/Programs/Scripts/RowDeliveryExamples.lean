@@ -100,4 +100,45 @@ private def initial := RowFrontier.start [{}, {}]
 #guard (let later := answer (answer initial 1).next 1
         later.searches.isEmpty && later.evidence.conformance later.coverage == .undecided)
 
+/-- Put different response codes and autocommit flags behind two
+candidate states. Reading the wrong state would permit a spurious pair. -/
+private def branches : RowSearch :=
+  let db : Schemas Database := .pair {} {}
+  let candidate := fun auto : Bool =>
+    let h : SqliteHandle := {
+      session := { state := {
+        database := db, snapshot := if auto then none else some db } },
+      bindings := .pair {} {} }
+    ({ system := { handles := [(1, h)] } } : RowCandidate)
+  { replies := [(.error 1, candidate true), (.error 19, candidate false)] }
+
+/-- Check {name}`RowSearch.joint` preserves the association between each
+error and the corresponding autocommit observation. -/
+private def pairs := (branches.joint widths none (.inl 1) 1 (·.map (·.autocommit))).map Prod.fst
+
+#guard pairs == [(.inl 1, true), (.inl 19, false)]
+#guard !pairs.contains (.inl 1, false)
+#guard branches.jointCovered 1 (·.map (·.autocommit))
+#guard !branches.jointCovered 2 (·.map (·.autocommit))
+#guard (branches.joint widths none (.inl 1) 2 (·.map (·.autocommit))).isEmpty
+
+#guard !({ branches with gap := some "limit" } : RowSearch).jointCovered 1 (·.map (·.autocommit))
+#guard !({ branches with replies := branches.replies ++ (single (.done 0)).replies } :
+  RowSearch).jointCovered 1 (·.map (·.autocommit))
+
+/-- Check {name}`RowFrontier.checkJoint` rejects a crossed observation
+and preserves the actual successor for a complete match. -/
+private def jointResult (id : Int) (flag : Bool) :=
+  (RowFrontier.start [{}]).checkJoint (fun _ => branches) widths none
+    (.inl 1, flag) none id (·.map (·.autocommit))
+
+#guard (let r := jointResult 1 false
+        r.evidence.conformance r.coverage == .forbidden &&
+        r.evidence.uniqueness r.coverage == .multiple && r.next.slots.isEmpty)
+#guard (let r := jointResult 1 true
+        r.evidence.conformance r.coverage == .permitted &&
+        r.next.slots.map (fun c => (c.system.inspect 1).map (·.autocommit)) == [some true])
+#guard (let r := jointResult 2 false
+        r.evidence.conformance r.coverage == .undecided && !r.next.complete)
+
 end RowDeliveryExamples

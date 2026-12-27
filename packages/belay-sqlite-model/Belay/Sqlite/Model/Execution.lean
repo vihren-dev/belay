@@ -144,6 +144,14 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ProjectedSearchLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SearchTransferLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowFrontier
 public import Belay.Sqlite.Model.Execution.Dispatch.RowFrontierLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionObservation
+public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionObservationLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.InspectFrontier
+public import Belay.Sqlite.Model.Execution.Dispatch.InspectFrontierLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.JointReply
+public import Belay.Sqlite.Model.Execution.Dispatch.JointReplyLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.JointStep
+public import Belay.Sqlite.Model.Execution.Dispatch.JointStepLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadSessionLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadTransferLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadSearchLaws
