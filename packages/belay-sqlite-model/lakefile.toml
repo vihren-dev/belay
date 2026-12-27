@@ -223,6 +223,8 @@ globs = [
   "Belay.Sqlite.Model.Expressions.InValueLaws",
   "Belay.Sqlite.Model.Expressions.Operations",
   "Belay.Sqlite.Model.Expressions.RowwiseLaws",
+  "Belay.Sqlite.Model.Expressions.StepExpressionLaws",
+  "Belay.Sqlite.Model.Expressions.StepExpressions",
   "Belay.Sqlite.Model.Expressions.StructureLaws",
   "Belay.Sqlite.Model.Finders",
   "Belay.Sqlite.Model.Forms",

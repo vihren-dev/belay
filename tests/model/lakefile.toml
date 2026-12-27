@@ -258,6 +258,7 @@ globs = [
   "Values.DateTime.ModifierExamples",
   "Values.DateTime.StepExamples",
   "Values.DateTime.StrftimeExamples",
+  "Values.DateTime.TimedRowExamples",
   "Values.Json.BuildExamples",
   "Values.Json.EachExamples",
   "Values.Json.ExampleSupport",
