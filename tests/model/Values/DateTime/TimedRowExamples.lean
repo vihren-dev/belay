@@ -18,7 +18,7 @@ private def row (now : Option Int) (cells : List Value := []) : TimedRow where
   source := fun q => do
     let x ← now
     if h : q.kind.permits x then some ⟨x, h⟩ else none
-  cached := fun path => path == [1, 0]
+  cached := fun path _ => path == [1, 0]
 
 /-- Each execution has its own cache. -/
 private def start : StepClock Value := StepClock.start RequestRoots.empty.automatic.1
@@ -61,6 +61,13 @@ private def overflow := Expr.scalar .abs (.cons (.literal (.integer (-9223372036
 #guard (row none).project [1] (.coalesce overflow (.now .time)) start matches .error (.fault .must)
 #guard (row none).project [1] (.date .date (.cons overflow .nil)) start matches .error (.fault .must)
 #guard (row none [.integer 0]).project [1] (.and (.column 0) (.now .time)) start
+  matches .error (.missing _)
+
+#guard (row none).project [] (.and (.literal (.integer 0)) dynamic) start
+  matches .ok ((.integer 0, .none), _)
+#guard (row none).project [] (.or dynamic (.literal (.integer 2))) start
+  matches .ok ((.integer 1, .none), _)
+#guard (row none [.text [110,111,119]]).project [] (.or dynamic (.literal (.integer 2147483648))) start
   matches .error (.missing _)
 
 end TimedRowExamples

@@ -152,3 +152,15 @@ original INSERT on each restricted witness. ExplorationDifferential
 checks complete small histories including a trigger and an eight-row
 example where equality narrows 64 possibilities to eight, then one.
 The full frame proof and materialization of multiple rows remain open.
+
+## S2 resolved scan schedule
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Query.stepProjection recognizes unsliced scans with total clock-free
+filters. A stable expression site saves a date call on fixed parameters.
+A column-dependent call uses the current step. StepDeliveryExamples and
+TimedRowExamples cover both, including tagged integer AND and OR folding.
+The caller supplies scan order. Other producers and checker wiring remain
+open.

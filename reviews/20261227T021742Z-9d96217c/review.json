@@ -1,0 +1,59 @@
+{
+  "caller": "codex",
+  "commit": "9d96217c14df7de65640b74d2fc1bd30cbd9071c",
+  "date": "2026-12-27T02:17:42+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/StepExpressions.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StepDelivery.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StepProducer.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Exec.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Values/DateTime/StepDeliveryExamples.lean",
+    "tests/model/Values/DateTime/TimedRowExamples.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261227T021742Z-9d96217c#1",
+      "line": 27,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StepProducer.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "`eligible` uses `x matches .aggregateValue _`, which expands to a `match` over `Expr` with a catch-all `_` case. Fix: define an exhaustive `Expr` predicate without a catch-all `_` case and use it in `eligible`."
+    },
+    {
+      "id": "20261227T021742Z-9d96217c#2",
+      "line": 127,
+      "path": "plans/20261227-exploration.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status entry assumes `Query.stepProjection` accepts only unsliced scans, but the current reality is that `Query.stepProjection` checks `limit`, `limitParameter` and `offsetParameter` without requiring `q.offset == 0`. Fix: require `q.offset == 0` in `Query.stepProjection` or narrow the status claim to state that nonzero constant offsets are not rejected."
+    }
+  ],
+  "id": "20261227T021742Z-9d96217c",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "4bc5ce0b92d8d738dfb654e828597135b9f2b511..9d96217c14df7de65640b74d2fc1bd30cbd9071c",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

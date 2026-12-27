@@ -360,6 +360,7 @@ globs = [
   "Belay.Sqlite.Model.Query.Eval.StatementContextLaws",
   "Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws",
   "Belay.Sqlite.Model.Query.Eval.StepDelivery",
+  "Belay.Sqlite.Model.Query.Eval.StepProducer",
   "Belay.Sqlite.Model.Query.Eval.SumOrderLaws",
   "Belay.Sqlite.Model.Query.Eval.SumRangeLaws",
   "Belay.Sqlite.Model.Query.Eval.TwoStateLaws",
