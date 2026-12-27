@@ -85,12 +85,21 @@ def RowGroup.probe (g : RowGroup) (s : SqliteSystem) (k : Nat)
   let next ← g.assignment.replaceWitness pinned g.locations s
   return (next, { g with assignment := pinned })
 
+/-- Return the submitted payload count and probed witness pairs. Keep the
+count if a stale image prevents witness replacement.
+For example, refusal before expansion costs zero probes. Use a zero
+budget to disallow expansion. -/
+def RowGroup.countProbes (g : RowGroup) (s : SqliteSystem) (k budget : Nat) :
+    Nat × Option (List (SqliteSystem × RowGroup)) :=
+  match collectReplies (g.assignment.answers k) [] budget with
+  | none => (0, none)
+  | some choices => (choices.length, choices.mapM (g.probe s k))
+
 /-- Obtain one witness per distinct full payload, including one for an
 absent key. The caller budgets the expansion before extracting systems.
 A stale image causes a refusal rather than losing just that alternative. -/
 def RowGroup.probes (g : RowGroup) (s : SqliteSystem) (k budget : Nat) :
-    Option (List (SqliteSystem × RowGroup)) := do
-  let choices ← collectReplies (g.assignment.answers k) [] budget
-  choices.mapM (g.probe s k)
+    Option (List (SqliteSystem × RowGroup)) :=
+  (g.countProbes s k budget).2
 
 end Belay.Sqlite.Model

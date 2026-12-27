@@ -243,7 +243,18 @@ private def boundaries : Bool := Id.run do
   let [(copy, _), (beginStmt, _), (read, _)] := (sql r"CREATE TEMP TABLE b AS SELECT x FROM s;
     BEGIN; SELECT x FROM b WHERE rowid=1").statements | return false
   let [(_, copied)] := (initial.search 1 none runContext none 0 copy [] 1).replies | return false
-  let [(_, active)] := (copied.search 1 none runContext none 1 beginStmt [] 1).replies | return false
+  let openedTx := copied.search 1 none runContext none 1 beginStmt [] 1
+  let [(_, active)] := openedTx.replies | return false
+  if openedTx.work.evaluations != 1 || openedTx.work.resolutions != 0 then return false
+  let refused := active.search 1 none runContext none 2 beginStmt [] 1
+  if refused.work.evaluations != 2 || refused.work.resolutions != 1 then return false
+  let [(create, _)] := (sql r"CREATE TABLE independent(x)").statements | return false
+  let unrelated := active.search 1 none runContext none 2 create [] 1
+  if unrelated.work.evaluations != 1 || unrelated.work.resolutions != 0 then return false
+  let some g := active.group | return false
+  let stale := { g with assignment := { g.assignment with pool := g.assignment.pool.reverse } }
+  let failed := { active with group := some stale }.search 1 none runContext none 2 read [] 3
+  if failed.work.probes != 3 || failed.work.resolutions != 1 || failed.gap.isNone then return false
   let possibilities := active.search 1 none runContext none 2 read [] 3
   if possibilities.gap.isSome || possibilities.replies.length != 3 then return false
   for (expected, observed) in possibilities.replies do
@@ -275,6 +286,8 @@ private def fallback : Bool := Id.run do
   let [(out, sample)] := partialResult.replies | return false
   let outputs := complete.replies.map Prod.fst
   return complete.gap.isNone && outputs.eraseDups.length == 6 &&
+    complete.work.resolutions == 1 && complete.work.evaluations == 6 &&
+    partialResult.work.resolutions == 1 && partialResult.work.evaluations == 1 &&
     partialResult.gap.isSome && outputs.contains out && sample.group.isNone
 
 #guard fallback
@@ -312,9 +325,30 @@ private def repeatedPayload : Bool := Id.run do
   let found := copied.search 2 none runContext none 1 read [] 1
   let [(out, next)] := found.replies | return false
   let some pinned := next.group | return false
-  return found.gap.isNone && out == Output.bag [[7]] &&
+  return found.gap.isNone && found.work.probes == 1 && found.work.evaluations == 1 && out == Output.bag [[7]] &&
     pinned.assignment.pool == [[.integer 7], [.integer 7]] && pinned.assignment.slots == [1, 3]
 
 #guard repeatedPayload
+
+/-- Check {name}`Model.RowCandidate.search` after two reads determine the
+last row. The next copy still has all six orders with a budget of one. -/
+private def consecutiveCopy : Bool := Id.run do
+  let mut c : Model.RowCandidate := { system := opened.run.system }
+  for (stmt, _) in (sql r"CREATE TEMP TABLE a AS SELECT x FROM s;
+    SELECT x FROM a WHERE rowid=1;
+    SELECT x FROM a WHERE rowid=2").statements do
+    let result := c.search 1 none runContext none 0 stmt [] 3
+    let some (_, next) := result.replies.head? | return false
+    if result.gap.isSome then return false
+    c := next
+  let [(copy, _), (read, _)] := (sql r"CREATE TEMP TABLE b AS SELECT x FROM s;
+    SELECT x FROM b ORDER BY rowid").statements | return false
+  let copied := c.search 1 none runContext none 3 copy [] 1
+  let [(.done _, next)] := copied.replies | return false
+  let observed := next.search 1 none runContext none 4 read [] 6
+  return copied.gap.isNone && copied.work.evaluations == 0 && observed.gap.isNone &&
+    (observed.replies.map Prod.fst).eraseDups.length == 6
+
+#guard consecutiveCopy
 
 end MaterializationRuns
