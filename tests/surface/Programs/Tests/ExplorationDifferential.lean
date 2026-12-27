@@ -221,4 +221,60 @@ private def twoCopies : Bool := Id.run do
 
 #guard twoCopies
 
+/-- Copy the two first names without inspecting either. Test whether they
+are equal, then read each name on the same pair of source layouts. -/
+private def reads : Script := sql r"INSERT INTO x SELECT name FROM a WHERE rowid=1;
+    INSERT INTO y SELECT name FROM b WHERE rowid=1;
+    SELECT x.name=y.name FROM x JOIN y;
+    SELECT name FROM a WHERE rowid=1;
+    SELECT name FROM b WHERE rowid=1"
+
+/-- Compare {name}`RowCandidate.search` on three rows with ordinary SQL, including
+an indirect write which forces fallback. -/
+private def checkCorrelatedWrites : IO Unit := do
+  let setup := sql r"CREATE TABLE people(name TEXT,age INTEGER);
+      INSERT INTO people VALUES('Alice',1),('Bob',1),('Carol',2);
+      CREATE TEMP TABLE a AS SELECT * FROM people;
+      CREATE TEMP TABLE b AS SELECT * FROM people;
+      CREATE TABLE x(name TEXT); CREATE TABLE y(name TEXT)"
+  IO.ofExcept (check (calls 1 (setup ++ reads)) false)
+  let trigger := sql r"CREATE TEMP TRIGGER extra AFTER INSERT ON x BEGIN
+        INSERT INTO y VALUES(new.name); END;
+        INSERT INTO x SELECT name FROM a WHERE rowid=1"
+  IO.ofExcept (check (calls 1 (setup ++ trigger)) false)
+
+#eval checkCorrelatedWrites
+
+/-- RowCandidate.search probes both input keys without enumerating eight
+factorial layouts. The equality result excludes every unequal pair. -/
+private def correlatedCopies : Bool := Id.run do
+  let .ok initial := SqliteSystem.empty.openConnection 1 (some "db") | return false
+  let setup := sql r"CREATE TABLE people(name TEXT,age INTEGER);
+    INSERT INTO people VALUES('Alice',1),('Bob',1),('Carol',2),('D',3),('E',4),('F',5),('G',6),('H',7);
+    CREATE TEMP TABLE a AS SELECT * FROM people;
+    CREATE TEMP TABLE b AS SELECT * FROM people;
+    CREATE TABLE x(name TEXT); CREATE TABLE y(name TEXT)"
+  let mut c : RowCandidate := { system := initial }
+  for (stmt, _) in setup.statements do
+    let r := c.search 1 none runContext none 0 stmt [] 1
+    let [(.done _, next)] := r.replies | return false
+    if r.gap.isSome then return false
+    c := next
+  let blocked := sql r"INSERT INTO b SELECT * FROM a WHERE rowid=1;
+    INSERT INTO x SELECT name FROM a"
+  for (stmt, _) in blocked.statements do
+    let r := c.search 1 none runContext none 0 stmt [] 8
+    if r.gap.isNone || r.work.resolutions == 0 then return false
+  let alice := Output.bag [[.text "Alice".toUTF8.data.toList]]
+  let expected := [Output.done 1, .done 1, Output.bag [[.integer 1]], alice, alice]
+  let mut frontier := [c]
+  for (stmt, _) in reads.statements, out in expected, size in [8, 64, 8, 1, 1] do
+    let rs := frontier.map fun c => c.search 1 none runContext none 0 stmt [] 8
+    if rs.any (fun r => r.gap.isSome || r.work.resolutions != 0) then return false
+    frontier := (rs.flatMap (·.replies)).filterMap fun (o, next) => if o == out then some next else none
+    if frontier.length != size || frontier.any (·.components.length != 2) then return false
+  return true
+
+#guard correlatedCopies
+
 end ExplorationDifferential

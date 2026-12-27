@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.RowTransactions
 public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
-public import Belay.Sqlite.Model.Execution.Dispatch.QueryFootprint
+public import Belay.Sqlite.Model.Execution.Dispatch.CorrelatedPoints
 import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
@@ -142,14 +142,22 @@ private def pointSearch (groups : List RowGroup) (s : SqliteSystem) (id : Int)
     (h : SqliteHandle) (plan : SchemaPlan) (params : List Value) (budget : Nat)
     (step : SqliteSystem → SystemStep × List SystemExecution) :
     Nat × Option RowSearch := Id.run do
+  let some read := plan.pointRead? id h s groups | return (0, none)
   for g in groups, i in [:groups.length] do
-    let some point := g.readKey id h plan params | continue
+    let some point := g.readKey id h read params | continue
     let some k := point | return (0, some (RowSearch.concrete (step s) (groups.map .permutation)))
     let (count, answers) := g.countProbes s k budget
     let some probes := answers | return (count, none)
     let results := probes.map fun (witness, pinned) =>
       let kept := ((groups.set i pinned).filter RowGroup.pending).map SqliteComponent.permutation
       RowSearch.concrete (step witness) kept
+    if !(plan.statement matches .query ..) then
+      for r in results do
+        for (_, next) in r.replies do
+          for component in next.components do
+            let .permutation kept := component | return (count, none)
+            if (kept.assignment.replaceWitness kept.assignment kept.locations next.system).isNone then
+              return (count, none)
     return (count, some ⟨results.flatMap (·.replies), results.findSome? (·.gap),
       { probes := count, evaluations := probes.length }⟩)
   return (0, none)

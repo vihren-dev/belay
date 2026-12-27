@@ -140,3 +140,15 @@ after each streamed row and fully produces a buffer before exposing it.
 StepDeliveryExamples checks skipped rows, missing evidence, early stops
 and producer faults. The caller still supplies the resolved producer,
 site schedule and arrival order. SQL integration remains open.
+
+## S3 keyed INSERT SELECT
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+CorrelatedPoints reuses the query classifier for plain copies of one
+physical key into a distinct, concrete table. RowSearch executes the
+original INSERT on each restricted witness. ExplorationDifferential
+checks complete small histories including a trigger and an eight-row
+example where equality narrows 64 possibilities to eight, then one.
+The full frame proof and materialization of multiple rows remain open.
