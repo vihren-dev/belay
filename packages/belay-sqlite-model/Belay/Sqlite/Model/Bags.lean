@@ -13,6 +13,9 @@ public import Belay.Sqlite.Model.Bags.Exec
 public import Belay.Sqlite.Model.Bags.OrderLaws
 public import Belay.Sqlite.Model.Bags.PointLaws
 public import Belay.Sqlite.Model.Bags.PrefixLaws
+public import Belay.Sqlite.Model.Bags.PairPrefixLaws
+public import Belay.Sqlite.Model.Bags.PrefixWitnessLaws
+public import Belay.Sqlite.Model.Bags.ProjectedLaws
 public import Belay.Sqlite.Model.Bags.RankLaws
 public import Belay.Sqlite.Model.Bags.WindowMappingLaws
 public import Belay.Sqlite.Model.Bags.WindowResultsLaws

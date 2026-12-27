@@ -1,0 +1,52 @@
+{
+  "caller": "codex",
+  "commit": "d59a90e0dab6be9886b6b4ceb75ae1a42c7547d9",
+  "date": "2026-12-27T04:43:35+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PairPrefix.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PairPrefixLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ProjectedLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Bags/PairPrefixExamples.lean",
+    "tests/model/lakefile.toml"
+  ],
+  "findings": [
+    {
+      "id": "20261227T044335Z-d59a90e0#1",
+      "line": 1,
+      "path": "tests/model/Bags/PairPrefixExamples.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The new test module has no docstring stating which code of this repository it checks and why. Fix: add a module docstring naming `otherPrefix` and stating why these examples check its prefix search cases."
+    }
+  ],
+  "id": "20261227T044335Z-d59a90e0",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "0325045843cc2af36e4596cbd991093798881193..d59a90e0dab6be9886b6b4ceb75ae1a42c7547d9",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

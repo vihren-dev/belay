@@ -6,6 +6,8 @@ public import Belay.Core.Symbolic.Evidence
 public import Belay.Core.Symbolic.Frame
 public import Belay.Core.Symbolic.History
 public import Belay.Core.Symbolic.Representatives
+public import Belay.Core.Symbolic.Compact
+public import Belay.Core.Symbolic.Chain
 public import Belay.Core.Symbolic.Selection
 
 public section

@@ -7,6 +7,8 @@ public import Belay.Sqlite.Model.Bags.Choice
 public import Belay.Sqlite.Model.Bags.Orders
 public import Belay.Sqlite.Model.Bags.Point
 public import Belay.Sqlite.Model.Bags.Prefix
+public import Belay.Sqlite.Model.Bags.PairPrefix
+public import Belay.Sqlite.Model.Bags.PrefixWitnesses
 public import Belay.Sqlite.Model.Bags.Ranked
 public import Belay.Sqlite.Model.Bags.Window
 

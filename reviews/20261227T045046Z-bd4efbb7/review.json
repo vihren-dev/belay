@@ -1,0 +1,90 @@
+{
+  "caller": "codex",
+  "commit": "bd4efbb70f1ca3b5083e3daa6a3e80f4cb284082",
+  "date": "2026-12-27T04:50:46+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PrefixExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PrefixExamplesLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Bags/PairPrefixExamples.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261227T045046Z-bd4efbb7#1",
+      "line": 87,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PrefixExamplesLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `prefixExamples_representatives` says the selected prefix pairs represent all observed arrangements without stating that exact-match representation is relative to `wanted`. Fix: state that the selected prefix pairs represent all arrangements observed at limit `n` with successor `s` for the requested reply `wanted`."
+    },
+    {
+      "id": "20261227T045046Z-bd4efbb7#2",
+      "line": 149,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PrefixExamplesLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `prefixExamples_map_representatives` omits the ranking quantifier, the pairing with `s` for `wanted`, and the invalid-sample and varying-successor cases in which the theorem makes no claim. Fix: state the ranking quantifier, the `s`-paired representation for `wanted`, and that invalid samples or order-dependent successors give no claim."
+    },
+    {
+      "id": "20261227T045046Z-bd4efbb7#3",
+      "line": 9,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PrefixExamples.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The module docstring is a noun phrase that gives no reason for the module and refers to a projected ranking that this file does not define. Fix: write a short active sentence stating what `PrefixExamples` selects for a ranking and why."
+    },
+    {
+      "id": "20261227T045046Z-bd4efbb7#4",
+      "line": 19,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PrefixExamples.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `prefixExamples` describes how the list is built without stating why those up to three prefixes are chosen. Fix: state that at most three prefixes suffice to witness prefix diversity and whether `wanted` is realizable without enumerating all arrangements."
+    },
+    {
+      "id": "20261227T045046Z-bd4efbb7#5",
+      "line": 15,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/PrefixExamplesLaws.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The module docstring is a noun phrase rather than an active sentence stating what the module proves and why. Fix: write a short active sentence stating that this module proves the size, distinctness and representation laws of `prefixExamples` to replace full arrangement enumeration."
+    },
+    {
+      "id": "20261227T045046Z-bd4efbb7#6",
+      "line": 538,
+      "path": "plans/20261227-exploration.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status entry assumes the new checks are an unnamed action item (\"Check matches outside the first two witnesses\"), but current reality is that `PairPrefixExamples` already runs them and `AGENTS.md` requires naming the tests in the status file. Fix: name `PairPrefixExamples` as the test that checks those three cases."
+    }
+  ],
+  "id": "20261227T045046Z-bd4efbb7",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "8be8e743e0b191398b80ea8b8135095e4ccb3d69..bd4efbb70f1ca3b5083e3daa6a3e80f4cb284082",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
