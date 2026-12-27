@@ -75,3 +75,15 @@ include repeated values and the empty ordering. A thousand-row example
 stops after the first or second order. RequestEvidence checks the producer's
 current site, occurrence sequence, answer type, domain and fixed external
 input. Recognition of production sites remains with the producer.
+
+## S2 clock demand
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Values.DateTime.StepClock allocates native step identities and keeps
+a separate cache of once-only results. Demand checks inspect the actual
+arguments, including the format of strftime. The date laws compare a
+call directly with the ordinary evaluator and justify omitted time for
+a fixed date. Integration with expression evaluation and row delivery
+remains open.
