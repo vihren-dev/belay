@@ -4,6 +4,9 @@ defaultTargets = ["Belay.Core"]
 
 [[lean_lib]]
 name = "Belay.Core"
+# Load Core with the shared dependencies before the precompiled surface.
+# Explicit globs below already include the root module and every child.
+roots = []
 globs = [
   "Belay.Core",
   "Belay.Core.Effects",
