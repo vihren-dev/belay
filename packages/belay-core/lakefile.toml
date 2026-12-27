@@ -26,6 +26,10 @@ globs = [
   "Belay.Core.Nondeterminism.Results",
   "Belay.Core.Nondeterminism.Transfer",
   "Belay.Core.Symbolic",
+  "Belay.Core.Symbolic.Evidence",
   "Belay.Core.Symbolic.Exec",
   "Belay.Core.Symbolic.Frame",
+  "Belay.Core.Symbolic.History",
+  "Belay.Core.Symbolic.Representatives",
+  "Belay.Core.Symbolic.Selection",
 ]

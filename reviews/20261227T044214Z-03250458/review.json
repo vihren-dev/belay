@@ -1,0 +1,48 @@
+{
+  "caller": "codex",
+  "commit": "0325045843cc2af36e4596cbd991093798881193",
+  "date": "2026-12-27T04:42:14+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-core/Belay/Core/Symbolic/Representatives.lean",
+    "packages/belay-core/Belay/Core/Symbolic.lean",
+    "packages/belay-core/lakefile.toml",
+    "plans/20261227-exploration.status.md",
+    "tests/model/Core/HistoryExamples.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261227T044214Z-03250458#1",
+      "line": 58,
+      "path": "packages/belay-core/Belay/Core/Symbolic/Representatives.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The plain-words restatement of `describes` omits the `Representatives` assumption that the selected executions represent the full set for that recording. Fix: state in the docstring of `describes` that the implication holds when the selected subset satisfies `Representatives` for the full set and recording."
+    }
+  ],
+  "id": "20261227T044214Z-03250458",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "588b70da8ad0b8808f3203037b7894ee54361cf1..0325045843cc2af36e4596cbd991093798881193",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

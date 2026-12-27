@@ -528,3 +528,40 @@ on that branch. It does not license a new fast path for rule programs.
 ExplorationDifferential follows a cascading DELETE through a TEMP trigger
 that modifies a delayed copy. It compares all histories and distinguishes
 the same key action without the trigger.
+
+## S5 observation evidence
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Core.Symbolic.Evidence tracks matching separately from discovery of two
+distinct replies. Its validity relation uses a nonempty family of input
+completions and common observations. The verdict laws use only observation
+coverage. They do not assume that a matching successor survived.
+EvidenceExamples checks the difference between clock uncertainty and
+engine choice. Relating the summary to a whole history remains separate.
+
+## S5 history invariant
+
+History relates retained possibilities to the original prefix for every
+completion. The generic advance law keeps the pre-filter observations
+separate from matching successor states and conjoins incoming coverage
+with each flag independently. The tests lose a state behind a shared
+reply and check both later verdicts remain undecided without more evidence.
+
+## S5 bounded retention
+
+Selection folds projected executions once, recording matches even after
+the last available state slot. Selection.collect_correct proves the
+summary and both directions of retention when no matching state overflows.
+Selection.Correct.history transports the two history guarantees through
+this filter. HistoryExamples checks a zero budget, a late different answer
+and two distinct successors behind one reply.
+
+## S5 representative replies
+
+Representatives permits a compact selection of executions for a fixed
+recording. Preserve every matching successor, keep only genuine pairs
+and account for all replies or show two distinct replies. Selecting
+over this subset gives a correct summary of the full set. The laws
+compose over a family of input states.
