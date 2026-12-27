@@ -8,6 +8,8 @@ public import Belay.Sqlite.Model.Values.Core.Profile
 public import Belay.Sqlite.Model.Values.Core.Requests
 public import Belay.Sqlite.Model.Values.Core.Schema
 public import Belay.Sqlite.Model.Values.DateTime.Core
+public import Belay.Sqlite.Model.Values.DateTime.Demand
+public import Belay.Sqlite.Model.Values.DateTime.StepClock
 public import Belay.Sqlite.Model.Values.DateTime.Formatting
 public import Belay.Sqlite.Model.Values.DateTime.Functions
 public import Belay.Sqlite.Model.Values.Json.Build

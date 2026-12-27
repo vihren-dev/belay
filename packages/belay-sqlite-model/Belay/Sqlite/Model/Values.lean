@@ -4,6 +4,8 @@ public import Belay.Sqlite.Model.Values.Core.RequestLaws
 
 public import Belay.Sqlite.Model.Values.Core.ValueLaws
 public import Belay.Sqlite.Model.Values.DateTime.FunctionLaws
+public import Belay.Sqlite.Model.Values.DateTime.DemandLaws
+public import Belay.Sqlite.Model.Values.DateTime.StepClockLaws
 public import Belay.Sqlite.Model.Values.Exec
 public import Belay.Sqlite.Model.Values.Json.FunctionLaws
 public import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
