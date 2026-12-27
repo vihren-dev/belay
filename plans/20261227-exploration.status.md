@@ -381,3 +381,36 @@ duplicates and order. The proof assumes no private edit or commit, no
 rules and a patch missing the target. WriteIncompleteLaws extends this
 to incomplete attempts and preserves the leading gap. Publication
 to other handles remains separate.
+
+## S3 full projections and counts
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+WholeBagLaws and WholeRankLaws preserve multiplicity and tied orders.
+WholeReadLaws relates the ordinary results across payload permutations.
+WholePayloadLaws and WholeFrameLaws connect that agreement to actual
+installation and search_keyless_exact for a plain table lookup and
+a well-formed successor under the stated read conditions. Sample
+order can change. Permitted observations stay the same.
+
+## S2 selected session scans
+
+SqliteSystem.scanCall? uses the active direct or prepared program and
+journal admission before reading. A host stop retains the delivered
+prefix and allows cleanup without another clock reading. Missing input
+returns no successor. This interface describes one supplied order.
+Enumeration and the consumer protocol remain separate.
+
+## S3 SQL transfer
+
+ProbeSqlLaws derives residual point-read agreement from each probe's
+SQL execution. WriteSessionLaws transports INSERT SELECT through the
+journal and peer publication, then applies this to grouped search under
+explicit target, scan and file agreement. GroupedInsertLaws now permits
+the active handle to differ from the original one after compilation.
+DelayedLayoutLaws and CopyStorageLaws connect fresh idle MAIN copies to
+ordinary published attempts or an explicit initial gap. The storage law
+requires freshness only at addressed images and distinct schema slots.
+These conditional laws leave the dispatch checks and other write forms
+to validate separately.
