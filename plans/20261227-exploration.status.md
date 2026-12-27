@@ -357,3 +357,27 @@ for any budget. Successful migration without a rename retains the old
 components. The grouped branch does one evaluation and keeps alternatives
 paired with their resulting system. This theorem still assumes transfer
 of each prior layout through the ordinary call.
+
+## S3 materialization orders
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+ReassignedRowsLaws separates rowid admission from value admission for
+fresh tables. MaterializeEffectLaws and MaterializeRunLaws connect each
+permutation of the converted rows to an ordinary CTAS effect. Under the
+stated focus, clock and eligibility assumptions, delayCopy_attempts
+identifies the witness, locations and published alternatives or the
+first incomplete attempt. Relating every resulting system to patch
+installation remains separate.
+
+## S3 write publication
+
+WriteStepLaws distinguishes visible and saved transformations through
+advanceRun. WritePublishLaws tracks the choice across every schema slot
+on rollback. WriteFinishLaws proves ready_insertSelect_install for the
+actual ready attempts with matching dependencies, preserving failures,
+duplicates and order. The proof assumes no private edit or commit, no
+rules and a patch missing the target. WriteIncompleteLaws extends this
+to incomplete attempts and preserves the leading gap. Publication
+to other handles remains separate.
