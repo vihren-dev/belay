@@ -129,3 +129,14 @@ results and permission. Execution.Dispatch.QueryFootprint maps current
 reads to physical tables. An unrelated nested query can keep both copies.
 A nested read of either copy still needs ordinary expansion. The map from
 system frames to lookup agreement remains a separate proof obligation.
+
+## S2 projection delivery
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Query.Eval.StepDelivery shares a step across projected columns, advances
+after each streamed row and fully produces a buffer before exposing it.
+StepDeliveryExamples checks skipped rows, missing evidence, early stops
+and producer faults. The caller still supplies the resolved producer,
+site schedule and arrival order. SQL integration remains open.

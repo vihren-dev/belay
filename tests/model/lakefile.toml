@@ -257,6 +257,7 @@ globs = [
   "Shared.Execution.RowOrderExamples",
   "Values.DateTime.Examples",
   "Values.DateTime.ModifierExamples",
+  "Values.DateTime.StepDeliveryExamples",
   "Values.DateTime.StepExamples",
   "Values.DateTime.StrftimeExamples",
   "Values.DateTime.TimedRowExamples",
