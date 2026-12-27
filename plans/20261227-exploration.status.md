@@ -238,3 +238,16 @@ two rebuilds and checks refusal on a dependent write or differing counters.
 GroupLaws proves that grouping one recorded call on one system preserves
 the complete set of reply and successor pairs and produces a well-formed
 component. Transfer through older components remains separate work.
+
+## S2 scan delivery
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+StreamScan uses the actual focused database, frame, counters, parameters
+and producer-selected order. It retains partial delivery and reports a
+whole observation only for a complete answer. The same read publication
+function is used by the SELECT transfer laws. StreamScanExamples swaps a
+clock-dependent row and a NULL, checks a missing second reading and a
+host stop, and rejects duplicate or omitted occurrences. The caller still
+owns order enumeration, journal admission and host cleanup.
