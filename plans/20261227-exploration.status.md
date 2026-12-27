@@ -676,3 +676,37 @@ RowFrontier.checkJoint_history combines the statement and probe
 semantics at the same successor and environmental completion.
 RowDeliveryExamples checks crossed fields are forbidden, missing
 fields remain undecided and a complete match retains the correct state.
+
+## S5 public starting assumptions
+
+The ten pinned Nix suites passed 787 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Belay.Sqlite.Exploration accepts one database, an existing system or a
+nonempty list of alternatives. The state constructor and compact slots
+are private. Successful initialization denotes exactly the given systems.
+ExplorationStart checks identifier collisions, absent backing files,
+initial counters and preservation of two alternatives.
+
+## S5 downstream linking
+
+Declare Core through its explicit module list. With a single default
+root Lake classifies the shared object as a plugin and loads it after
+the public surface, which now references the invocation allocator.
+Preserve the library name and load Core as a shared dependency.
+
+## S5 inspection through the public state
+
+State.checkInspection reserves an invocation ID, checks the requested
+fields and returns a restricted state. Prove definitive verdicts against
+the original interaction and carry the invariant to the next call.
+ExplorationStart checks branching, narrowing, duplicate IDs and the
+first unresolved gap after losing a counter.
+
+## S5 direct statements
+
+State.check and State.checkDirect compare complete direct calls.
+The public composition theorem assumes transfer and well-formed
+successors for each reachable search. ExplorationStart compares the
+Alice/Bob history with ordinary execution and checks a zero retention
+bound. General dispatch discharge and operation-level budgets remain.

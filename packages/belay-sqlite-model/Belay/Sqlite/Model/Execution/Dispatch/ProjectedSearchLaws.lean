@@ -99,16 +99,14 @@ theorem expand_observations (result : RowSearch) (p : ReplyProjection α β)
     obtain ⟨d, hit, state⟩ := (meaning_expand out c p stop permits a s).mpr ⟨represented, reply⟩
     exact ⟨d, ⟨(out, c), mem, hit⟩, state⟩
 
-/-- For every projection and stop, each member of {name}`observations`
-has a concrete successor provided every candidate in {name}`replies`
-is well formed. This is vacuous for an empty observation set.
-Proof sketch: every descriptor preserves its paired successor. Apply
-{name}`RowCandidate.witness_mem` to that same candidate. -/
-theorem live (r : RowSearch) (p : ReplyProjection α β) (stop : Option Nat)
+/-- Each observed successor is well formed when all supplied candidates
+are well formed, for any projection and stop. No witness is needed for
+an empty set. Proof sketch: recover the paired slot in each output case. -/
+theorem observed_wellFormed (r : RowSearch) (p : ReplyProjection α β) (stop : Option Nat)
     (wf : ∀ out c, (out, c) ∈ r.replies →
       LayoutAssignment.WellFormed c.components c.system)
     (a : β) (d : RowCandidate) (mem : r.observations p stop (a, d)) :
-    ∃ t, RowCandidate.representation.γ d t := by
+    LayoutAssignment.WellFormed d.components d.system := by
   obtain ⟨⟨out, c⟩, hit, answer⟩ := mem
   have eq : d = c := by
     change p.meaning stop c _ (ReplyProjection.sampled out) (a, d) at answer
@@ -119,7 +117,19 @@ theorem live (r : RowSearch) (p : ReplyProjection α β) (stop : Option Nat)
     | done _ | error _ => exact congrArg Prod.snd answer
     | unmodeled _ => contradiction
   subst d
-  exact ⟨_, c.witness_mem (wf out c hit)⟩
+  exact wf out c hit
+
+/-- For every projection and stop, each member of {name}`observations`
+has a concrete successor provided every candidate in {name}`replies`
+is well formed. This is vacuous for an empty observation set.
+Proof sketch: every descriptor preserves its paired successor. Apply
+{name}`RowCandidate.witness_mem` to that same candidate. -/
+theorem live (r : RowSearch) (p : ReplyProjection α β) (stop : Option Nat)
+    (wf : ∀ out c, (out, c) ∈ r.replies →
+      LayoutAssignment.WellFormed c.components c.system)
+    (a : β) (d : RowCandidate) (mem : r.observations p stop (a, d)) :
+    ∃ t, RowCandidate.representation.γ d t := by
+  exact ⟨_, d.witness_mem (r.observed_wellFormed p stop wf a d mem)⟩
 
 /-- Assume a valid input history over an inhabited completion type
 and well-formed candidates returned for each input. Assume per-input

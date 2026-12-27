@@ -80,6 +80,11 @@ def test_sqlite_program_runs_on_selected_handles(runtime_root: Path, tmp_path: P
     check_module_chain(runtime_root, tmp_path, (("MaterializationRuns", 0),))
 
 
+def test_initial_exploration_systems(runtime_root: Path, tmp_path: Path) -> None:
+    """Exercise startAlternatives, State.checkInspection and State.check in Belay.Sqlite.Exploration."""
+    check_module_chain(runtime_root, tmp_path, (("ExplorationStart", 0),))
+
+
 def test_search_preserves_trace_successor_pairs(runtime_root: Path, tmp_path: Path) -> None:
     """Compare RowCandidate.search with sessionCoverage and detect an omitted read dependency."""
     check_module_chain(runtime_root, tmp_path, (("ExplorationDifferential", 0),), timeout=120)

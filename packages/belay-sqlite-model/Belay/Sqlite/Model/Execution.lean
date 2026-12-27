@@ -148,6 +148,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionObservation
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionObservationLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.InspectFrontier
 public import Belay.Sqlite.Model.Execution.Dispatch.InspectFrontierLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.FrontierInvariant
 public import Belay.Sqlite.Model.Execution.Dispatch.JointReply
 public import Belay.Sqlite.Model.Execution.Dispatch.JointReplyLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.JointStep

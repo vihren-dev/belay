@@ -152,6 +152,7 @@ globs = [
   "Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySelectedStatementLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.FreeCopyLaws",
+  "Belay.Sqlite.Model.Execution.Dispatch.FrontierInvariant",
   "Belay.Sqlite.Model.Execution.Dispatch.GroupLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.GroupedInsertLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.InSubqueryLaws",
