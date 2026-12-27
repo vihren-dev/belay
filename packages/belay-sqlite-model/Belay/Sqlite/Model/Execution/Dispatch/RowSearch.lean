@@ -3,6 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.RowTransactions
 public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
 public import Belay.Sqlite.Model.Execution.Dispatch.CorrelatedPoints
+public import Belay.Sqlite.Model.Execution.Dispatch.FiniteTransfer
 import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
@@ -162,6 +163,47 @@ private def pointSearch (groups : List RowGroup) (s : SqliteSystem) (id : Int)
       { probes := count, evaluations := probes.length }⟩)
   return (0, none)
 
+/-- Retain independent finite alternatives across a plain insert or a
+catalog edit on a single idle connection. A rename follows the original
+catalog positions. Any dependency or nonlocal effect must fall back. -/
+private def finiteStep (c : RowCandidate) (id : Int) (h : SqliteHandle) (plan : SchemaPlan)
+    (budget : Nat) (step : SqliteSystem → SystemStep × List SystemExecution) : Option RowSearch := do
+  let [(owner, _)] := c.system.handles | none
+  guard (owner == id && h.statements.isEmpty && h.session.state.snapshot.isNone &&
+    h.access == .unlocked && plan.slot == .main && !plan.checkAll)
+  let held := (← c.components.mapM SqliteComponent.finiteLocations).flatten
+  let db := h.session.state.database.main
+  guard (held.all fun loc => match loc.image with
+    | .live who slot => who == id && slot == .main
+    | .file path => h.file == some path
+    | .saved .. => false)
+  let (target, renamed) ← match plan.statement with
+    | .insertSelect .. => do
+      let touched ← plan.independentInsert id h c.system held
+      some (some touched, none)
+    | .createTable .. => some (none, none)
+    | .drop positions none => do
+      guard (held.all fun loc => (db.catalog.findTable loc.name).any fun t =>
+        !positions.contains t.1)
+      some (none, none)
+    | .rewrite catalog => some (none, some catalog)
+    | .begin | .rollback | .commit | .setting .. | .createView .. | .createTrigger ..
+    | .createIndex .. | .addColumn .. | .drop .. | .dropColumn .. | .insert ..
+    | .update .. | .upsert .. | .delete .. | .createTableAs .. | .prepareError ..
+    | .query .. => none
+  let result := step c.system
+  let grouped : Option RowSearch := do
+    let (.continued (.done n) next rest, []) := result | none
+    let keep ← c.components.mapM (SqliteComponent.moveFinite c.system next db.catalog renamed)
+    let added ← match target with
+      | none => if rest.isEmpty then some [] else none
+      | some locations => SystemExecution.groupLayouts ⟨.done n, next⟩ rest locations
+    return ⟨[(.done n, ⟨next, added ++ keep⟩)], none, { evaluations := 1 }⟩
+  if let some found := grouped then return found
+  if c.components.isEmpty then return RowSearch.concrete result
+  let fallback := c.fallback budget step
+  return { fallback with work := { fallback.work with evaluations := 1 + fallback.work.evaluations } }
+
 /-- Run one request against all components. For example, two independent
 free copies can retain both assignments until a point read selects one.
 Use the budget to limit point expansion and whole-layout fallback. -/
@@ -172,6 +214,8 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
   let step := fun (sys : SqliteSystem) => sys.recordedCall id key context clock index sql params
   let some (h, p) := s.activeProgram id key context sql | return c.fallback budget step
   let plan := p.livePlan h
+  if (plan.statement matches .insertSelect ..) || c.components.any (· matches .alternatives _) then
+    if let some result := finiteStep c id h plan budget step then return result
   let some groups := c.components.mapM (fun
       | .permutation g => some g
       | .alternatives _ => none) | return c.fallback budget step
