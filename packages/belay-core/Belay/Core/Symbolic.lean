@@ -2,7 +2,11 @@ module
 
 public import Belay.Core.Nondeterminism
 public import Belay.Core.Symbolic.Exec
+public import Belay.Core.Symbolic.Evidence
 public import Belay.Core.Symbolic.Frame
+public import Belay.Core.Symbolic.History
+public import Belay.Core.Symbolic.Representatives
+public import Belay.Core.Symbolic.Selection
 
 public section
 
