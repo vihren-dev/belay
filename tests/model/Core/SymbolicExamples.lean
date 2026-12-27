@@ -55,3 +55,42 @@ example (b : Bool) : ¬ bit.frontier (pin true none >>= pin false) b := by
     simp [ht] at hf
 
 end SymbolicExamples
+
+namespace SymbolicExamples
+
+open Belay Belay.Core Belay.Core.Symbolic
+
+/-- Check the product and union on a pair of correlated bits. A component
+sets both bits together. Regrouping must preserve that dependence. -/
+private def joint (pin : Option Bool) (_ : Bool × Bool) : ND (Bool × Bool) :=
+  fun result => result.1 = result.2 ∧ bit.γ pin result.1
+
+/-- Check {name}`regroup` and {name}`denote` on two states with equal bits.
+Proof sketch: the joint relation admits precisely the two diagonal pairs. -/
+example (start : Bool × Bool) :
+    denote joint [⟨start, [some false]⟩, ⟨start, [some true]⟩] =
+      denote joint [⟨start, [none]⟩] := by
+  apply regroup [] []
+  intro a b
+  cases b.1 <;> simp [joint, bit] <;> grind
+
+/-- Check {name}`denote_iff` and {name}`product` exclude mixed pairs on the diagonal. -/
+example (start : Bool × Bool) (x : Bool) : ¬ denote joint [⟨start, [none]⟩] (x, !x) := by
+  rw [denote_iff]
+  cases x <;> simp [product, ND.bind_apply, joint]
+
+/- In collect a rejected probe consumes the only unit. The next answer stays unknown. -/
+#guard (collect id [none, some true] 1).reason == .budget
+#guard (collect id [none, some true] 1).evidence == []
+#guard (collect id [none, some true] 2).evidence == [true]
+
+#guard (collect id [none, some true] 2).reason == .exhausted
+
+/-- Check {name}`foldAnswers` stops before the next answer and preserves unused work. -/
+private def early := foldAnswers some (fun _ x => .stop x) [true, false] 3 false
+
+#guard early.reason == .consumer
+#guard early.evidence
+#guard early.remaining == 2
+
+end SymbolicExamples
