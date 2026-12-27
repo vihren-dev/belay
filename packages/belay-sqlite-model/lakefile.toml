@@ -104,6 +104,7 @@ globs = [
   "Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep",
   "Belay.Sqlite.Model.Execution.Dispatch.ControlRuleLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.CopyLaws",
+  "Belay.Sqlite.Model.Execution.Dispatch.CorrelatedPoints",
   "Belay.Sqlite.Model.Execution.Dispatch.Coverage",
   "Belay.Sqlite.Model.Execution.Dispatch.CoverageLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.CreateIndexSuccessLaws",
