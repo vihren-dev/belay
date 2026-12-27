@@ -1,3 +1,4 @@
+import Belay.Core.Effects
 import Belay.Sqlite.Model
 
 set_option doc.verso true
@@ -29,8 +30,8 @@ private def scan : Query where
 private def now : List Value := [.text [110,111,119]]
 /-- Deliver two matching rows with an optional host stop. -/
 private def run (source : StepClock.Source) (stop : Option Nat := none) : Option StepProjection.Output := do
-  let some p := scan.stepProjection { EvalContext.plain 0 with parameters := now } source | none
-  some (p.deliver .stream start [now, now] stop)
+  let some p := scan.stepProjection { EvalContext.plain 0 with parameters := now } | none
+  some (p.deliver source .stream start [now, now] stop)
 /-- Answer the first step only. -/
 private def partialRead := StepClock.fromReadings fun id =>
   if id == start.question.id then some 210866760000000 else none
@@ -129,5 +130,44 @@ private def call (s : SqliteSystem) (source : StepClock.Source) (stop : Option N
 #guard match call (session false) both none with
   | some ⟨o, some _⟩ => o.whole?.isSome && o.rows == [[.integer 0, .integer 0], [.integer 0, .integer 2]]
   | _ => false
+
+/-- No nested execution is needed in this single-table example. -/
+private inductive NoScope : Type → Type → Type 1
+
+/-- Supply only the demanded time and reject unrelated environmental requests. -/
+private def environment (read : StepClock.Source) : Inputs SqliteRequest.semantics RequestId where
+  read := fun {X} q => by
+    rcases q with ⟨i, k⟩
+    cases k with
+    | clock => exact read ⟨i, .clock⟩
+    | randomBytes | permutation | select => exact none
+  missing := id
+
+/-- Choose the default legal order for each engine question. -/
+private def policy : Policy SqliteRequest.semantics := fun q engine =>
+  let known := q.kind.sample_isSome_iff.mpr engine
+  ⟨q.kind.sample.get known, q.kind.sample_sound (Option.some_get known).symm⟩
+
+/-- Run one request program without reading beyond this host operation. -/
+private def interpret {α : Type} (read : StepClock.Source)
+    (prog : Program (Operations SqliteRequest Unit Unit RequestId) NoScope α) :=
+  prog.fold ((environment read).concrete policy (fun {_ _} op => nomatch op)) ()
+
+/-- Check {name}`ScanInput.openCursor` and {name}`ScanCursor.step` through
+the ordinary handler. Opening does not read time. Step one returns a
+row even when the environment cannot supply step two. Resuming the same
+cursor with the second input leaves the cached first column unchanged. -/
+private def resume : Bool := Id.run do
+  let some input := plan.scanInput? c now | return false
+  let .ret (.ok (some cursor)) _ := interpret (fun _ => none)
+    (input.openCursor RequestRoots.empty.automatic.1) | return false
+  let .ret (.ok (.row a next)) _ := interpret partialRead cursor.step | return false
+  let .unsupported missing := interpret partialRead next.step | return false
+  let .ret (.ok (.row b last)) _ := interpret both next.step | return false
+  let .ret (.ok .done) _ := interpret (fun _ => none) last.step | return false
+  return a == [.integer 0, .integer 0] && b == [.integer 0, .integer 2] &&
+    missing == start.advance.question.id
+
+#guard resume
 
 end StreamScanExamples

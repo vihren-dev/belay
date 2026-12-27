@@ -102,7 +102,7 @@ private theorem install_published_orders (f : Lookup) (s : SqliteSystem) (id : I
 from an idle session, require journal admission, local execution without
 a private edit, successful focus, known time and counters and successful
 scans. Assume installation misses the destination and the scans agree
-on catalogs and dependencies. For any backing file, the actor's MAIN
+on catalogs and satisfy {name}`Resolved.Query.InsertReads`. For any backing file, the actor's MAIN
 and the peer images in {name}`Mirrors` must transform every database
 as the file does. Then {name}`SystemStep.reported` after installation
 lists the same outputs in order with each corresponding installed
@@ -133,7 +133,7 @@ theorem recordedCall_insertSelect_install (f : Lookup)
     (other : scanFrame (p.livePlan h).inputs (onConnection f id h.session).state.database
       (onFocus f id (p.livePlan h).slot t).state.database = .ok second)
     (source : second.catalog = first.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees second first none none)
+    (reads : q.InsertReads subs params second first)
     (agree : ∀ file, h.file = some file → ∀ db,
       database f (.live id .main) db = database f (.file file) db ∧ Mirrors f s id file db) :
     SystemStep.reported ((install f s).recordedCall id key ctx clock index sql params) =
@@ -238,6 +238,7 @@ theorem RowCandidate.search_insert_sql (c : RowCandidate)
   have off : h.session.state.snapshot = none := by simpa using idle.2.1
   exact SqliteSystem.reported_install_iff (lookup a) (x := ⟨.done n, next⟩) ran
     (SqliteSystem.recordedCall_insertSelect_install (lookup a) active clock index params off
-      access focus localOnly edit insert miss time counts scan other source reads agree) y
+      access focus localOnly edit insert miss time counts scan other source
+      (.of_dependencies source reads) agree) y
 
 end Belay.Sqlite.Model

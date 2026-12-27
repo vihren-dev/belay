@@ -146,7 +146,7 @@ namespace Belay.Sqlite.Model.SchemaPlan
 open LayoutAssignment
 
 /-- For every row lookup, handle ID and ready rule-free INSERT SELECT with successful local focus,
-known inputs and agreement on the scan catalog and dependencies, assume
+known inputs, equal scan catalogs and {name}`Resolved.Query.InsertReads`, assume
 the patch misses the target, transaction presence agrees, and the plan
 has no commit or private edit. The patched attempts equal the original
 attempts with every successful observation transformed by {name}`onWrite` in order.
@@ -168,7 +168,7 @@ theorem ready_insertSelect_install (p : SchemaPlan) (f : Lookup) (id : Int)
     (other : scanFrame p.inputs (onConnection f id c).state.database
       (onFocus f id p.slot target).state.database = .ok second)
     (source : second.catalog = first.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees second first none none)
+    (reads : q.InsertReads subs params second first)
     (ready : (target.state.statementRun value params p.statement none first
       (some c.state.database)).ready = true)
     (ordinary : p.statement.commits = false) (edit : p.privateEdit = none)
@@ -184,7 +184,7 @@ theorem ready_insertSelect_install (p : SchemaPlan) (f : Lookup) (id : Int)
   apply List.map_congr_left
   intro alt member
   exact finish_insertSelect f id p profile c target ordinary edit snap index value params pos cells q
-    clauses returning algorithm subs first second ((q.dependencies_iff ..).mp reads).2 alt
+    clauses returning algorithm subs first second reads.nested alt
     (insertSelect_solo target.state value params pos cells q clauses returning algorithm subs first
       (some c.state.database) alt member)
 

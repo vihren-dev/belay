@@ -43,7 +43,7 @@ private def column : Output × Nat → Option (List Nat × Expr)
 For example, unixepoch of a parameter is saved, while unixepoch of a
 column is evaluated on each reached row. A filter must be clock free
 and total. Return {name}`none` for plans requiring a different schedule. -/
-def Query.stepProjection (q : Query) (ctx : EvalContext) (source : StepClock.Source) :
+def Query.stepProjection (q : Query) (ctx : EvalContext) :
     Option StepProjection := do
   if !(q.scansRows && q.having.isNone && q.limit.isNone &&
     q.limitParameter.isNone && q.offsetParameter.isNone) then return ← none
@@ -51,7 +51,7 @@ def Query.stepProjection (q : Query) (ctx : EvalContext) (source : StepClock.Sou
   if !(q.filter.all fun e => eligible e && !e.readsClock) then return ← none
   let some columns := q.columns.zipIdx.mapM column | none
   return {
-    columns, source
+    columns
     cached := fun _ e => e.onceInScan
     context := fun cells => do
       guard (q.filter.all fun e => truthy (e.evaluate ctx cells).1)

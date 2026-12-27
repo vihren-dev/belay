@@ -106,5 +106,98 @@ theorem date_value {s t : StepClock α} {source : Source} {ms : Int}
   | false => rw [date_free s source f args h ms]; rfl
   | true => simp [date, h, ok, Except.map]
 
+
+/-- For every step clock there is a request scope in which allocation
+with tag zero and site zero yields the path of {name}`question`.
+Proof sketch: project the
+allocated path from the clock question. -/
+theorem question_site {α : Type} (s : StepClock α) :
+    ∃ root : Belay.Core.Effects.RequestScope, s.question.id.path = (root.allocate 0 0).1 :=
+  ⟨s.root, rfl⟩
+
+
+/-- For any step and site, advancing the native step retains the same
+cached value or absence. Proof sketch: the root advances and the current
+reading clears, while the stored site list remains unchanged. -/
+theorem lookup_advance {α : Type} (s : StepClock α) (site : List Nat) :
+    s.advance.lookup site = s.lookup site := by rfl
+
+variable {β : Type} {a b : Source}
+/-- For each starting clock, a present first reading at {name}`question`
+differing from the second lookup imposes no condition. Otherwise, success
+requires the same value and clock in both runs and an unchanged question.
+Failure identifies that question and requires an absent first reading.
+Then the second run is unconstrained if its reading is present and must
+fail with the same identifier if its reading is absent. -/
+@[expose] def LocalRead (a b : Source)
+    (x y : StepClock α → Except RequestId (β × StepClock α)) : Prop :=
+  ∀ s, (a s.question = none ∨ a s.question = b s.question) →
+    match x s with
+    | .ok (v, t) => y s = .ok (v, t) ∧ t.question = s.question
+    | .error i => i = s.question.id ∧ a s.question = none ∧
+        (b s.question = none → y s = .error i)
+
+/-- Every value computed solely from the current reading satisfies
+{name}`LocalRead`. Proof sketch: a cached reading fixes the answer.
+Otherwise compare the two source lookups. -/
+theorem local_demand (a b : Source) (f : Int → β) :
+    LocalRead a b (fun s : StepClock α => do
+      let (ms, t) ← s.demand a
+      return (f ms, t)) (fun s => do
+      let (ms, t) ← s.demand b
+      return (f ms, t)) := by
+  intro s agree
+  cases current : s.current with
+  | some => simp only [demand, current, bind, Except.bind]; exact ⟨rfl, rfl⟩
+  | none =>
+    cases ha : a s.question with
+    | none =>
+      simp only [demand, current, ha, bind, Except.bind]
+      exact ⟨trivial, trivial, fun missing => by rw [missing]⟩
+    | some v =>
+      have hb := (agree.resolve_left (by simp [ha])).symm.trans ha
+      simp only [demand, current, ha, hb, bind, Except.bind]
+      exact ⟨rfl, rfl⟩
+
+/-- For every pair of sources, date function and argument list, evaluating
+{name}`date` with each source satisfies {name}`LocalRead`.
+Proof sketch: time-independent calls are constant. The others use
+{name}`local_demand`. -/
+theorem local_date (a b : Source) (f : Resolved.DateFunction) (args : List Value) :
+    LocalRead a b (fun s : StepClock Value => s.date a f args)
+      (fun s => s.date b f args) := by
+  by_cases reads : f.demands args = true
+  · have eq (z : Source) : (fun s : StepClock Value => s.date z f args) =
+        (fun s => do
+          let (ms, t) ← s.demand z
+          return (f.value ms args, t)) := by
+      funext s
+      simp only [date, reads, ↓reduceIte]
+      cases s.demand z <;> rfl
+    rw [eq a, eq b]
+    exact local_demand a b (fun ms => f.value ms args)
+  · simp only [date, reads]
+    exact fun _ _ => ⟨rfl, rfl⟩
+
+/-- A once cache preserves {name}`LocalRead` for every site. Proof sketch:
+a hit reads no input and saving a new value keeps the question unchanged. -/
+theorem LocalRead.once {x y : StepClock α → Except RequestId (α × StepClock α)}
+    (ok : LocalRead a b x y) (site : List Nat) :
+    LocalRead a b (fun s => s.once site x) (fun s => s.once site y) := by
+  intro s agree
+  have h := ok s agree
+  cases cache : s.saved.lookup site <;> simp only [StepClock.once, cache]
+  case some => exact ⟨trivial, trivial⟩
+  case none =>
+    cases eq : x s with
+    | error i =>
+      rw [eq] at h
+      exact ⟨h.1, h.2.1, fun missing => by rw [h.2.2 missing]⟩
+    | ok pair =>
+      rcases pair with ⟨v,t⟩
+      rw [eq] at h
+      rw [h.1]
+      exact ⟨rfl, h.2⟩
+
 end StepClock
 end Belay.Sqlite.Model

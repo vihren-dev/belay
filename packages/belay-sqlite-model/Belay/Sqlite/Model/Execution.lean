@@ -28,6 +28,7 @@ public import Belay.Sqlite.Model.Execution.Claims.SelectOutputShapeLaws
 public import Belay.Sqlite.Model.Execution.Claims.SelectStatementLaws
 public import Belay.Sqlite.Model.Execution.Claims.TwoStateResultLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.AddColumnPlainStepLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.CursorStepLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.WholeFrameLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.WholePayloadLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedCatalogLaws
@@ -124,6 +125,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.PointFrameLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.QueryFrameLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.QueryTargetLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadAttemptLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.CursorOrderLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ScanCursor
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionScan
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadSessionLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ReadTransferLaws

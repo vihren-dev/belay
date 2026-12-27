@@ -1,0 +1,120 @@
+{
+  "caller": "codex",
+  "commit": "e45b7331ea1ba7e428571eaa1267f64e5365bc97",
+  "date": "2026-12-27T04:03:19+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/CursorReplyLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/CursorStepLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScanCursor.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExpressionDemandLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/ProjectionDemandLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/DateTime/ClockSourceLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/DateTime/StepClockLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261227-exploration.status.md"
+  ],
+  "findings": [
+    {
+      "id": "20261227T040319Z-e45b7331#1",
+      "line": 21,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/DateTime/ClockSourceLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `LocalRead` omits the quantifier over the starting clock `s`, the `a s.question = none` conjunct in the error branch, and the cases where the proposition requires nothing (`a s.question` present and different from `b s.question`, or an error when `b s.question` is present). Fix: Restate `LocalRead` with its quantifier, source assumption, all error conjuncts, and each case in which it requires nothing."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#2",
+      "line": 53,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/DateTime/ClockSourceLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `local_date` states only that missing requests are limited to the current question instead of restating that `StepClock.date` satisfies `LocalRead` across both sources `a` and `b`. Fix: Restate that `{name}`StepClock.date`` satisfies `{name}`LocalRead`` for all sources `a` and `b`, date functions `f`, and argument lists `args`."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#3",
+      "line": 20,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExpressionDemandLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `LocalEval` phrases its assumption on `a s.question` and `b s.question` as a conclusion, omits `a s.question = none` from the missing-input branch, and omits the cases where `LocalEval` requires nothing. Fix: Restate `LocalEval` with its universal quantifier, source assumption, all missing-input conjuncts, and each case in which it requires nothing."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#4",
+      "line": 29,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExpressionDemandLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstrings of `LocalEval.ret`, `LocalEval.fault`, and `LocalEval.state` describe single-run behavior instead of restating their `LocalEval` formulas over sources `a` and `b` with checked `{name}` references. Fix: Restate each theorem in terms of `{name}`LocalEval`` for all sources `a` and `b`, and include a one-sentence proof sketch since other proofs use them."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#5",
+      "line": 48,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/CursorReplyLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `step_row` omits the filtered-prefix cursor assumptions, state preservation, and `next.advance.index = clock.index + 1`, while claiming that a failed projection gives no successor, which the formula does not state. Fix: Restate the cursor assumptions and all four conjuncts of `step_row` with checked `{name}` references, and remove the unproved failure claim."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#6",
+      "line": 72,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/CursorReplyLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `step_missing` omits the filtered-prefix cursor assumptions and the first two conjuncts of the conclusion (`id = clock.question.id` and `env.read clock.question = none`). Fix: Restate the cursor assumptions and all three conjuncts of `step_missing` with checked `{name}` references."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#7",
+      "line": 111,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/CursorReplyLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring of `step_progress` claims progress for every returned row, whereas the formula requires `remainingCount next < remainingCount cursor` only when `result = .ret (.ok (.row row next)) s` with unchanged state `s` and requires nothing if a row result carries another state. Fix: Either quantify over any returned state `s'` and prove `s' = s`, or state in the docstring that the progress implication applies only when the returned state is `s` and uses `{name}`remainingCount``."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#8",
+      "line": 1,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/CursorReplyLaws.lean",
+      "rule": "R12",
+      "severity": "should",
+      "text": "`CursorReplyLaws.lean` (about 78 code lines) and `CursorStepLaws.lean` (about 109 code lines) split closely coupled `ScanCursor` step laws across two small files in the same namespace, using `import all` to reach private helpers instead of aiming for 150–300 code lines. Fix: Merge `CursorReplyLaws.lean` into `CursorStepLaws.lean` under one `Belay.Sqlite.Model.ScanCursor` namespace block."
+    },
+    {
+      "id": "20261227T040319Z-e45b7331#9",
+      "line": 124,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/DateTime/StepClockLaws.lean",
+      "rule": "R12",
+      "severity": "should",
+      "text": "`StepClockLaws.lean` closes and immediately reopens `namespace Belay.Sqlite.Model.StepClock`, while `ClockSourceLaws.lean` (about 58 code lines) splits related `StepClock` laws in the same namespace into a separate small file when both together are under 150 code lines. Fix: Consolidate `lookup_advance` and `ClockSourceLaws.lean` into the existing `namespace Belay.Sqlite.Model.StepClock` block in `StepClockLaws.lean`."
+    }
+  ],
+  "id": "20261227T040319Z-e45b7331",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "0c71f8acd9f853786ba9e5e17a3574b493a45000..e45b7331ea1ba7e428571eaa1267f64e5365bc97",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

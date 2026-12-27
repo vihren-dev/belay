@@ -22,7 +22,7 @@ namespace Belay.Sqlite.Model.LayoutAssignment
 variable (f : Lookup) (id : Int)
 
 /-- For every rule-free INSERT SELECT order with no commit or private edit, matched transaction
-flags, unchanged target lookup and agreeing scan catalogs and dependencies,
+flags, unchanged target lookup and equal scan catalogs with {name}`Resolved.Query.InsertReads`,
 installing rows preserves the error or maps the finished order by {name}`onWrite`.
 Proof sketch: absence gives the same gap. For a production, transfer
 the context, transfer decision and outcome, preserving the readiness
@@ -37,7 +37,7 @@ private theorem order_install (p : SchemaPlan) (profile : Profile) (c : SchemaCo
     (algorithm : Option ConflictAlgorithm) (subs : List Resolved.Query)
     (miss : ∀ obj, t.state.database.catalog[target]? = some obj → f (.live id p.slot) obj.name = none)
     (a b : Database) (source : b.catalog = a.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees b a none none)
+    (reads : q.InsertReads subs params b a)
     (table : Table) (prod : Option SourceProduction) :
     let order := fun (d : SchemaConnection) (u : Connection) (frame : Database) =>
       insertOrderAttempt frame (fun stmt alt => p.finish profile d u stmt clock index params frame alt.toRun)
@@ -47,13 +47,13 @@ private theorem order_install (p : SchemaPlan) (profile : Profile) (c : SchemaCo
   cases prod with
   | none => rfl
   | some prod =>
-    obtain ⟨own, nested⟩ := (q.dependencies_iff ..).mp reads
+    have nested := reads.nested
     let live := database f (.live id p.slot)
     have cat : (live t.state.database).catalog = t.state.database.catalog := rfl
     simp only [insertOrderAttempt, show (onFocus f id p.slot t).state.counters = t.state.counters from rfl,
       show (onFocus f id p.slot t).state.database = live t.state.database from rfl,
       Resolved.statementContext_agrees clock _ params b a subs none none nested,
-      recordTransfer_agrees target cells q algorithm none table cat source own, cat,
+      recordTransfer_agrees target cells q algorithm none table cat source reads, cat,
       insertSelectOutcome_mapTarget live t.state.database target cat (database_setRows miss)
         clock _ table _ clauses algorithm _ prod none none]
     have ready (r : StatementRun) : (r.mapTarget live).ready = r.ready := rfl
@@ -72,11 +72,11 @@ private theorem order_install (p : SchemaPlan) (profile : Profile) (c : SchemaCo
 
 /-- For any handle and rule-free INSERT SELECT, assume no commit or
 private edit, matching snapshot flags, a lookup missing the destination
-and scan frames agreeing on the catalog and dependencies. Transforming
+and equal scan catalogs with {name}`Resolved.Query.InsertReads`. Transforming
 the inputs of {name}`incompleteAttemptsWith` maps every result by
 {name}`onWrite`, retaining missing orders as errors. A missing table
 or absent attempt list still gives no witnesses.
-Proof sketch: {name}`Resolved.Query.productionAttempts_agrees` gives
+Proof sketch: {name}`Resolved.Query.InsertReads.attempts` gives
 the same orders, then apply {name}`order_install` to each. -/
 theorem incomplete_insertSelect (p : SchemaPlan) (profile : Profile) (c : SchemaConnection) (t : Connection)
     (ordinary : p.statement.commits = false) (edit : p.privateEdit = none)
@@ -87,18 +87,18 @@ theorem incomplete_insertSelect (p : SchemaPlan) (profile : Profile) (c : Schema
     (algorithm : Option ConflictAlgorithm) (subs : List Resolved.Query)
     (miss : ∀ obj, t.state.database.catalog[target]? = some obj → f (.live id p.slot) obj.name = none)
     (a b : Database) (source : b.catalog = a.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees b a none none) :
+    (reads : q.InsertReads subs params b a) :
     let stmt := Resolved.Statement.insertSelect target cells q clauses returning algorithm subs none
     let partials := fun (d : SchemaConnection) (u : Connection) (frame : Database) =>
       incompleteAttemptsWith frame (fun s alt => p.finish profile d u s clock index params frame alt.toRun)
         params u stmt clock
     partials (onConnection f id c) (onFocus f id p.slot t) b =
       (partials c t a).map (Except.map (onWrite f id p.slot c.state.snapshot.isSome)) := by
-  obtain ⟨own, nested⟩ := (q.dependencies_iff ..).mp reads
+  have nested := reads.nested
   have same : (onFocus f id p.slot t).state.database.table target = t.state.database.table target :=
     database_table_at miss
   simp only [incompleteAttemptsWith, same, show (onFocus f id p.slot t).state.counters = t.state.counters from rfl,
-    Resolved.statementContext_agrees clock _ params b a subs none none nested, q.productionAttempts_agrees _ _ source own]
+    Resolved.statementContext_agrees clock _ params b a subs none none nested, reads.attempts]
   split
   · rw [List.map_map]
     apply List.map_congr_left
@@ -143,7 +143,7 @@ private theorem focus_snapshot (c : SchemaConnection) (slot : SchemaId) (t : Con
 
 /-- For every handle and local rule-free INSERT SELECT without a private
 edit, assume successful focus, clock, counters and scans, a lookup
-missing the destination and agreeing scan catalogs and dependencies.
+missing the destination and equal scan catalogs with {name}`Resolved.Query.InsertReads`.
 Then readiness agrees, attempts retain every error and map each complete
 execution by {name}`onWrite`, and the original list begins with a gap
 whenever unready. Mapping preserves that gap even with no witnesses.
@@ -165,7 +165,7 @@ theorem attempts_insertSelect_install (p : SchemaPlan) (c : SchemaConnection) (t
     (other : scanFrame p.inputs (onConnection f id c).state.database
       (onFocus f id p.slot t).state.database = .ok second)
     (source : second.catalog = first.catalog)
-    (reads : ∀ r ∈ q.dependencies subs, r.Agrees second first none none) :
+    (reads : q.InsertReads subs params second first) :
     let ready := fun (d : SchemaConnection) (u : Connection) (frame : Database) =>
       (u.state.statementRun value params p.statement none frame (some d.state.database)).ready
     ready (onConnection f id c) (onFocus f id p.slot t) second = ready c t first ∧

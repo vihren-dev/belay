@@ -54,4 +54,43 @@ theorem Query.productions_agrees (q : Query) (ctx : EvalContext) (streaming : Bo
     q.productions ctx a streaming = q.productions ctx b streaming := by
   simp only [productions, q.productionAttempts_agrees ctx streaming catalog own]
 
+/-- For a fixed query, nested queries, parameters and two scan frames,
+require agreement of nested reads, equality of a sole plain source
+table when present and identical production attempts for every clock,
+counter state and streaming mode in the context supplied by the second frame {name}`a`. This allows
+a rowid probe to vary rows outside its key while preserving every input
+the write consumes. -/
+structure Query.InsertReads (q : Query) (subs : List Query) (params : List Value)
+    (b a : Database) : Prop where
+  /-- Every query in {name}`subs` satisfies {name}`Query.Agrees` between the two frames with both initial images absent. An empty list imposes no condition. -/
+  nested : ∀ sub ∈ subs, sub.Agrees b a none none
+  /-- For any mode, position and condition, if the sole source is an ordinary table, {name}`Database.table` at that position agrees in both frames. Other source lists impose no condition. -/
+  table : ∀ {mode pos cond}, q.sources = [⟨mode, .table pos, cond⟩] → b.table pos = a.table pos
+  /-- For every clock, counter state and streaming flag, {name}`Query.productionAttempts` agrees in both frames using the same {name}`statementContext` built from {name}`a`, even when production is incomplete. -/
+  attempts : ∀ clock counts streaming,
+    q.productionAttempts (statementContext clock counts params a subs) b streaming =
+      q.productionAttempts (statementContext clock counts params a subs) a streaming
+
+/-- For any query, nested queries, parameters and two scan frames with
+equal catalogs, agreement on all resolved dependencies implies
+{name}`Query.InsertReads`. No claim follows for failed premises.
+Proof sketch: split dependencies into query and nested reads. Apply the
+table and production agreement laws to the first part. -/
+theorem Query.InsertReads.of_dependencies {q : Query} {subs : List Query} {params : List Value}
+    {b a : Database} (catalog : b.catalog = a.catalog)
+    (reads : ∀ r ∈ q.dependencies subs, r.Agrees b a none none) : q.InsertReads subs params b a := by
+  obtain ⟨own, nested⟩ := (q.dependencies_iff ..).mp reads
+  exact ⟨nested, fun src => q.single_table_agrees own src,
+    fun _ _ _ => q.productionAttempts_agrees _ _ catalog own⟩
+
+/-- For any frames satisfying {name}`Query.InsertReads`, every clock,
+counter state and streaming mode gives equal {name}`Query.productions`
+in the original context, including failure. Proof sketch: sequencing
+and removing duplicates act on identical attempt lists. -/
+theorem Query.InsertReads.productions {q : Query} {subs : List Query} {params : List Value}
+    {b a : Database} (reads : q.InsertReads subs params b a) (clock counts streaming) :
+    q.productions (statementContext clock counts params a subs) b streaming =
+      q.productions (statementContext clock counts params a subs) a streaming := by
+  simp only [Query.productions, reads.attempts]
+
 end Belay.Sqlite.Model.Resolved

@@ -14,22 +14,23 @@ results, so changing unrelated rows cannot change the bulk copy path. -/
 
 namespace Belay.Sqlite.Model
 
-/-- For any query whose sources agree in two current frames with no
-initial images, {name}`Resolved.Query.emptyScan` gives the same answer in
-both. Disagreeing sources impose no condition. Proof sketch: only a
+/-- For any query, parameters, nested queries and frames satisfying
+{name}`Resolved.Query.InsertReads`, {name}`Resolved.Query.emptyScan` gives the same answer in
+both. Failed premises give no guarantee. Proof sketch: only a
 single base table can pass the test. Its lookup is identical. -/
 theorem Resolved.Query.emptyScan_agrees (q : Resolved.Query) {a b : Database}
-    (own : q.Agrees a b none none) : q.emptyScan a = q.emptyScan b := by
+    {subs params} (own : q.InsertReads subs params a b) : q.emptyScan a = q.emptyScan b := by
   unfold emptyScan
   split
   · rename_i _ src
-    rw [q.single_table_agrees own src]
+    rw [own.table src]
   · rfl
 
 /-- For every target, source cell list, query, conflict algorithm,
 optional rules and common target table, assume the target databases
 have equal catalogs and the scan frames have equal catalogs and agree
-on the query sources. Then {name}`recordTransfer` returns the identical
+according to {name}`Resolved.Query.InsertReads` for any given parameters
+and nested queries. Then {name}`recordTransfer` returns the identical
 decision, including any copied rows or unknown result. There is no
 claim if a premise fails.
 
@@ -39,7 +40,7 @@ both catalogs and the rules are the same in both runs. -/
 theorem recordTransfer_agrees (target : Nat) (cells : List Resolved.SourceCell) (q : Resolved.Query)
     (algorithm : Option ConflictAlgorithm) (rules : Option Resolved.WriteRules) (table : Table)
     {db db' a b : Database} (targetCat : db.catalog = db'.catalog)
-    (sourceCat : a.catalog = b.catalog) (own : q.Agrees a b none none) :
+    (sourceCat : a.catalog = b.catalog) {subs params} (own : q.InsertReads subs params a b) :
     recordTransfer target cells q algorithm rules db a table =
       recordTransfer target cells q algorithm rules db' b table := by
   simp only [recordTransfer, q.emptyScan_agrees own, sourceCat, targetCat, Id.run]
@@ -47,19 +48,20 @@ theorem recordTransfer_agrees (target : Nat) (cells : List Resolved.SourceCell) 
   · rfl
   · split
     · rename_i _ _ _ src
-      rw [q.single_table_agrees own src]
+      rw [own.table src]
     · rfl
 
-/-- For any transfer decision, query, context and streaming flag,
-equal frame catalogs and source agreement give identical
-{name}`RecordTransfer.productions`, including failure. There is no
-claim otherwise. Proof sketch: ordinary production uses
-{name}`Resolved.Query.productions_agrees`. A copy or unknown decision
-already determines the result. -/
+/-- For any transfer decision, query, parameters, nested queries,
+clock, counters and streaming flag, {name}`Resolved.Query.InsertReads`
+gives identical {name}`RecordTransfer.productions` in the original
+context, including failure. Proof sketch: ordinary production uses
+{name}`Resolved.Query.InsertReads.productions`. Other decisions carry
+their results directly. -/
 theorem RecordTransfer.productions_agrees (plan : RecordTransfer) (q : Resolved.Query)
-    (ctx : Resolved.EvalContext) (streaming : Bool) {a b : Database}
-    (catalog : a.catalog = b.catalog) (own : q.Agrees a b none none) :
-    plan.productions q ctx a streaming = plan.productions q ctx b streaming := by
-  cases plan <;> simp only [productions, q.productions_agrees ctx streaming catalog own]
+    {a b : Database} {subs params} (reads : q.InsertReads subs params b a)
+    (clock counts streaming) :
+    plan.productions q (Resolved.statementContext clock counts params a subs) b streaming =
+      plan.productions q (Resolved.statementContext clock counts params a subs) a streaming := by
+  cases plan <;> simp only [productions, reads.productions]
 
 end Belay.Sqlite.Model

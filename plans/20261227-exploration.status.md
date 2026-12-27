@@ -414,3 +414,36 @@ ordinary published attempts or an explicit initial gap. The storage law
 requires freshness only at addressed images and distinct schema slots.
 These conditional laws leave the dispatch checks and other write forms
 to validate separately.
+
+## S2 incremental scan requests
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+ScanInput exposes the producer occurrences before ordering. The typed
+order question uses a different site from step clocks. ScanCursor.step
+returns one row and a cursor, a terminal event or a fault. A demanded
+clock retries only the current pure projection with that reading.
+CursorOrderLaws covers order admission, multiplicity, site separation
+and opening through concrete and relational interpreters. The existing
+whole-scan path shares the input and order validation. Step-by-step
+agreement and integration with public observations remain open.
+
+## S3 point-source agreement
+
+Query.InsertReads separates nested dependencies, raw table transfer
+and source orders. Dependency agreement still implies this condition.
+PointOrderLaws and Query.point_insertReads establish it for a rowid
+filter with a common payload width and matching zero or one rows.
+The same rule-free write proofs now accept either source argument.
+The dispatch argument for a point write remains separate.
+
+## S2 cursor interpretation
+
+StepClockLaws, ExpressionDemandLaws and ProjectionDemandLaws prove
+that a projection can depend only on the current step reading. A failed
+lookup identifies exactly that question. CursorStepLaws
+connect concrete and relational handlers to direct projection after any
+filtered prefix, including ordinary faults, missing input, exhausted input,
+step advancement and retained cached values. Each delivered row strictly
+decreases the remaining input length.
