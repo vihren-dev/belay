@@ -124,7 +124,8 @@ def listWithin (budget : Nat) : SqliteComponent → Option (List LayoutAssignmen
   | .permutation g =>
     let n := g.assignment.pool.length
     if Resolved.selectionUnits budget n n > 0 then
-      some ((Bags.permutationsOf g.assignment.pool).eraseDups.map g.layout)
+      let p := Bags.collectOrders g.assignment.pool budget
+      if p.reason = .exhausted then some (p.evidence.eraseDups.map g.layout) else none
     else none
   | .alternatives xs => if xs.length ≤ budget then some xs else none
 

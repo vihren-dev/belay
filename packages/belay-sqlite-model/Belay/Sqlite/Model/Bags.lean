@@ -8,6 +8,7 @@ public import Belay.Sqlite.Model.Bags.ChoiceLaws
 public import Belay.Sqlite.Model.Bags.CollectionLaws
 public import Belay.Sqlite.Model.Bags.DistinctLaws
 public import Belay.Sqlite.Model.Bags.Exec
+public import Belay.Sqlite.Model.Bags.OrderLaws
 public import Belay.Sqlite.Model.Bags.PointLaws
 public import Belay.Sqlite.Model.Bags.PrefixLaws
 public import Belay.Sqlite.Model.Bags.RankLaws

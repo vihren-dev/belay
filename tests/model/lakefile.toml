@@ -16,6 +16,7 @@ roots = []
 globs = [
   "Bags.AssignmentExamples",
   "Bags.BagExamples",
+  "Bags.OrderExamples",
   "Catalog.CanonicalCreateExamples",
   "Conformance.Programs.Claims.RunPassExamples",
   "Conformance.Programs.Scripts.RunPassExecutionsExamples",
@@ -31,6 +32,7 @@ globs = [
   "Core.ExecutionExamples",
   "Core.InterpreterExamples",
   "Core.RequestExamples",
+  "Core.SqliteReplayExamples",
   "Core.SymbolicExamples",
   "Core.TransferExamples",
   "Frontend.Codecs.StatementExamples",
