@@ -28,20 +28,20 @@ private theorem published_isNone (had : Bool) (next : SchemaConnection) :
     (onPublished f id had next).state.snapshot.isNone = next.state.snapshot.isNone := by
   simp [onPublished]
 
-/-- For every rule-free INSERT SELECT, success and rollback flags, and
+/-- For every INSERT SELECT, UPDATE or DELETE, success and rollback flags, and
 any two initial database families, rebinding commutes with
 {name}`onPublished`. Proof sketch: rebinding consults only unchanged
 flags and the supplied bindings in these branches. -/
-private theorem rebind_insertSelect (had : Bool) (next : SchemaConnection) (p : SchemaPlan)
+private theorem rebind_write (had : Bool) (next : SchemaConnection) (p : SchemaPlan)
     (before other : Schemas Database) (success rollback : Bool)
-    (target : Nat) (cells : List Resolved.SourceCell) (q : Resolved.Query)
-    (clauses : List Resolved.ConflictClause) (returning : List (Resolved.Expr × String))
-    (algorithm : Option ConflictAlgorithm) (subs : List Resolved.Query) :
-    let stmt := Resolved.Statement.insertSelect target cells q clauses returning algorithm subs none
+    (stmt : Resolved.Statement)
+    (write : (stmt matches .insertSelect .. | .update .. | .delete ..) = true) :
     (onPublished f id had next).rebind other p.slot p.bindings stmt success rollback =
       onPublished f id had (next.rebind before p.slot p.bindings stmt success rollback) := by
-  simp only [onPublished, SchemaConnection.rebind, Option.isSome_map]
-  repeat' first | rfl | split
+  cases stmt <;> try contradiction
+  all_goals
+    simp only [onPublished, SchemaConnection.rebind, Option.isSome_map]
+    repeat' first | rfl | split
 
 /-- Transport a completed write together with its own output, reached
 database and successor. Supply the destination and incoming snapshot
@@ -53,6 +53,66 @@ the successor restored every slot. -/
     run := x.run.mapTarget (database f (.live id slot))
     transition := x.transition.mapImages (database f (.live id slot)) (database f (.saved id slot)) had }
 
+/-- For every noncommitting plan without a private edit, take an
+INSERT SELECT, UPDATE or DELETE and a run without companion images.
+Suppose the input snapshot flags match and the mapped local step
+preserves the full output under the given scans. Then finishing the
+mapped run equals mapping {name}`onWrite` over the original result,
+including errors. No output agreement is established by this lemma.
+Proof sketch: transfer the local transition, use
+{name}`publish_afterStep` and rebind with unchanged flags. -/
+theorem finish_write (p : SchemaPlan) (profile : Profile) (c : SchemaConnection) (t : Connection)
+    (ordinary : p.statement.commits = false) (edit : p.privateEdit = none)
+    (snap : t.state.snapshot.isSome = c.state.snapshot.isSome)
+    (index : Nat) (clock : Int) (params : List Value)
+    (stmt : Resolved.Statement)
+    (write : (stmt matches .insertSelect .. | .update .. | .delete ..) = true)
+    (a b : Database) (run : StatementRun) (solo : run.images = none)
+    (observed :
+      let changed := (onFocus f id p.slot t).state
+      let mapped := run.mapTarget (database f (.live id p.slot))
+      Output.ofStep clock params stmt { changed with database := b } mapped
+          (advanceRun index stmt changed mapped) =
+        Output.ofStep clock params stmt { t.state with database := a } run
+          (advanceRun index stmt t.state run)) :
+    p.finish profile (onConnection f id c) (onFocus f id p.slot t) stmt clock index params b
+        (run.mapTarget (database f (.live id p.slot))) =
+      (p.finish profile c t stmt clock index params a run).map (onWrite f id p.slot c.state.snapshot.isSome) := by
+  have act : stmt ≠ .begin ∧ stmt ≠ .commit ∧ stmt ≠ .rollback := by
+    cases stmt <;> first | contradiction | simp
+  let live := database f (.live id p.slot)
+  let saved := database f (.saved id p.slot)
+  let tr := advanceRun index stmt t.state run
+  have localStep : advanceRun index stmt (onFocus f id p.slot t).state (run.mapTarget live) =
+      tr.mapImages live saved c.state.snapshot.isSome := by
+    rw [← snap]
+    exact advanceRun_mapImages live saved index stmt act t.state run
+  have noBegin := advanceRun_idle p t stmt act index run
+  rw [snap] at noBegin
+  have stage := publish_afterStep f id p c t ordinary run.counts tr noBegin
+  dsimp only [SchemaPlan.finish]
+  dsimp only at observed stage
+  rw [observed, localStep]
+  have noCompanion (d : SchemaConnection) (r : StatementRun) (h : r.images = none) :
+      d.companions r = d := by simp [SchemaConnection.companions, h]
+  rw [noCompanion _ _ (show (run.mapTarget live).images = none from solo), noCompanion _ _ solo,
+    show (run.mapTarget live).counts = run.counts from rfl, stage]
+  simp only [edit, ite_self, SchemaConnection.installPrivate]
+  generalize he : c.publish p (t.afterStep p.after run.counts tr) = result
+  cases result with
+  | none => split <;> rfl
+  | some d =>
+    simp only [Option.map_some, published_isNone, show (onConnection f id c).state.snapshot.isSome =
+      c.state.snapshot.isSome by simp [onConnection]]
+    rw [rebind_write f id _ d p c.state.database _ _ _ stmt write]
+    unfold tr
+    generalize advanceRun index _ t.state run = transition
+    split
+    · rfl
+    · cases transition with
+      | next => rfl
+      | halt o => cases o <;> rfl
+
 /-- For every row lookup, handle, plan without a private edit or commit,
 and rule-free INSERT SELECT, assume that the target and session agree on
 snapshot presence and the two scan frames agree on nested queries.
@@ -62,10 +122,8 @@ the output stays paired with its successor and any error string is
 preserved. The premise concerns a corresponding run and does not
 establish source agreement.
 
-Proof sketch: transfer the local transition and output, then publish
-across all slots using {name}`publish_afterStep`. Handle a missing
-destination and unmodeled output directly. On success rebind triggers
-with unchanged success and rollback flags. -/
+Proof sketch: nested query agreement preserves the local output.
+Apply {name}`finish_write` to that output. -/
 theorem finish_insertSelect (p : SchemaPlan) (profile : Profile) (c : SchemaConnection) (t : Connection)
     (ordinary : p.statement.commits = false) (edit : p.privateEdit = none)
     (snap : t.state.snapshot.isSome = c.state.snapshot.isSome)
@@ -79,42 +137,10 @@ theorem finish_insertSelect (p : SchemaPlan) (profile : Profile) (c : SchemaConn
     p.finish profile (onConnection f id c) (onFocus f id p.slot t) stmt clock index params b
         (run.mapTarget (database f (.live id p.slot))) =
       (p.finish profile c t stmt clock index params a run).map (onWrite f id p.slot c.state.snapshot.isSome) := by
-  let stmt := Resolved.Statement.insertSelect target cells q clauses returning algorithm subs none
-  let live := database f (.live id p.slot)
-  let saved := database f (.saved id p.slot)
-  let tr := advanceRun index stmt t.state run
-  have observed := Output.ofStep_insertSelect_advanceRun live saved index clock params target cells q
-    clauses returning algorithm subs none t.state a b nested run
-  have localStep : advanceRun index stmt (onFocus f id p.slot t).state (run.mapTarget live) =
-      tr.mapImages live saved c.state.snapshot.isSome := by
-    rw [← snap]
-    exact advanceRun_mapImages live saved index stmt (by simp [stmt]) t.state run
-  have noBegin := advanceRun_idle p t stmt (by simp [stmt]) index run
-  rw [snap] at noBegin
-  have stage := publish_afterStep f id p c t ordinary run.counts tr noBegin
-  dsimp only [SchemaPlan.finish]
-  dsimp only at observed stage
-  rw [show (onFocus f id p.slot t).state = t.state.mapImages live saved from rfl, observed]
-  rw [← show (onFocus f id p.slot t).state = t.state.mapImages live saved from rfl, localStep]
-  have noCompanion (d : SchemaConnection) (r : StatementRun) (h : r.images = none) :
-      d.companions r = d := by simp [SchemaConnection.companions, h]
-  rw [noCompanion _ _ (show (run.mapTarget live).images = none from solo), noCompanion _ _ solo,
-    show (run.mapTarget live).counts = run.counts from rfl, stage]
-  simp only [edit, ite_self, SchemaConnection.installPrivate]
-  generalize he : c.publish p (t.afterStep p.after run.counts tr) = result
-  cases result with
-  | none => split <;> rfl
-  | some d =>
-    simp only [Option.map_some, published_isNone, show (onConnection f id c).state.snapshot.isSome =
-      c.state.snapshot.isSome by simp [onConnection]]
-    rw [rebind_insertSelect f id _ d p c.state.database]
-    unfold tr stmt
-    generalize advanceRun index _ t.state run = transition
-    split
-    · rfl
-    · cases transition with
-      | next => rfl
-      | halt o => cases o <;> rfl
+  exact finish_write f id p profile c t ordinary edit snap index clock params
+    (.insertSelect target cells q clauses returning algorithm subs none) rfl a b run solo
+    (Output.ofStep_insertSelect_advanceRun _ _ index clock params target cells q
+      clauses returning algorithm subs none t.state a b nested run)
 
 /-- For every state, frame, auxiliary images and rule-free INSERT SELECT,
 neither the main run nor any alternative carries companion images.

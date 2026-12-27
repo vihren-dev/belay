@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Execution.Dispatch.RowTransactions
 public import Belay.Sqlite.Model.Execution.Dispatch.RowComponents
 public import Belay.Sqlite.Model.Execution.Dispatch.CorrelatedPoints
@@ -253,7 +254,8 @@ def RowCandidate.search (c : RowCandidate) (id : Int) (key : Option Int) (contex
   let boundary := plan.statement matches .begin | .rollback | .commit
   let moving := boundary || groups.any fun g =>
     (g.restoreTarget id h plan).isSome || (g.dropTemp id h plan).isSome
-  let independent := groups.all (·.independent id h p)
+  let independent := groups.all (·.independent id h p) &&
+    plan.statement.indirectLocal (h.session.state.database.map Database.catalog) plan.slot
   if !moving && (independent || (plan.writeFootprint id h s).clears groups) then
     return c.carryRead groups budget step
   if moving then

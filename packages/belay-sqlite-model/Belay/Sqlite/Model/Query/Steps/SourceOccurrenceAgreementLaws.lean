@@ -67,6 +67,18 @@ A query without sources imposes no condition. -/
 def Query.Agrees (first second : Database) (before after : Option Database) (query : Query) : Prop :=
   ∀ join ∈ query.sources, Source.Agrees first second before after join.source
 
+/-- For any query, swapping both the current and initial databases
+preserves {name}`Query.Agrees`. No source imposes an asymmetric condition.
+Proof sketch: reverse the equality for each table or pragma. The
+remaining source kinds require no database agreement. -/
+theorem Query.Agrees.symm {first second : Database} {before after : Option Database}
+    {q : Query} (h : q.Agrees first second before after) :
+    q.Agrees second first after before := by
+  intro join member
+  have eq := h join member
+  generalize join.source = src at eq ⊢
+  cases src <;> simp only [Source.Agrees] at eq ⊢ <;> exact eq.symm
+
 /-- Equal source observations give identical join steps, including missing-source failure,
 outer-join widths and faults. Proof sketch: inspect the source and rewrite its lookup. -/
 theorem QuerySource.join_agrees (context : EvalContext) (first second : Database)
