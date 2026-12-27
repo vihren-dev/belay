@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Execution.Dispatch.StreamScan
+import all Belay.Sqlite.Model.Execution.Dispatch.StreamScan
 public import Belay.Sqlite.Model.Execution.Dispatch.QueryTargetLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.FocusLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
@@ -59,26 +61,6 @@ theorem SqlState.query_ready (a b : SqlState) (counters : a.counters = b.counter
   simp only [SqlState.statementRun, runStatement, counters]
 
 namespace SchemaPlan
-
-/-- Apply the metadata of a read-only plan to a connection. For example,
-a successful read can install the resolved trigger bindings. Isolate
-these updates so they commute with row installation. -/
-def readSuccessor (p : SchemaPlan) (c : SchemaConnection) : SchemaConnection :=
-  { c with
-    state := { c.state with
-        schemaChanged := c.state.snapshot.isSome && c.state.schemaChanged
-        triggers := some p.bindings }
-    foreignKeys := p.after.foreignKeys
-    recursiveTriggers := p.after.recursiveTriggers }
-
-/-- Keep the output with its connection. A model limitation remains an
-error, exactly as it does in {name}`finish`. This projection separates
-observable results from the internal transition used to compute them. -/
-def readObservation (p : SchemaPlan) (c : SchemaConnection) (o : Output) :
-    Except String (Output × SchemaConnection) :=
-  match o with
-  | .unmodeled reason => .error reason
-  | .rows .. | .done .. | .error .. | .oneOf .. | .permitted .. => .ok (o, p.readSuccessor c)
 
 /-- Relate the exhaustive projection to the output check in {name}`finish`. -/
 private theorem readObservation_eq (p : SchemaPlan) (c : SchemaConnection) (o : Output) :

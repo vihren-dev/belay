@@ -202,6 +202,7 @@ globs = [
   "Belay.Sqlite.Model.Execution.Dispatch.StepRuleProjectionsLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.StepSemantics",
   "Belay.Sqlite.Model.Execution.Dispatch.StepTransitionLaws",
+  "Belay.Sqlite.Model.Execution.Dispatch.StreamScan",
   "Belay.Sqlite.Model.Execution.Dispatch.SuccessfulScriptEffectsLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.SystemStep",
   "Belay.Sqlite.Model.Execution.Dispatch.UpsertProgramLaws",
