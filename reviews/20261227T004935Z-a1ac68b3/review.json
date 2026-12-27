@@ -1,0 +1,39 @@
+{
+  "caller": "codex",
+  "commit": "a1ac68b369d18fc8ca09ca6d9ca5aed41e29f9e0",
+  "date": "2026-12-27T00:49:35+00:00",
+  "exit": 0,
+  "files": [
+    "docs/adr/adr-0037-nondeterministic-execution.md",
+    "docs/records/adr37-components.md",
+    "docs/records/adr37-exploration.md",
+    "docs/records/adr37-migration.md",
+    "docs/records/adr37-requests.md"
+  ],
+  "findings": [],
+  "id": "20261227T004935Z-a1ac68b3",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "635be529ae5e3015eee7ee54fdd87c058e1a0d9c..a1ac68b369d18fc8ca09ca6d9ca5aed41e29f9e0",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

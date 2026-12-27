@@ -750,6 +750,10 @@ concrete workload or proof need.
 
 ### Amendment — S0–S6
 
+See the [technical specification and migration plan](../records/adr37-migration.md)
+for interfaces, proof obligations and acceptance tests. S4 separates
+concrete savepoints (S4A, separate approval) from symbolic integration (S4B).
+
 Retain N1–N4 and the assignment mathematics, tests and benchmarks.
 Extend Effects and migrate the N5 checker and N6 dispatcher incrementally.
 Keep both projects operational at each review boundary. Remove superseded
