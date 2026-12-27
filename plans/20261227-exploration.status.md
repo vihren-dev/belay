@@ -102,3 +102,18 @@ a delayed first use, shared storage, a fresh conversion, unavailable
 readings and a skipped conditional. This is a projection primitive.
 The statement evaluator still needs to supply production order and
 handle exits and interrupted delivery.
+
+## S3 frames and footprints
+
+The nine pinned Nix suites passed 544 tests with no skips. The locked
+verdict retained the S0 counts.
+
+Core.Symbolic.Frame states the extraction and reconstruction law over
+complete runs. It covers sequential composition, representative lifting
+and fallback. Execution.Dispatch.Footprints checks location prerequisites
+and compares layouts, bags, counts and individual physical keys. The
+example exercises multiplicities, absence, stale and overlapping patches.
+Application to the resolved plan and concrete dispatcher remains open.
+FallbackLaws connects RowCandidate.fallback to ordinary calls, including
+retained evidence on refusal, paired outputs and successors, and the
+conditions for exact coverage.
