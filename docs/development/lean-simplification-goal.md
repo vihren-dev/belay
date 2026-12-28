@@ -441,3 +441,9 @@ transactional identities and history claims. No SQLite capability changes.
 Relative to F1–F4, scc 3.7.0 counts 1,411 more Lean code lines with
 consumers. They establish the collection, proof and replay interfaces.
 No SQLite capability changes.
+
+### Foundations F9–F10
+
+Relative to F1–F8, scc 3.7.0 counts 728 more Lean code lines with host,
+clients and release controls. The complete independent package and checks
+add 3,415 Lean code lines over 74e1d811. No SQLite capability changes.

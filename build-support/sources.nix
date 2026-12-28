@@ -19,6 +19,12 @@ let
 in {
   foundations = package (root + /packages/belay-foundations);
   foundationsTests = package (root + /tests/foundations);
+  foundationsAudit = fs.toSource {
+    inherit root;
+    fileset = fs.unions [ (root + /lean-toolchain)
+      (extensions [ "lean" "toml" "json" "py" ] (root + /packages/belay-foundations))
+      (extensions [ "lean" "toml" "json" "py" ] (root + /tests/foundations)) ];
+  };
   core = package (root + /packages/belay-core);
   model = fs.toSource {
     root = root + /packages/belay-sqlite-model;

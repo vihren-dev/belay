@@ -27,3 +27,7 @@ host controls, package builds and repository checks.
 - F7. Nix foundationsTests passed A8 on interrupted search, evidence and replay.
   Nix foundationsTests also checked rejected candidates and repeated answers against separate generation and fan-out caps.
 - F9. Nix foundationsTests built the portable host. Delegated Linux checks and measured limits are documented in host/README.md.
+- F10. Nix foundationsTests and foundationsAudit passed A1–A11's
+  portable checks with 101 build jobs and 27 audited modules. See the
+  [acceptance record](../tests/foundations/README.md) for all gates,
+  including the separate delegated environment and measurement commands.
