@@ -64,10 +64,13 @@ the translation of SQL text, linked with the parser library) and `surfacePackage
 (`packages/belay`: the surface, which requires the text package).
 The independent `foundations` derivation builds `packages/belay-foundations`.
 Its downstream consumer `foundationsTests` builds `tests/foundations`
-against that output. Run both from the repository root with
+against that output. The independent clean build in `foundationsAudit`
+checks import boundaries, proof and runtime dependencies, negative controls
+and portable host behavior. The [Linux supervisor tests](../packages/belay-foundations/host/README.md)
+require separate delegation. Run `just test-foundations` or use
 
 ```sh
-nix-build build-support/default.nix -A foundationsTests --no-out-link \
+nix-build build-support/default.nix -A foundationsTests -A foundationsAudit --no-out-link \
   --option sandbox true --option sandbox-fallback false
 ```
 

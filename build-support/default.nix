@@ -22,6 +22,7 @@ let
   leanPackage = arguments: import ./lean-package.nix ({ inherit pkgs leanToolchain; } // arguments);
 in rec {
   inherit leanToolchain sources;
+  foundationsAudit = import ./foundations-audit.nix { inherit pkgs leanToolchain sources; };
   foundations = leanPackage {
     pname = "belay-foundations"; directory = "packages/belay-foundations"; source = sources.foundations;
     failOnWarnings = true;

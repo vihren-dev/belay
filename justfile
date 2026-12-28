@@ -218,6 +218,6 @@ conformance-coverage llvm_cov output: conformance-generate
     timeout --foreground 900 nix-build build-support/default.nix -A conformanceNative.coverage --out-link build/native-coverage --extra-experimental-features 'nix-command flakes'
     timeout 300 python3 -m conformance.measure_coverage --llvm-cov {{quote(llvm_cov)}} --output {{quote(output)}}
 
-# Build the independent library and its external consumer checks.
+# Build external clients and inspect proof and runtime dependencies.
 test-foundations:
-    timeout --foreground 600 nix-build build-support/default.nix -A foundationsTests --no-out-link --option sandbox true --option sandbox-fallback false
+    timeout --foreground 600 nix-build build-support/default.nix -A foundationsTests -A foundationsAudit --no-out-link --option sandbox true --option sandbox-fallback false

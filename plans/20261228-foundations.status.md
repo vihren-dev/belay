@@ -1,6 +1,6 @@
 # Foundations status • 2026-12-28
 
-ACTIVE. [Task](20261228-foundations.task.md). The approved specification
+DONE. [Task](20261228-foundations.task.md). The approved specification
 is Belay Foundations v1.1. The source package is packages/belay-foundations.
 Acceptance includes the public consumer suite, import and trust audits,
 host controls, package builds and repository checks.
@@ -26,3 +26,15 @@ host controls, package builds and repository checks.
 - F8. Nix foundationsTests passed the A7b automated proof of the same claim.
 - F7. Nix foundationsTests passed A8 on interrupted search, evidence and replay.
   Nix foundationsTests also checked rejected candidates and repeated answers against separate generation and fan-out caps.
+- F9. Nix foundationsTests built the portable host. The Nix audit
+  skips seven hard-limit tests. Delegated Linux runs are local measurements
+  only. See packages/belay-foundations/host/README.md for the procedure.
+- F10. Nix foundationsTests and foundationsAudit passed A1–A11's
+  portable checks with 101 build jobs and 27 audited modules. See the
+  [acceptance record](../tests/foundations/README.md) for all gates,
+  including the separate delegated environment and measurement commands.
+- Final validation. The reviewed Nix foundationsTests and foundationsAudit
+  outputs are identified in the acceptance record. They cover 23 consumer
+  modules and 27 library modules. Recorded resolutions for all findings.
+  The PR baseline and locked verdict passed during integration. The full
+  repository suite is separate from the Foundations acceptance checks.
