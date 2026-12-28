@@ -1,5 +1,8 @@
 set_option doc.verso true
 
+/-! Specify membership, multiplicity, lookup and position independently of storage.
+Boolean and natural weights give common operations for sets and bags. -/
+
 namespace BelayFoundations
 
 /-- Extensional membership. A predicate need not be decidable or finite. -/
@@ -152,7 +155,8 @@ structure Domain (I : Type) where
 def Covers (k : Algebra W) (f : I → W) (d : Domain I) :=
   ∀ i, f i ≠ k.zero → i ∈ d.ids
 
-/-- A common enumeration can be reused across worlds without deciding membership. -/
+/-- At every index the same enumeration contains every key with nonzero weight
+at that index. Keys with zero weight may also appear. -/
 def Uniform (k : Algebra W) (f : X → I → W) (d : Domain I) :=
   ∀ x, Covers k (f x) d
 

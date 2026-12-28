@@ -101,7 +101,8 @@ theorem collapse_ok [DecidableEq A] (v : Deferred Bool A) :
     · exact h
   · rfl
 
-/-- A client can prove an invariant even when the runtime representation stays pending. -/
+/-- For every deferred value and every index, comparing the value with itself
+evaluates to true, even if the comparison remains pending. -/
 theorem self_equal [DecidableEq A] (v : Deferred X A) (x : X) :
     (equal v v).eval x = true := by simp
 

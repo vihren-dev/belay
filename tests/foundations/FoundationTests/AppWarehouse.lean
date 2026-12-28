@@ -90,4 +90,34 @@ def handle (r : Request) : Command Answer :=
 def leakyReserve (amount : Nat) : Command Answer :=
   tryCatch (do moveToReserved amount; pure .accepted) fun e => pure (.rejected e)
 
+/-! Compare {name}`handle` and {name}`leakyReserve` after the same refusal.
+{name}`Application.observe` and {name}`Application.describe` must distinguish
+a caught refusal, an escaping error and a gap. Both refusal handlers consume
+one decision, but only the transactional handler restores the debit. -/
+example : observe (fun _ => false) (handle (.reserve 2)) ⟨3,0⟩ 4 =
+    .success (.rejected .declined) ⟨3,0⟩ 5 := rfl
+example : observe (fun _ => false) (leakyReserve 2) ⟨3,0⟩ 4 =
+    .success (.rejected .declined) ⟨1,0⟩ 5 := rfl
+example : observe (fun _ => false) (moveToReserved 2) ⟨3,0⟩ 4 =
+    .failure .declined ⟨1,0⟩ 5 := rfl
+example : observe (fun _ => false) (force (.gap "unknown") : Command Unit) ⟨3,0⟩ 4 =
+    .gap "unknown" := rfl
+
+/-- Accept only observed successful reservations in {name}`Application.event`. -/
+def accepted : Except Rejection Answer → Bool
+  | .ok .accepted => true
+  | _ => false
+
+/-! {name}`Application.event` retains both successor components for matching
+replies and discards a mismatch. A policy accepting a lost reply preserves
+the successor even for an escaping error. A gap bypasses the policy. -/
+example : run (fun _ => true) (event (handle (.reserve 2)) accepted (⟨3,0⟩,4)) =
+    .value (some (⟨1,2⟩,5)) := rfl
+example : run (fun _ => false) (event (handle (.reserve 2)) accepted (⟨3,0⟩,4)) =
+    .value none := rfl
+example : run (fun _ => false) (event (moveToReserved 2) (fun _ => true) (⟨3,0⟩,4)) =
+    .value (some (⟨1,0⟩,5)) := rfl
+example : run (fun _ => false)
+    (event (force (.gap "unknown") : Command Answer) accepted (⟨3,0⟩,4)) = .gap "unknown" := rfl
+
 end Warehouse

@@ -1,5 +1,8 @@
 set_option doc.verso true
 
+/-! Constrain the order of occurrences by precedence and fixed positions.
+Distinct identities keep equal values separate under permutations. -/
+
 namespace BelayFoundations
 
 /-- Distinguish repeated values by giving each occurrence a stable identity.

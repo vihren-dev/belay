@@ -2,6 +2,9 @@ import BelayFoundations.Math.Collection
 
 set_option doc.verso true
 
+/-! Combine contributions in sequence order. The laws show when flattening nested
+collections, replacing a block or reordering elements preserves the result. -/
+
 namespace BelayFoundations
 
 

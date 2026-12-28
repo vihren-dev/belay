@@ -3,6 +3,9 @@ import BelayFoundations.Math.Order
 
 set_option doc.verso true
 
+/-! Implement finite collections with lists. The refinement laws connect list
+operations to membership, multiplicity, lookup and order specifications. -/
+
 namespace BelayFoundations.ListModel
 variable {A B I K V : Type}
 

@@ -1,5 +1,8 @@
 set_option doc.verso true
 
+/-! Execute a program in a fixed world. The world supplies one typed answer per
+question, so repeated reads agree. The execution laws cover results and gaps. -/
+
 namespace BelayFoundations.Exec
 
 /-- Describe a family of typed questions. For example, use {lean}`Bool`

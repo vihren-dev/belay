@@ -2,6 +2,9 @@ import BelayFoundations.Core
 
 set_option doc.verso true
 
+/-! Specify the allowed environments and the worlds that realize them. Typed
+evidence restricts the worlds that can explain an observation. -/
+
 namespace BelayFoundations
 namespace Exec
 variable {I : Interface}
@@ -71,5 +74,35 @@ def product {V F : Type} (a : Contract W E) (b : Contract V F) :
     obtain ⟨u,hu,eu⟩ := a.extendsEnv x hx
     obtain ⟨v,hv,ev⟩ := b.extendsEnv y hy
     exact ⟨(u,v),⟨hu,hv⟩,Prod.ext eu ev⟩
+
+open Exec
+variable {I : Interface} {K : Type}
+
+/-- Certify external inputs against one declared contract. The occurrence
+type can index different answer types, for example clock ticks and user
+commands. Internal decisions need no such certificate. -/
+structure External (c : Contract (World I) E) (K : Type) (answer : K → Type) where
+  /-- Read the declared occurrence, such as a closing clock slot. -/
+  request : (k : K) → Program I (answer k)
+  /-- Every occurrence returns an answer in every valid world. Invalid
+  worlds have no obligation. -/
+  total : ∀ w, c.valid w → ∀ k, ∃ a, run w (request k) = .value a
+  /-- In any two valid worlds with the same external context, each
+  occurrence has the same result. Distinct contexts may disagree. -/
+  coherent : ∀ u v, c.valid u → c.valid v → c.environment u = c.environment v →
+    ∀ k, run u (request k) = run v (request k)
+
+/-- Certify a family of direct questions by proving that every pair of valid
+worlds sharing a context gives equal answers to each external question.
+A question always completes, so only agreement needs a client proof. -/
+def External.ofQuestions (c : Contract (World I) E) (q : K → I.Q)
+    (agree : ∀ u v, c.valid u → c.valid v → c.environment u = c.environment v →
+      ∀ k, u (q k) = v (q k)) :
+    External c K (fun k => I.A (q k)) where
+  request k := Program.query (q k)
+  total w _ k := ⟨w (q k), run_query w _⟩
+  coherent u v hu hv same k := by
+    rw [run_query, run_query, agree u v hu hv same k]
+
 end Contract
 end BelayFoundations

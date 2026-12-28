@@ -16,16 +16,18 @@ def prior (b : Bool) : End (Option Unit) :=
 /-- The later reply would reveal the environment if the model reached it. -/
 def later := extend prior (fun b _ => .value b)
 
-/-- An earlier gap in one external context blocks all negative conclusions about it. -/
+/-- Test {name}`extend` with an earlier gap. False remains possible, but the
+gap defeats universality, robustness and uniqueness. True has no witness,
+yet {name}`excluded` cannot certify its absence. -/
 theorem earlier_gap :
     possible inputs later (· = false) ∧ ¬ always inputs later (· = false) ∧
     ¬ robust inputs later (· = false) ∧ ¬ unique inputs later ∧
-    ¬ possible inputs later (· = true) ∧ ¬ excluded inputs later (· = true) := by
+    ¬ possible inputs later (· = true) ∧ ¬ excluded inputs prior (fun b _ => .value b) (· = true) := by
   have bad : ∀ p : Bool → Prop, ¬ always inputs later p := by
     intro p h
     obtain ⟨_,eq,_⟩ := h true ⟨trivial,trivial⟩
     contradiction
-  refine ⟨⟨false,false,trivial,rfl,rfl⟩, bad _, ?_, ?_, ?_, bad _⟩
+  refine ⟨⟨false,false,trivial,rfl,rfl⟩, bad _, ?_, ?_, ?_, fun h => bad _ h.2⟩
   · intro h
     obtain ⟨v,r,_,e,eq,_⟩ := h true ⟨trivial,trivial⟩
     change v = true at e
@@ -36,7 +38,7 @@ theorem earlier_gap :
   · rintro ⟨b,_,_,eq,rfl⟩
     cases b <;> contradiction
 
-/-- Independent evidence removes the earlier gap. -/
+/-- {name}`restrict` may remove the earlier gap using independent evidence. -/
 example : always inputs (restrict (!·) later) (· = false) := by
   intro b h
   cases b
@@ -47,10 +49,11 @@ example : always inputs (restrict (!·) later) (· = false) := by
 def internal : Contract Bool Unit := ⟨fun _ => (), fun _ => True, fun _ => True,
   fun _ _ => trivial, ⟨(),trivial⟩, fun _ _ => ⟨false,trivial,rfl⟩⟩
 
+/-- {name}`robust` needs only one witness when the two worlds share a context. -/
 example : robust internal later (· = false) :=
   fun _ _ => ⟨false,false,trivial,rfl,rfl,rfl⟩
 
-/-- Reject initialization that silently removes one clock or any valid world. -/
+/-- {name}`Starts.worlds` rejects an initialization that drops the valid true world. -/
 theorem no_dropped_world (a : Starts inputs Bool Bool) :
     ¬ (∀ w s, a.admits w s → w = false) := by
   intro h
@@ -82,13 +85,16 @@ def internalBalance : Starts one Bool Unit where
 /-- Read the original balance even after context projection. -/
 def balance (o : Unit × Bool) : End (Option Bool) := .value (some o.2)
 
+/-! {name}`states` and {name}`possible` after {name}`joint` must preserve
+both starting balances regardless of external or internal classification. -/
 example (s : Bool) : states externalBalance balance () s := ⟨s,trivial,rfl⟩
 example (s : Bool) : possible (joint externalBalance) balance (· = s) :=
   ⟨((),s),s,trivial,rfl,rfl⟩
 example (s : Bool) : possible (joint internalBalance) balance (· = s) :=
   ⟨((),s),s,trivial,rfl,rfl⟩
 
-/-- Equal external contexts force equal balances, and one context cannot yield false. -/
+/-- External balances defeat {name}`varies` because equal contexts force equal
+balances. They also defeat {name}`robust` because one context cannot yield false. -/
 theorem external_read : ¬ varies (joint externalBalance) balance ∧
     ¬ robust (joint externalBalance) balance (· = false) := by
   constructor
@@ -101,7 +107,7 @@ theorem external_read : ¬ varies (joint externalBalance) balance ∧
     have same : v.2 = true := congrArg Prod.snd eq
     simp [balance,same] at hr
 
-/-- Both witnesses now share one context, so either can satisfy robustness. -/
+/-- {name}`varies` and {name}`robust` hold because both witnesses share one context. -/
 theorem internal_read : varies (joint internalBalance) balance ∧
     robust (joint internalBalance) balance (· = false) :=
   ⟨⟨((),false),((),true),false,true,trivial,trivial,rfl,rfl,rfl,by decide⟩,
@@ -112,7 +118,7 @@ namespace BelayFoundations.Origins
 open BelayFoundations Exec
 
 /-- All worlds could be represented and a declared external balance could still be lost.
-The joint coverage field rejects this independently of world coverage. -/
+{name}`Starts.covers` rejects this independently of world coverage. -/
 theorem no_dropped_balance (a : Starts one Bool Bool)
     (allowed : a.allowed () true) (classify : ∀ w s, a.external w s = s) :
     ¬ (∀ w s, a.admits w s → s = false) := by
@@ -125,6 +131,8 @@ theorem no_dropped_balance (a : Starts one Bool Bool)
 balance can still eliminate one without eliminating the other. -/
 def reset (_ : Unit × Bool) : End (Option Bool) := .value (some false)
 
+/-! After convergence, {name}`states` reports a single balance. The original
+identities still let {name}`restrict` select exactly one starting balance. -/
 example : states externalBalance reset () false ∧
     ¬ states externalBalance reset () true := by
   refine ⟨⟨true,trivial,rfl⟩, ?_⟩
@@ -134,6 +142,7 @@ example : states externalBalance reset () false ∧
 example : restrict Prod.snd reset ((),true) = .value (some false) ∧
     restrict Prod.snd reset ((),false) = .value none := ⟨rfl,rfl⟩
 
+/-- A gap alone satisfies neither {name}`hasState` nor {name}`inconsistent`. -/
 example : ¬ hasState inputs (restrict id prior) ∧ ¬ inconsistent inputs (restrict id prior) := by
   constructor
   · rintro ⟨b,_,_,eq⟩
@@ -147,13 +156,13 @@ end BelayFoundations.Origins
 namespace BelayFoundations.Origins
 open Exec
 
-/-- A constant later answer cannot bypass an earlier gap. -/
+/-- {name}`always` must reject a constant later answer behind an earlier gap. -/
 example : ¬ always inputs (extend prior (fun _ _ => .value false)) (· = false) := by
   intro h
   obtain ⟨_,eq,_⟩ := h true ⟨trivial,trivial⟩
   contradiction
 
-/-- A lost reply still carries forward the state after a modeled error. -/
+/-- {name}`step` must carry forward state after a lost modeled error reply. -/
 example : step (fun _ : Unit => .value (some ((0, Except.ok ()) : Nat × Except Unit Unit)))
     (fun _ s => .value (some (s.1 + 1,.error ()))) () =
     .value (some (1,.error ())) := rfl

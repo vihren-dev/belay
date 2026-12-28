@@ -2,6 +2,9 @@ import BelayFoundations.Math.Indexed
 
 set_option doc.verso true
 
+/-! Determine when a summary suffices to answer a query and when it remains
+sufficient after edits. Check a concrete updater against full recomputation. -/
+
 namespace BelayFoundations
 namespace Summary
 variable {S R O E : Type}
@@ -55,7 +58,9 @@ def future (step : S → E → S) (q : S → O) (s : S) (es : List E) :=
 theorem current (step : S → E → S) (q : S → O) :
     Enough (future step q) q := fun _ _ h => congrFun h []
 
-/-- A new command prefixes all future continuations. -/
+/-- For every edit function and query, {name}`future` is stable under every edit.
+If two states agree on all future answers, they still agree after the same edit.
+Prepend the edit to each continuation to apply the original agreement. -/
 theorem shift (step : S → E → S) (q : S → O) : Stable (future step q) step :=
   fun e _ _ h => funext fun es => congrFun h (e :: es)
 

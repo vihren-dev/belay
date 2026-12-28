@@ -62,6 +62,15 @@ library and runner), `docTools` (`packages/public-doc-tools`: the documentation
 inventory), `textPackage` (`packages/belay-sqlite-text`: the parser library's binding and
 the translation of SQL text, linked with the parser library) and `surfacePackage`
 (`packages/belay`: the surface, which requires the text package).
+The independent `foundations` derivation builds `packages/belay-foundations`.
+Its downstream consumer `foundationsTests` builds `tests/foundations`
+against that output. Run both from the repository root with
+
+```sh
+nix-build build-support/default.nix -A foundationsTests --no-out-link \
+  --option sandbox true --option sandbox-fallback false
+```
+
 The harness sends SQL text to the text package's translation program
 (`belay-sqlite-translate`) in `conformance`, which gives the model's statement syntax. The
 conformance runner resolves statement syntax itself.

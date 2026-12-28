@@ -1,9 +1,10 @@
 # Belay Foundations · semantic contract v1.0
 
-**Frozen 2026-12-28.** This document defines the meaning of execution and
-verification for the first production version. The design record
-explains the choices. The [implementation specification](implementation.md)
-sets the engineering requirements. This contract controls questions of meaning.
+**Frozen 2026-12-28.** The [v1.1 amendment](semantics-v1.1.md) of
+2026-12-28 takes precedence for S2, S3, S5 and S6. S1, S4 and S7 remain
+unchanged. Read both documents for the meaning of execution and
+verification. The [implementation specification](implementation.md)
+sets the engineering requirements.
 
 ## S1. Deterministic execution
 

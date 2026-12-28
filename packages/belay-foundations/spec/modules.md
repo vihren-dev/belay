@@ -92,5 +92,8 @@ root may transitively import Host. Build minimal consumer files in a clean
 Lake environment with individual imports and no umbrella prelude beyond
 Lean's default. Check proof dependencies for placeholders and extra axioms.
 Apply the [runtime audit](verification.md) to verdict paths as well.
-These are release checks for the future package. The design graph alone
-cannot establish that implementation files respect it.
+These checks apply to the complete package at release. The first delivery
+contains 13 public roots, Core, Contract, Choice, App, History, Claim,
+Deferred, Math.Indexed, Math.Collection, Math.Order, Math.ListModel,
+Math.Fold and Math.Summary. Check the actual files as each remaining
+root lands. The design graph alone cannot establish compliance.

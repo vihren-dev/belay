@@ -2,6 +2,9 @@ import BelayFoundations.Core
 
 set_option doc.verso true
 
+/-! Name internal decisions and external inputs separately. Validate a recorded
+answer against the expected identity before adding it to the evidence. -/
+
 namespace BelayFoundations
 
 /-- An internal decision, such as the third approval in a session. Share the

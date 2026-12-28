@@ -1,5 +1,8 @@
 set_option doc.verso true
 
+/-! Represent possible values at each assignment of shared inputs. Projection and
+composition keep the assignment fixed so related observations stay correlated. -/
+
 namespace BelayFoundations
 namespace Indexed
 variable {X A B : Type}

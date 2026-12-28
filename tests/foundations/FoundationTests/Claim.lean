@@ -55,8 +55,8 @@ example : possible clock constant (· = 10) ∧ robust clock constant (· = 10) 
   exact ne (hx.symm.trans hy)
 
 /-- A known eleven rejects ten while retaining a modeled prior. -/
-example : conformance clock (restrict (· == 11) prior) (fun n _ => .value n)
-    (fun out => excluded clock out (· = 10)) := by
+example : excluded clock (restrict (· == 11) prior) (fun n _ => .value n)
+    (· = 10) := by
   refine ⟨⟨11,(),.inr rfl,rfl⟩,?_⟩
   rintro n ⟨(rfl|rfl),h⟩
   · contradiction
@@ -68,4 +68,19 @@ example : inconsistent clock (restrict (· == 10) (restrict (· == 11) prior)) :
 
 /-- Equal visible states can have different futures at distinct origins. -/
 example : prior 10 = prior 11 ∧ direct 10 ≠ direct 11 := ⟨rfl, by decide⟩
+end ClockClient
+
+namespace ClockClient
+open BelayFoundations Exec Origins
+/-- No empty prior permits exclusion, regardless of the predicate. -/
+example (p : Nat → Prop) :
+    ¬ excluded clock (fun _ => .value (none : Option Unit)) (fun n _ => .value n) p := by
+  rintro ⟨⟨_,_,_,h⟩,_⟩
+  cases h
+
+/-- Coarsening the visible equality can erase variation. -/
+example : ¬ variesBy choice internal (fun _ _ => True)
+    ⟨fun _ => trivial,fun _ => trivial,fun _ _ => trivial⟩ := by
+  rintro ⟨_,_,_,_,_,_,_,_,_,h⟩
+  exact h trivial
 end ClockClient

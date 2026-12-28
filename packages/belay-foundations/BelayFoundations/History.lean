@@ -2,13 +2,17 @@ import BelayFoundations.Contract
 
 set_option doc.verso true
 
+/-! Track each world together with its initial state. Extending an observed
+prefix retains the origin of each successor and any earlier gap. -/
+
 namespace BelayFoundations
 open Exec
 
-/-- Only a definite mismatch can be forgotten when extending the prefix. -/
+/-- A modeled successor or gap is live. A definite mismatch is excluded. -/
 def live {S : Type} : End (Option S) → Prop
   | .value none => False
-  | _ => True
+  | .value (some _) => True
+  | .gap _ => True
 
 namespace Origins
 variable {W E S C R O : Type}
@@ -59,7 +63,8 @@ theorem projection (a : Starts base S C) (e : E) :
     obtain ⟨s,hs⟩ := (a.worlds w).mpr hw
     exact ⟨_,a.sound w s hs⟩
 
-/-- A view of the current states can still have multiple successors per world. -/
+/-- A state belongs to this world when some admitted start in the world
+has that state as its modeled outcome. -/
 def states (a : Starts base S C) (out : W × S → End (Option S)) (w : W) (t : S) :=
   ∃ s, a.admits w s ∧ out (w,s) = .value (some t)
 
@@ -81,7 +86,7 @@ theorem retain_gap (prior : O → End (Option S)) (event : O → S → End R)
     (o : O) (g : String) (h : prior o = .gap g) :
     extend prior event o = .gap g := by simp [extend,h]
 
-/-- With no prior modeled state, a compatible gap precludes an inconsistency verdict. -/
+/-- Some valid origin has a modeled state after the observed prefix. -/
 def hasState {O E S : Type} (c : Contract O E) (prior : O → End (Option S)) :=
   ∃ o s, c.valid o ∧ prior o = .value (some s)
 /-- All origins definitely conflict with the prefix. -/

@@ -127,21 +127,10 @@ Check the [finder requirements](verification.md) with these controls.
 
 ## A9 · integrated clients · S3–S7
 
-Preserve the original protocol, its independent
-direct enumeration and 30 original checks.
-Translate API spellings as necessary and keep all observations unchanged.
+Use the [four traces and thirty checks](protocol.md).
 
-- Warehouse starts at (3,0). Lost reservation of two leaves (1,2) and
-  (3,0). Reading one leaves (1,2). Reading three then excludes all.
-  Removing rollback must expose a conservation counterexample.
-- Three cards have six orders. Top A leaves ABC and ACB. A lost draw
-  leaves BC and CB. Top B leaves BC. Another peek of A is impossible.
-  Check 36 pairs of successive shuffles and prove the shared-order law.
-- Check every prefix, including empty, of both traces per client at
-  budgets 0–12 for warehouse and 0–16 for cards. Compare 368 combinations
-  before and after completion including successor identities. Prove
-  incremental equivalence for arbitrary budget schedules. Retain all
-  alternative successors after the first witness.
+- Prove incremental equivalence for arbitrary budget schedules and the
+  shared-order law for cards.
 - Check the card simulation under its invariant. Exercise the two
   warehouse paths sharing the event-3 clock. Reject malformed evidence
   without changing the prior, and distinguish a valid contradiction.
@@ -184,8 +173,14 @@ shipping targets.
 For comparable small cases use 1,000 nodes, 64 generated candidates per
 expansion, fan-out 64, 30 seconds and 2 GiB per runtime test. Reproduce
 the four-trace node counts, or explain any change with equivalent results.
-The paired study recorded 77 visits with reuse and
-151 from scratch. Report clean, warm and edited-module builds, peak
+For every nonempty prefix of the four A9 traces, count visits from
+the completed preceding prefix after appending the last event and
+separately from the initial state with the full prefix. Include
+mismatches in visits. Record the first matching modeled successor,
+if any, and continue to closure. Count pending nodes, blocked nodes and
+reachable gaps as unresolved. In table order, the paired study recorded
+6/9, 19/31, 18/40 and 34/71 visits (reuse/from scratch), totaling 77/151
+with no unresolved work. Report clean, warm and edited-module builds, peak
 memory, first witness, closure, unresolved work and proof repair effort.
 Those measurements are baselines. They establish no productivity target.
 

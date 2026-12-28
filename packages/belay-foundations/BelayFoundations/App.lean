@@ -3,6 +3,9 @@ import BelayFoundations.Choice
 
 set_option doc.verso true
 
+/-! Compose state changes, errors, transactions and requests in one handler.
+A session threads the allocation supply across events, including failed ones. -/
+
 namespace BelayFoundations
 namespace Application
 open Exec
@@ -170,7 +173,9 @@ def snapshot (kind domain : Nat) (request : S → Key → Program I A) :
     Command I S E (Program I A) := do
   reserve kind domain (request (← get))
 
-/-- Evaluate a saved decision. Forcing it twice in one world repeats its answer. -/
+/-- Evaluate a saved decision. Forcing it twice in one world repeats its answer.
+A saved program retains the allocating root even when deliberately passed
+to another session. Allocate again there for an independent decision. -/
 def force (saved : Program I A) : Command I S E A :=
   ⟨fun _ _ => Application.force saved⟩
 
