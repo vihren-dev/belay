@@ -9,3 +9,4 @@ host controls, package builds and repository checks.
   or judge changes are planned.
 - F1. Nix foundationsTests passed A1 and A2a with only Core and Contract.
 - F2. Nix foundationsTests passed A3 on the independent mathematical roots.
+- F3. Nix foundationsTests passed A4 on identities, rollback and external slots.
