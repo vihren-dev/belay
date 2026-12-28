@@ -26,3 +26,4 @@ host controls, package builds and repository checks.
 - F8. Nix foundationsTests passed the A7b automated proof of the same claim.
 - F7. Nix foundationsTests passed A8 on interrupted search, evidence and replay.
   Nix foundationsTests also checked rejected candidates and repeated answers against separate generation and fan-out caps.
+- F9. Nix foundationsTests built the portable host. Delegated Linux checks and measured limits are documented in host/README.md.
