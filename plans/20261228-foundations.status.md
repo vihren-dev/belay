@@ -13,3 +13,4 @@ host controls, package builds and repository checks.
 - F4. Nix foundationsTests passed A2b and A5. The [shipping specification](../packages/belay-foundations/spec/implementation.md)
   includes the frozen rules and acceptance criteria. Research-only links
   appear as plain text in this copy.
+- Independent review of 76be9f4d returned no usable output on both attempts. Both records are retained.
