@@ -1,0 +1,10 @@
+# Foundations status • 2026-12-28
+
+ACTIVE. [Task](20261228-foundations.task.md). The approved specification
+is Belay Foundations v1.1. The source package is packages/belay-foundations.
+Acceptance includes the public consumer suite, import and trust audits,
+host controls, package builds and repository checks.
+
+- Started a dedicated workspace from main at 74e1d811. No SQLite capability
+  or judge changes are planned.
+- F1. Nix foundationsTests passed A1 and A2a with only Core and Contract.

@@ -17,6 +17,8 @@ let
       ++ map (name: folder + "/${name}") [ "lakefile.toml" "lake-manifest.json" "lean-toolchain" ]);
   };
 in {
+  foundations = package (root + /packages/belay-foundations);
+  foundationsTests = package (root + /tests/foundations);
   core = package (root + /packages/belay-core);
   model = fs.toSource {
     root = root + /packages/belay-sqlite-model;

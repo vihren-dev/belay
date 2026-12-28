@@ -1,0 +1,5 @@
+name = "belayFoundations"
+defaultTargets = ["BelayFoundations"]
+[[lean_lib]]
+name = "BelayFoundations"
+globs = ["BelayFoundations", "BelayFoundations.+"]
