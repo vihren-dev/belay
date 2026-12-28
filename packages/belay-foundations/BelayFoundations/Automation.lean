@@ -3,6 +3,9 @@ import BelayFoundations.Laws.Local
 
 set_option doc.verso true
 
+/-! Opt into tactics for application proofs. They reduce traversals and loops
+to local obligations and leave remaining goals available for manual proofs. -/
+
 namespace BelayFoundations.Application
 open Exec
 

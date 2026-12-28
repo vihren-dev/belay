@@ -435,3 +435,9 @@ remains. This goal adds no permanent count gate, dashboard or test framework.
 Against 74e1d811, scc 3.7.0 counts 1,266 additional Lean code lines
 including consumers. The independent package specifies execution, data,
 transactional identities and history claims. No SQLite capability changes.
+
+### Foundations F5–F8
+
+Relative to F1–F4, scc 3.7.0 counts 1,411 more Lean code lines with
+consumers. They establish the collection, proof and replay interfaces.
+No SQLite capability changes.

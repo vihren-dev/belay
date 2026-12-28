@@ -21,5 +21,8 @@ host controls, package builds and repository checks.
   prove agreement within each context. Nix foundationsTests passed with
   both regressions and explicit observation equivalences.
 - F5. Nix foundationsTests passed A6 including trace invalidation and count reuse.
+- Reasoning review. Added explicit constructor cases, statement details, proof sketches and named test groups. The Nix consumer suite passed.
 - F6. Nix foundationsTests passed A7a, including conservation without automation.
 - F8. Nix foundationsTests passed the A7b automated proof of the same claim.
+- F7. Nix foundationsTests passed A8 on interrupted search, evidence and replay.
+  Nix foundationsTests also checked rejected candidates and repeated answers against separate generation and fan-out caps.

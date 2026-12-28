@@ -3,8 +3,8 @@ import BelayFoundations.Laws.Local
 
 set_option doc.verso true
 
-/-! A7a. Check dependent queries, partial simulation, early exits and
-separation using the public observation equations. -/
+/-! A7a. Test {name}`BelayFoundations.Exec.run_query` and the public simulation,
+loop and frame laws on partial handlers and nested mutable state. -/
 namespace Regression
 open BelayFoundations Exec Application
 open scoped Application.Laws
@@ -12,6 +12,8 @@ open scoped Application.Laws
 /-- Exercise a dependent family and concrete reply types. -/
 abbrev Mixed : Interface := ⟨Bool, fun b => if b then Nat else Bool⟩
 
+/-! {name}`run_query` must simplify dependent answers at concrete natural
+and Boolean types both explicitly and through the scoped equations. -/
 example (w : World Mixed) :
     run w (Program.query (I := Mixed) true : Program Mixed Nat) = .value (w true) := by
   simp only [run_query]
@@ -27,7 +29,7 @@ def partialStep (b : Bool) : App Mixed Bool Unit Bool := do
 /-- The reference machine echoes inputs with unchanged supply. -/
 def specification (b : Bool) (_ : Unit) (n : Nat) := (b,(),n)
 
-/-- Every traversal starting in the valid state matches the reference machine and remains valid. The simulation requires nothing of invalid states. -/
+/-- Every traversal starting in the valid state matches the reference machine and remains valid. {name}`mapM_simulation` requires nothing of invalid states. -/
 theorem restricted (w : World Mixed) (xs : List Bool) (n : Nat) :
     ∃ t, observe w (xs.mapM partialStep) true n =
       .success (simulate specification xs () n).1 t (simulate specification xs () n).2.2 ∧
@@ -38,6 +40,7 @@ theorem restricted (w : World Mixed) (xs : List Bool) (n : Nat) :
     exact ⟨true,rfl,rfl⟩
   · rfl
 
+/-- {name}`observe` confirms that the excluded state really does reach a gap. -/
 example (w : World Mixed) :
     observe w (partialStep false) false 0 = .gap "invalid state" := rfl
 
@@ -45,13 +48,13 @@ example (w : World Mixed) :
 def untilPositive (x : Nat) (a : Nat) : App Mixed Bool Unit (ForInStep Nat) :=
   if x = 0 then pure (.yield a) else pure (.done x)
 
-/-- A positive head exits before any suffix can change the result. -/
+/-- {name}`obs_bind` must respect an early exit before any suffix changes the result. -/
 example (w : World Mixed) (xs : List Nat) (n : Nat) :
     observe w (forIn (1 :: xs) 0 untilPositive) true n = .success 1 true n := by
   rw [List.forIn_cons, obs_bind]
   simp [untilPositive]
 
-/-- Every list terminates with the initial state and supply. The proof
+/-- Every list terminates with the initial state and supply. {name}`forIn_rule`
 must cover exhaustion as well as an arbitrary early break. -/
 example (w : World Mixed) (xs : List Nat) (n : Nat) :
     (fun r => ∃ a, r = Reply.success a true n)
@@ -70,6 +73,7 @@ abbrev Ledger := Bool → Bool → Nat
 def account (i : Bool) : Lens Ledger Nat := (Lens.atKey false).comp (Lens.atKey i)
 
 /-- Any action on one account preserves the other on success or error.
+Use {name}`Lens.separate_keys` inside the parent with {name}`zoom_frame`.
 A gap carries no obligation. -/
 example (p : App Mixed Nat Unit Nat) (w : World Mixed) (s : Ledger) (n : Nat) :
     (observe w (zoom (account false) p) s n).Preserves (account true).read s := by
@@ -77,7 +81,7 @@ example (p : App Mixed Nat Unit Nat) (w : World Mixed) (s : Ledger) (n : Nat) :
   exact ((Lens.separate_keys (A := Nat) (by decide : false ≠ true)).inside
     (Lens.atKey false)).1
 
-/-- The same argument would be false with aliased accounts. -/
+/-- {name}`Lens.Separated` must reject aliased accounts. -/
 example : ¬ (account false).Separated (account false) := by
   intro h
   have bad : 1 = (0 : Nat) := h.1 (fun _ _ => 0) 1

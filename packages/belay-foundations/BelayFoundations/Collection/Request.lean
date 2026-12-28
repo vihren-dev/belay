@@ -4,6 +4,10 @@ import BelayFoundations.Contract
 
 set_option doc.verso true
 
+/-! Connect pure deferred views to saved execution requests. Keeping this bridge
+separate lets clients evaluate collections without importing the execution core.
+A known observation can skip the request for its index. -/
+
 namespace BelayFoundations.Deferred
 open Exec
 variable {I : Interface} {X A : Type}

@@ -7,7 +7,7 @@ namespace BelayFoundations
 /-! A trace of public step contracts for Lean's standard list traversal. -/
 namespace Application
 open Exec Application.Laws
-variable {I : Interface} {S E X Y : Type}
+variable {I : Interface} {S E X Y A B M : Type}
 
 /-- Relate each item and reply to their entry and exit state and name supply. -/
 abbrev Step (X Y S : Type) := X → S → Nat → Y → S → Nat → Prop
@@ -61,13 +61,14 @@ theorem advances (h : Trace R xs s n ys u k) (d : Nat)
     rw [ih, step _ _ _ _ _ _ r, List.length_cons, Nat.succ_mul]
     omega
 end Trace
-end Application
 
-namespace Application.Laws
-open Exec
+namespace Laws
 
-/-- Lean can express a final pure continuation as a map. -/
-theorem obs_map {I : Interface} {S E A B : Type} (w : World I) (s : S) (n : Nat)
+/-- For every world, initial state, supply, program and function, mapping the
+function over the program applies it to a successful value and preserves
+the successor state and supply. Failures and gaps propagate unchanged.
+Rewrite the map as a bind followed by a pure return and apply {name}`obs_bind`. -/
+theorem obs_map (w : World I) (s : S) (n : Nat)
     (p : App I S E A) (f : A → B) :
     observe w (f <$> p) s n =
       (observe w p s n).nextStep (fun a t m => .success (f a) t m) := by
@@ -75,15 +76,11 @@ theorem obs_map {I : Interface} {S E A B : Type} (w : World I) (s : S) (n : Nat)
   rfl
 
 attribute [scoped simp] obs_map
-end Application.Laws
+end Laws
 
-end BelayFoundations
-
-namespace BelayFoundations.Application
-open Exec
-variable {I : Interface} {S X Y E M : Type}
-
-/-- A deterministic reference transition can also advance the supply. -/
+/-- Run a deterministic reference step on each input in order. Thread the
+reference state and identity supply through the steps and return all replies
+in order together with the final state and supply. -/
 def simulate (step : X → M → Nat → Y × M × Nat) :
     List X → M → Nat → List Y × M × Nat
   | [], m, n => ([],m,n)
@@ -110,11 +107,6 @@ theorem mapM_simulation {w : World I} {f : X → App I S E Y}
     refine ⟨u, ?_, hu⟩
     rw [List.mapM_cons, obs_bind, cmd, Reply.nextStep, obs_bind, tail, Reply.nextStep, obs_pure]
     rfl
-end BelayFoundations.Application
-
-namespace BelayFoundations.Application
-open Exec
-variable {I : Interface} {S X A E : Type}
 
 /-- Check one iteration. Yield requires the invariant on the remaining list.
 Break requires the postcondition immediately. A failure or gap requires the
@@ -152,4 +144,5 @@ theorem forIn_rule {w : World I} {f : X → A → App I S E (ForInStep A)}
     · exact next
     · exact next
 
-end BelayFoundations.Application
+end Application
+end BelayFoundations

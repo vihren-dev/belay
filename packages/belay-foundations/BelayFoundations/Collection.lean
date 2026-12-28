@@ -114,7 +114,8 @@ theorem multiplicity_ok [DecidableEq A] (v : Collection X A) (a : Deferred X A) 
   rw [multiplicity, eval_lift₂]
   exact ((v.same x).count_eq _).symm
 
-/-- At every index aggregation folds the realized order using that index's step function. -/
+/-- At every index aggregation folds the realized order using that index's step function.
+Unfold {name}`aggregate` and apply {name}`eval_lift₂` to both deferred inputs. -/
 theorem aggregate_ok (v : Collection X A) (step : Deferred X (A → B → B)) (z : B) (x : X) :
     (v.aggregate step z).eval x = (v.ordered.eval x).foldr (step.eval x) z :=
   eval_lift₂ _ _ _ _

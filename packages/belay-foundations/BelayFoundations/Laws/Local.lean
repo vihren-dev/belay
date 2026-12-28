@@ -89,12 +89,6 @@ theorem zoom_frame (w : World I) (l : Lens S A) (p : App I A E B) (s : S) (n : N
   rw [obs_zoom]
   cases observe w p (l.read s) n <;> simp [Reply.Preserves, Reply.embed, h _ _]
 
-end Application
-
-namespace Application
-open Exec
-variable {S A B E : Type} {I : Interface}
-
 /-- Observe just the changed part and the reply, dropping the surrounding context. -/
 def Reply.project (l : Lens S A) : Reply S E B → Reply A E B
   | .success b s n => .success b (l.read s) n
@@ -108,10 +102,7 @@ theorem zoom_local (w : World I) (l : Lens S A) (p : App I A E B)
   rw [obs_zoom, eq]
   cases observe w p (l.read t) n <;> simp [Reply.embed, Reply.project, l.read_put]
 
-end Application
-
-namespace Application.Lens
-variable {S A B C : Type}
+namespace Lens
 
 /-- Two parts are separated if every replacement in either leaves the other
 view unchanged. This says nothing about hidden fields outside both views. -/
@@ -134,5 +125,6 @@ theorem Separated.inside {l : Lens A B} {r : Lens A C}
   · intro s b
     simp only [comp, parent.read_put, h.2 _ _]
 
-end Application.Lens
+end Lens
+end Application
 end BelayFoundations

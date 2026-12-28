@@ -3,12 +3,13 @@ import FoundationTests.AppWarehouse
 
 set_option doc.verso true
 
-/-! The same claim through the scoped automation. The manual proof is independent. -/
+/-! Use scoped automation to prove the same conservation result as the independent manual proof. -/
 namespace Warehouse
 open BelayFoundations Exec Application
 open scoped Application Application.Laws
 
-/-- For all inputs the warehouse succeeds with one reply per request and unchanged total. Split requests and let the scoped equations reconstruct each successful reply. -/
+/-- For all inputs the warehouse succeeds with one reply per request and unchanged total. Use {tactic}`verifyTraversal` to name the step binders.
+After case analysis, {tactic}`checkSteps` reconstructs each successful reply. -/
 theorem conservation_auto (w : World Approval) (rs : List Request) (s : Stock) (n : Nat) :
     ∃ answers t m, observe w (rs.mapM handle) s n = .success answers t m ∧
       answers.length = rs.length ∧ t.total = s.total := by

@@ -4,6 +4,10 @@ import BelayFoundations.Laws.Collection
 
 set_option doc.verso true
 
+/-! Test deferred collections with duplicate elements and uncertain order.
+Compare known and pending observations, then check whether tracked reads
+permit reuse after a change to the world. -/
+
 namespace FoundationTests.Collections
 open BelayFoundations Exec Deferred
 

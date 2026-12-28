@@ -32,12 +32,14 @@ def Reply.nextStep (k : A → S → Nat → Reply S E B) : Reply S E A → Reply
 /-- A handler starts with the state and identity supply at the failure. -/
 def Reply.handle (k : E → S → Nat → Reply S E A) : Reply S E A → Reply S E A
   | .failure e s n => k e s n
-  | other => other
+  | .success a s n => .success a s n
+  | .gap why => .gap why
 
 /-- Rollback affects the state alone. -/
 def Reply.transaction (entry : S) : Reply S E A → Reply S E A
   | .failure e _ n => .failure e entry n
-  | other => other
+  | .success a s n => .success a s n
+  | .gap why => .gap why
 
 variable (w : World I) (s : S) (n : Nat)
 
@@ -112,7 +114,9 @@ theorem obs_receive (id : InputId) (f : InputId → Program I A) :
     observe w (receive id f : App I S E A) s n = Reply.fromEnd s n (run w (f id)) :=
   obs_force w s n (f id)
 
-/-- Sequence deferred requests in the shared world. -/
+/-- For every world, program and continuation, running the bound program
+runs the continuation in that world on a returned value. A gap propagates
+with the same reason. Apply {name}`run_bind` to the monadic bind. -/
 theorem run_then (p : Program I A) (f : A → Program I B) :
     run w (p >>= f) = match run w p with
     | .value a => run w (f a)
@@ -135,13 +139,11 @@ theorem by_observation {w : World I} {p : App I S E A} {s : S} {n : Nat}
   describe_injective h
 
 attribute [scoped simp] describe
-end Application.Laws
 
-namespace Application.Laws
-open Exec
-
-/-- Lean elaborates return from a handler via a successful control-flow marker. -/
-theorem early_return {I : Interface} {S E A B : Type} (a : A) :
+/-- For every value, {name}`EarlyReturnT.return` in {name}`App` equals the pure
+computation returning that value in the error branch of {name}`Except`.
+This inner marker signals an early return to the enclosing handler. -/
+theorem early_return {B : Type} (a : A) :
     @EarlyReturnT.return A (App I S E) B _ a =
       (pure (.error a) : App I S E (Except A B)) := rfl
 
