@@ -21,3 +21,4 @@ host controls, package builds and repository checks.
   prove agreement within each context. Nix foundationsTests passed with
   both regressions and explicit observation equivalences.
 - F5. Nix foundationsTests passed A6 including trace invalidation and count reuse.
+- F6. Nix foundationsTests passed A7a, including conservation without automation.
