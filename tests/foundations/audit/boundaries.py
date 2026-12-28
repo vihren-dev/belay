@@ -2,6 +2,12 @@
 
 from graphlib import TopologicalSorter
 
+# All public roots and consumers may use these standard toolchain libraries.
+TOOLCHAIN_FAMILIES = frozenset({"Init", "Std"})
+
+# Only the optional tactic adapter may use the compiler's metaprogramming API.
+METAPROGRAMMING_IMPORT = ("Automation", "Lean")
+
 ROOTS = {
     "": "Core",
     "Core": "",
@@ -65,7 +71,8 @@ def check(output: str, expected: set[str]) -> None:
         seen.add(name)
         if name.startswith("FoundationTests."):
             for dep in imports:
-                if dep.partition(".")[0] in {"Init", "Std", "FoundationTests"}:
+                family = dep.partition(".")[0]
+                if family in TOOLCHAIN_FAMILIES or family == "FoundationTests":
                     continue
                 if dep not in {module(key) for key in ROOTS}:
                     raise ValueError(f"consumer bypasses public interface {name} → {dep}")
@@ -74,7 +81,7 @@ def check(output: str, expected: set[str]) -> None:
         graph[name] = set()
         for dep in imports:
             family = dep.partition(".")[0]
-            if family in {"Init", "Std"} or (family == "Lean" and root == "Automation"):
+            if family in TOOLCHAIN_FAMILIES or (root, family) == METAPROGRAMMING_IMPORT:
                 continue
             target = owner(dep)
             if target != root and (target not in ROOTS[root].split() or dep != module(target)):

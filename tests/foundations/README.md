@@ -21,12 +21,12 @@ A10 and the timing measurements also require the Linux commands below.
 | A7b | Pass | Tactics and TacticsWarehouse repeat the claim with scoped automation. |
 | A8 | Pass | Search, Evidence and Replay cover all eight interruption points, limits, proof handoff, evidence and relational replay. |
 | A9 | Pass | Original retains 30 assertions. WarehouseChecks, WarehouseClock and CardChecks include independent-choice witnesses. |
-| A10 | Pass | All ten [supervisor tests](../../packages/belay-foundations/host/README.md) passed with delegation. |
+| A10 | Pass | All eleven [supervisor tests](../../packages/belay-foundations/host/README.md) passed with delegation. |
 | A11 | Pass | [Audit](audit/README.md) and [three-run paired measurements](bench/README.md) include controls and trust assumptions. |
 
-On Linux the client output was `a7i266yvnzyh4s632x1id1b6z6ighdwq`
-and the audit output was `9v35lglk0c3w0s6hdcywfrrnzqs81s4n`.
-The audit inspected 2,272 project declarations and 1,965 compiler
+On Linux the client output was `3q24dq2hw28y8i4pja16zyrg06xayl9c`
+and the audit output was `m1xmfzbz5cs6401zz55hfczmz0r6fi7b`.
+The audit inspected 2,254 project declarations and 1,964 compiler
 auxiliaries. It rejected a private runtime replacement even though the
 associated proof was axiom-free. The package has 25 roots, one private
 module and the Core-only umbrella.
@@ -38,8 +38,8 @@ Every comparison includes the assignment index and successor. For 20
 nonempty prefixes the paired benchmark reproduced 77 visits with reuse
 and 151 from scratch. No work remained unresolved.
 
-The portable suite skips six tests when delegation is unavailable.
+The portable suite skips seven tests when delegation is unavailable.
 The separate delegated run had no skips. A 128 MiB burst reached the
-64 MiB cap in each phase. Cleanup finished 2.59 ms and 2.46 ms beyond
+64 MiB cap in each phase. Cleanup finished 4.86 ms and 2.91 ms beyond
 the 300 ms deadline for search and checking respectively. The worker
 cannot publish late results. Timing observations depend on the machine.

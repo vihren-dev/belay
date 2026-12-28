@@ -1,0 +1,197 @@
+{
+  "caller": "codex",
+  "commit": "9ff94564025668697981658b8b1d9b8df9fa0ce3",
+  "date": "2026-12-28T15:22:40+00:00",
+  "exit": 1,
+  "files": [
+    "build-support/default.nix",
+    "build-support/foundations-audit.nix",
+    "build-support/sources.nix",
+    "docs/development/lean-simplification-goal.md",
+    "justfile",
+    "packages/belay-foundations/BelayFoundations/Host.lean",
+    "packages/belay-foundations/README.md",
+    "packages/belay-foundations/host/README.md",
+    "packages/belay-foundations/host/__init__.py",
+    "packages/belay-foundations/host/isolation.py",
+    "packages/belay-foundations/host/protocol.py",
+    "packages/belay-foundations/host/supervisor.py",
+    "plans/20261228-foundations.status.md",
+    "tests/foundations/FoundationTests/Benchmark.lean",
+    "tests/foundations/FoundationTests/CardChecks.lean",
+    "tests/foundations/FoundationTests/CardLaws.lean",
+    "tests/foundations/FoundationTests/CardModel.lean",
+    "tests/foundations/FoundationTests/Original.lean",
+    "tests/foundations/FoundationTests/WarehouseChecks.lean",
+    "tests/foundations/FoundationTests/WarehouseClock.lean",
+    "tests/foundations/FoundationTests/WarehouseSession.lean",
+    "tests/foundations/README.md",
+    "tests/foundations/audit/Good.lean",
+    "tests/foundations/audit/README.md",
+    "tests/foundations/audit/Runtime.lean",
+    "tests/foundations/audit/Wrong.lean",
+    "tests/foundations/audit/audit.py",
+    "tests/foundations/audit/boundaries.py",
+    "tests/foundations/bench/README.md",
+    "tests/foundations/bench/Run.lean",
+    "tests/foundations/bench/measure.py",
+    "tests/foundations/host/Client.lean",
+    "tests/foundations/host/probe.py",
+    "tests/foundations/host/test_host.py"
+  ],
+  "findings": [
+    {
+      "id": "20261228T152240Z-9ff94564#1",
+      "line": 53,
+      "path": "tests/foundations/audit/Runtime.lean",
+      "rule": "R1",
+      "severity": "must",
+      "text": "The allowed proof axioms (`propext`, `Quot.sound`, `Classical.choice`) are a list literal inside the traversal loop of `audit`, so the trust policy is not a named definition. Fix: define `allowedAxioms` with a docstring that gives the reason for each axiom, and use it in `audit`."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#2",
+      "line": 1,
+      "path": "tests/foundations/bench/measure.py",
+      "rule": "R20",
+      "severity": "must",
+      "text": "The new benchmark does three clean library and client builds under a 420-second limit outside Nix, and neither it nor its README records why Nix reuse cannot fit or links an owner decision on where, when and with what limits it runs. Fix: record the reason, obtain the owner decision, and link it from `tests/foundations/bench/README.md`."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#3",
+      "line": 77,
+      "path": "tests/foundations/audit/boundaries.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The allowed toolchain import families and the `Lean` exception for `Automation` are literals inside the loop of `check`, and line 68 has a second literal set for consumers. Fix: define named, documented constants for the toolchain families and the metaprogramming exception, and use them in both branches."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#4",
+      "line": 55,
+      "path": "tests/foundations/FoundationTests/WarehouseSession.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "The match over `End` in `observed` uses a catch-all that merges a reachable `.gap` with a mismatch (`.value none`). Fix: write separate `.value none` and `.gap _` cases."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#5",
+      "line": 27,
+      "path": "tests/foundations/FoundationTests/Benchmark.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "The matches over `End` in `measure` (lines 27 and 30) use catch-all cases, so a new constructor would silently be counted as neither a witness nor a gap. Fix: list the `.value none`, `.value (some _)` and `.gap _` cases in both matches."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#6",
+      "line": 100,
+      "path": "tests/foundations/FoundationTests/CardChecks.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "The match over the run result in `execute` uses a catch-all that hides a gap as `none`, and `counterexamples` at line 81 does the same. Fix: give `.gap _` its own case in both matches."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#7",
+      "line": 73,
+      "path": "packages/belay-foundations/BelayFoundations/Host.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The module has no module docstring, and `Request`, `parse` and `reply`, which define the Lean side of the wire format, have no docstrings. Fix: add a module docstring and a docstring for each of the three that gives its role in the protocol."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#8",
+      "line": 37,
+      "path": "tests/foundations/audit/Runtime.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`audit` has no docstring, and the comments on the other helpers are plain `/- -/` comments that are not attached to the declarations. Fix: give `project`, `tagBody`, `generatedTag`, `generatedRec` and `audit` docstrings that state what each one accepts or rejects and why."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#9",
+      "line": 17,
+      "path": "tests/foundations/host/Client.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`propose`, `claim` and `validate` have no docstrings, and the text for `replay` is a plain comment. Fix: add a docstring to each function that states its role in reconstruction, search or checking."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#10",
+      "line": 37,
+      "path": "packages/belay-foundations/host/protocol.py",
+      "rule": "R10",
+      "severity": "should",
+      "text": "The message `invalid field`, which reaches the user through `Outcome.detail`, does not name the field, the broken rule or the correction. Fix: pass the field name to `field` and report the name, the violated rule (empty, too long, or contains CR, LF or NUL) and the correction."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#11",
+      "line": 140,
+      "path": "packages/belay-foundations/host/supervisor.py",
+      "rule": "R10",
+      "severity": "should",
+      "text": "The message `unsupported job or adapter` merges a build mismatch, a refused reconstruction and a command path that is not absolute, so the user cannot tell which to correct. Fix: raise a separate message for each cause that names the value and the correction."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#12",
+      "line": 62,
+      "path": "tests/foundations/host/test_host.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The excess-work case changes only the `generated` counter because the byte patterns overlap, so the test still passes if `Request.parse` stops enforcing the node or fan-out limit. Fix: add one reply for each of the three counters that exceeds only that limit."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#13",
+      "line": 65,
+      "path": "build-support/README.md",
+      "rule": "R13",
+      "severity": "should",
+      "text": "The text describes `foundations` and `foundationsTests` and gives their build command, but not the new `foundationsAudit` derivation that `just test-foundations` now also builds. Fix: describe `foundationsAudit` and add `-A foundationsAudit` to the command."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#14",
+      "line": 38,
+      "path": "tests/foundations/bench/README.md",
+      "rule": "R13",
+      "severity": "should",
+      "text": "The table records 22 rebuilt oleans for a clean client build, but the `FoundationTests.+` glob selects 23 modules in this PR, so the record does not match the code that ships. Fix: run the measurement again on the final sources and update the table."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#15",
+      "line": 27,
+      "path": "plans/20261228-foundations.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The entry assumes that local delegated runs can support F9, but `AGENTS.md` says that a local result is not evidence and that status files cite only Nix check results. Fix: state that the Nix check skips the six hard-limit tests, and mark the delegated run as a local measurement that is not evidence."
+    },
+    {
+      "id": "20261228T152240Z-9ff94564#16",
+      "line": 25,
+      "path": "build-support/sources.nix",
+      "rule": "R20",
+      "severity": "should",
+      "text": "The `foundationsAudit` source includes every `.py` and `.lean` file under `tests/foundations`, including `bench/`, which the audit never reads, so a benchmark edit invalidates the cached audit. Fix: limit the file set to `FoundationTests`, `audit`, `host` and the Lake configuration files."
+    }
+  ],
+  "id": "20261228T152240Z-9ff94564",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "a9cec3f70570d0cdaa503d979275cb82fef63dff..9ff94564025668697981658b8b1d9b8df9fa0ce3",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -2,6 +2,10 @@ import Init
 
 set_option doc.verso true
 
+/-! The supervisor gives search and validation separate processes. Both receive
+the same job and attempt identifiers. Search can propose data, while only
+validation can certify the proposition reconstructed from the original job. -/
+
 namespace BelayFoundations.Host
 
 /-- Search enforces the first three ceilings. The supervisor enforces the
@@ -70,6 +74,8 @@ inductive Checked (claim : Prop) where
   /-- Unsupported or inconclusive validation. -/
   | unknown (reason : String)
 
+/-- A decoded supervisor envelope for one phase. The identifiers bind the
+reply to the active job and attempt. Only validation receives candidate data. -/
 private structure Request where
   stage : String
   identity : String
@@ -77,6 +83,8 @@ private structure Request where
   job : Job
   candidate : String
 
+/-- Decode exactly one versioned request with all five numeric budgets.
+A malformed frame yields no request, so no client callback can run. -/
 private def parse (message : String) : Option Request := do
   let ["belay-host/1", stage, identity, attempt, build, contract, initial, root,
        events, evidence, observation, claim, nodes, generated, fanout, wall, memory,
@@ -86,6 +94,8 @@ private def parse (message : String) : Option Request := do
   let job : Job := ⟨build, contract, initial, root, events, evidence, observation, claim, limits⟩
   return ⟨stage, identity, attempt, job, candidate⟩
 
+/-- Echo the request identifiers and report all cooperative counters before
+the status and payload. The supervisor checks this frame after process exit. -/
 private def reply (r : Request) (u : Usage) (status payload : String) : String :=
   String.intercalate "\n" ["belay-host/1", r.stage, r.identity, r.attempt, toString u.nodes,
     toString u.generated, toString u.fanout, status, payload, ""]

@@ -52,7 +52,8 @@ def direct (handle : Q → App I S E R) (w : World I) :
 /-- Keep a matching successor as the client can see it in this world. -/
 def observed (view : World I → S × Nat → V) (w : World I) : End (Option (S × Nat)) → Option V
   | .value (some s) => some (view w s)
-  | _ => none
+  | .value none => none
+  | .gap _ => none
 
 /-- Reference table: numbered worlds, each with its successor. -/
 def enumerate (handle : Q → App I S E R) (view : World I → S × Nat → V)

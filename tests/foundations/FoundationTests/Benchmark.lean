@@ -24,10 +24,12 @@ def measure {ok : World I → Prop} (f : Finder ok) (s : Work ok (Option S))
   let now := if hit.isSome then hit else
     if s.done.any (fun t => match t.body with
       | .value (some _) => true
-      | _ => false) then some spent else none
+      | .value none => false
+      | .gap _ => false) then some spent else none
   let gaps := (s.done.filter fun t => match t.body with
     | .gap _ => true
-    | _ => false).length
+    | .value none => false
+    | .value (some _) => false).length
   match fuel with
   | 0 => ⟨now,spent,s.todo.length + s.blocked.length + gaps⟩
   | n+1 =>

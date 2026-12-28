@@ -1,4 +1,8 @@
-"""A11. Measure isolated Lake builds and bounded paired incremental replay."""
+"""A11. Measure isolated Lake builds and bounded paired incremental replay.
+
+Manual measurements only. See README.md for the requested limits and why
+reusing cached Nix correctness results would invalidate these timings.
+"""
 
 import os
 import shutil

@@ -31,11 +31,19 @@ class Limits:
         return tuple(map(str, values))
 
 
-def field(value: str) -> bytes:
+def field(name: str, value: str) -> bytes:
     """Bound intermediate allocations before encoding a single field."""
-    if not value or len(value) > MAX_MESSAGE or any(c in value for c in "\r\n\0"):
-        raise ValueError("invalid field")
-    return value.encode() + b"\n"
+    if not value:
+        raise ValueError(f"{name} is empty. Supply a nonempty encoded value.")
+    if len(value) >= MAX_MESSAGE:
+        raise ValueError(f"{name} is too long. Use fewer than {MAX_MESSAGE} UTF-8 bytes.")
+    for char, label in (("\r", "CR"), ("\n", "LF"), ("\0", "NUL")):
+        if char in value:
+            raise ValueError(f"{name} contains {label}. Remove or escape it before sending.")
+    encoded = value.encode()
+    if len(encoded) >= MAX_MESSAGE:
+        raise ValueError(f"{name} is too long. Use fewer than {MAX_MESSAGE} UTF-8 bytes.")
+    return encoded + b"\n"
 
 
 @dataclass(frozen=True)
@@ -55,11 +63,14 @@ class Job:
     def encode(self) -> bytes:
         """Hash and replay this exact byte sequence on every attempt."""
         data = bytearray()
-        for value in (self.build, self.contract, self.initial, self.root, self.events,
-                      self.evidence, self.observation, self.claim, *self.limits.fields()):
-            data.extend(field(value))
+        names = ("build", "contract", "initial", "root", "events", "evidence", "observation",
+                 "claim", "nodes", "generated", "fanout", "wall_ms", "memory_bytes")
+        values = (self.build, self.contract, self.initial, self.root, self.events,
+                  self.evidence, self.observation, self.claim, *self.limits.fields())
+        for name, value in zip(names, values, strict=True):
+            data.extend(field(name, value))
             if len(data) > MAX_MESSAGE:
-                raise ValueError("oversized job")
+                raise ValueError(f"Job exceeds {MAX_MESSAGE} bytes at {name}. Shorten the job.")
         return bytes(data)
 
 
@@ -96,11 +107,12 @@ class Request:
     def header(self) -> bytes:
         """Keep identity separate from authentication by the dedicated pipe."""
         identity = sha256(self.job.encode()).hexdigest()
-        return field(VERSION) + field(self.stage) + field(identity) + field(self.attempt)
+        return (field("version", VERSION) + field("stage", self.stage)
+                + field("identity", identity) + field("attempt", self.attempt))
 
     def encode(self) -> bytes:
         """A candidate is data in a fixed position, never a command or path."""
-        suffix = field(self.candidate) if self.stage == "check" else b"\n"
+        suffix = field("candidate", self.candidate) if self.stage == "check" else b"\n"
         message = self.header() + self.job.encode() + suffix
         if len(message) > MAX_MESSAGE:
             raise ValueError("oversized request")
@@ -124,5 +136,5 @@ class Request:
         allowed = ("candidate", "unknown") if self.stage == "search" else ("yes", "no", "unknown")
         if status not in allowed:
             raise ValueError("unauthorized result")
-        field(payload)
+        field("payload", payload)
         return Reply(int(nodes), int(generated), int(fanout), status, payload)

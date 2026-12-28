@@ -1,6 +1,6 @@
 # Belay Foundations v1.1 • 2026-12-28
 
-Status: ACTIVE. The owner requested F1 through F10 of the Foundations
+Status: DONE. The owner requested F1 through F10 of the Foundations
 specification as a stack of pull requests. The stack adds an independent
 Lean package for the execution and verification of programs with uncertain inputs.
 It preserves the existing SQLite packages, judgments and workflows.

@@ -43,10 +43,29 @@ class ProtocolTests(unittest.TestCase):
 
     def test_reconstructible(self) -> None:
         """Refuse unsupported clients, malformed fields and oversized jobs early."""
-        for job in (replace(JOB, contract="other"), replace(JOB, build="dev"),
-                    replace(JOB, root="x\ny"), replace(JOB, events="x" * MAX_MESSAGE)):
-            outcome = supervise(CLIENT, job, HERE)
-            self.assertEqual((outcome.verdict, outcome.metrics), ("unknown", ()))
+        for job, reason in (
+            (replace(JOB, contract="other"), "cannot reconstruct the job for contract 'other'"),
+            (replace(JOB, build="dev"), "Job build 'dev' differs from adapter build 'ledger-v1'"),
+            (replace(JOB, claim=""), "claim is empty"),
+            (replace(JOB, root="x\ny"), "root contains LF"),
+            (replace(JOB, evidence="x\ry"), "evidence contains CR"),
+            (replace(JOB, initial="x\0y"), "initial contains NUL"),
+            (replace(JOB, events="x" * MAX_MESSAGE), "events is too long"),
+            (replace(JOB, events="é" * (MAX_MESSAGE // 2)), "events is too long"),
+        ):
+            with self.subTest(reason=reason):
+                outcome = supervise(CLIENT, job, HERE)
+                self.assertEqual((outcome.verdict, outcome.metrics), ("unknown", ()))
+                self.assertIn(reason, outcome.detail)
+        for client, reason in (
+            (replace(CLIENT, worker=()), "Missing worker command"),
+            (replace(CLIENT, checker=("verify",)), "checker path 'verify' is relative"),
+        ):
+            with self.subTest(reason=reason):
+                outcome = supervise(client, JOB, HERE)
+                self.assertEqual((outcome.verdict, outcome.metrics), ("unknown", ()))
+                self.assertIn(reason, outcome.detail)
+                self.assertIn("absolute executable path", outcome.detail)
 
     def test_retention(self) -> None:
         """Oversized and invalid descriptions must stay out of restart state."""
@@ -58,8 +77,12 @@ class ProtocolTests(unittest.TestCase):
         request = Request("search", "one", JOB)
         good = request.header() + b"1\n2\n2\ncandidate\nok\n"
         self.assertEqual(request.parse(good).payload, "ok")
+        for cap, counters in (("nodes", b"2\n2\n2"), ("generated", b"1\n3\n2"),
+                              ("fanout", b"1\n2\n3")):
+            with self.subTest(cap=cap), self.assertRaisesRegex(ValueError, "invalid work accounting"):
+                request.parse(request.header() + counters + b"\ncandidate\nok\n")
         for bad in (good[:-1], good * 2, good.replace(b"candidate", b"yes"),
-                    good.replace(b"one", b"two"), good.replace(b"\n2\n", b"\n3\n"),
+                    good.replace(b"one", b"two"),
                     good.replace(b"search", b"check")):
             with self.assertRaises(ValueError):
                 request.parse(bad)
@@ -91,6 +114,18 @@ class HardLimits(unittest.TestCase):
             result = supervise(replace(CLIENT, worker=probe(mode)), JOB, self.parent)
             self.assertEqual(result.verdict, "unknown")
             self.assertIn(reason, result.detail)
+
+    def test_each_counter(self) -> None:
+        """A single exceeded node, generation or fan-out cap blocks publication."""
+        for cap in ("nodes", "generated", "fanout"):
+            with self.subTest(cap=cap):
+                limits = replace(LIMITS, **{cap: 0})
+                job = replace(JOB, limits=limits)
+                result = supervise(CLIENT, job, self.parent)
+                self.assertEqual((result.verdict, result.stage), ("unknown", "search"))
+                self.assertEqual(result.detail, "invalid work accounting")
+                self.assertEqual(result.restart, job)
+                self.assertFalse(result.work)
 
     def test_interrupt(self) -> None:
         """Cancel during generation, partial output and after a complete reply."""

@@ -444,6 +444,6 @@ No SQLite capability changes.
 
 ### Foundations F9–F10
 
-Relative to F1–F8, scc 3.7.0 counts 728 more Lean code lines with host,
+Relative to F1–F8, scc 3.7.0 counts 735 more Lean code lines with host,
 clients and release controls. The complete independent package and checks
-add 3,415 Lean code lines over 74e1d811. No SQLite capability changes.
+add 3,412 Lean code lines over 74e1d811. No SQLite capability changes.

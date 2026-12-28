@@ -134,10 +134,19 @@ def supervise(adapter: Adapter, job: Job, parent: Path,
         restart = job
         deadline = Deadline(start + job.limits.wall_ms * 1_000_000, cancelled)
         deadline.poll()
-        if (job.build != adapter.build or not adapter.reconstructible(job)
-                or any(not cmd or not os.path.isabs(cmd[0])
-                       for cmd in (adapter.worker, adapter.checker))):
-            raise ValueError("unsupported job or adapter")
+        if job.build != adapter.build:
+            raise ValueError(f"Job build {job.build[:80]!r} differs from adapter build "
+                             f"{adapter.build[:80]!r}. Register the matching build.")
+        if not adapter.reconstructible(job):
+            raise ValueError(f"Adapter {adapter.build[:80]!r} cannot reconstruct the job for "
+                             f"contract {job.contract[:80]!r}. Check the recorded inputs and "
+                             "register an adapter that supports this job.")
+        for role, cmd in (("worker", adapter.worker), ("checker", adapter.checker)):
+            if not cmd:
+                raise ValueError(f"Missing {role} command. Register an absolute executable path.")
+            if not os.path.isabs(cmd[0]):
+                raise ValueError(f"The {role} path {cmd[0][:80]!r} is relative. "
+                                 "Register an absolute executable path.")
         metrics.append(Metrics())
         search = run_phase(parent, adapter.worker, Request(stage, attempt, job), deadline, metrics[-1])
         work.append(search)

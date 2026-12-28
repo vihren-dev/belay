@@ -4,19 +4,25 @@ set_option doc.verso true
 
 open Lean
 
-/- The driver prefixes imports of every library and consumer module (including
+/-! The driver prefixes imports of every library and consumer module (including
 the host client). Iterate module contents instead of guessing declaration names.
 This includes private helpers, matchers and typeclass instances. -/
 
+/-- Select library and consumer modules, including generated client fixtures.
+The compiler and toolchain modules are outside this project's audit. -/
 private def project (mod : Name) : Bool :=
   (`BelayFoundations).isPrefixOf mod || (`FoundationTests).isPrefixOf mod
 
-/- Lean's inductive elaborator generates an object tag reader. Identify the
-inductive and exact implementation pair, including the body of the reader. -/
+/-- Recognize the compiler's tag reader by its call to {name}`getObjTagNat`
+on the final bound argument after removing lambdas. A matching name alone
+cannot establish that a replacement reads the constructor tag. -/
 private def tagBody : Expr → Bool
   | .lam _ _ body _ => tagBody body
   | e => e.isAppOfArity ``getObjTagNat 2 && e.appArg! == .bvar 0
 
+/-- Allow a constructor index replacement only if the compiler recognizes
+the index and its unsafe implementation has the expected name, module and
+tag reader body. This limits the exception to generated tag access. -/
 private def generatedTag (env : Environment) (name : Name) : Bool := Id.run do
   let some _ := isCtorIdxCore? env name | return false
   let some impl := Compiler.getImplementedBy? env name | return false
@@ -25,7 +31,7 @@ private def generatedTag (env : Environment) (name : Name) : Bool := Id.run do
   return d.safety == DefinitionSafety.unsafe && tagBody d.value &&
     env.getModuleIdxFor? name == env.getModuleIdxFor? impl
 
-/- The pinned compiler creates partial executable companions for structurally
+/-- The pinned compiler creates partial executable companions for structurally
 and well-founded recursive definitions. Require a safe definition of identical
 type in this module and inspect the companion's dependencies and attributes. -/
 private def generatedRec (env : Environment) (ci : ConstantInfo) : Bool := Id.run do
@@ -34,6 +40,15 @@ private def generatedRec (env : Environment) (ci : ConstantInfo) : Bool := Id.ru
   return ci.isPartial && d.safety == .safe && d.type == ci.type &&
     env.getModuleIdxFor? ci.name == env.getModuleIdxFor? parent
 
+/-- The standard Lean proof assumptions accepted by the release gate.
+Propositional extensionality identifies equivalent propositions.
+Quotient soundness identifies representatives related by a quotient relation.
+Classical choice selects a witness from an existence proof. -/
+private def allowedAxioms : List Name := [``propext, ``Quot.sound, ``Classical.choice]
+
+/-- Reject declarations that can substitute unchecked runtime behavior, hide
+dependencies or rely on additional axioms. Accept only the compiler-generated
+tag readers and recursive companions identified by the checks above as exceptions. -/
 private def audit (env : Environment) (ci : ConstantInfo) : Elab.Command.CommandElabM Unit := do
   let n := ci.name
   if (Compiler.getImplementedBy? env n).isSome && !generatedTag env n then
@@ -50,7 +65,7 @@ private def audit (env : Environment) (ci : ConstantInfo) : Elab.Command.Command
   for dep in ci.getUsedConstantsAsSet do
     unless env.contains dep do throwError "uninspectable dependency {n} → {dep}"
   for ax in ← collectAxioms n do
-    unless [``propext, ``Quot.sound, ``Classical.choice].contains ax do
+    unless allowedAxioms.contains ax do
       throwError "unexpected axiom {ax} in {n}"
 
 /- Emit actual direct imports for the independent module policy check. Avoid

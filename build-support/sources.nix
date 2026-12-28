@@ -23,7 +23,11 @@ in {
     inherit root;
     fileset = fs.unions [ (root + /lean-toolchain)
       (extensions [ "lean" "toml" "json" "py" ] (root + /packages/belay-foundations))
-      (extensions [ "lean" "toml" "json" "py" ] (root + /tests/foundations)) ];
+      (root + /tests/foundations/lakefile.toml)
+      (root + /tests/foundations/lake-manifest.json)
+      (extensions [ "lean" ] (root + /tests/foundations/FoundationTests))
+      (extensions [ "lean" "py" ] (root + /tests/foundations/audit))
+      (extensions [ "lean" "py" ] (root + /tests/foundations/host)) ];
   };
   core = package (root + /packages/belay-core);
   model = fs.toSource {

@@ -1,5 +1,21 @@
 # Paired build and replay baseline
 
+The [owner's Foundations task](../../../plans/20261228-foundations.task.md)
+includes the [A11 measurement requirements](../../../packages/belay-foundations/spec/acceptance.md#a11--boundaries-and-cost)
+and [Linux supervisor requirements](../../../packages/belay-foundations/spec/verification.md#f9--supervised-execution).
+Use these optional local commands on demand when recording a new baseline.
+They have no scheduled or CI invocation. Keep correctness checks in the
+cacheable `foundationsTests` and `foundationsAudit` derivations. Local
+measurements provide no evidence that those checks passed.
+
+A Nix cache hit would return a previous machine's timings and skip the
+clean builds, warm rebuilds and actual proof edits being measured. The
+Nix build sandbox also lacks the user's delegated cgroup and systemd
+manager required to apply limits and read memory peaks. The paired
+command allows 420 seconds overall and 180 seconds per build. Every
+runtime sample has a separate 30-second, 2 GiB ceiling. The proof
+experiment below runs in a single 30-second, 2 GiB service.
+
 Run from the repository root on Linux with delegated cgroup v2 memory
 control, a user systemd instance, Python 3.11+, GNU time, Lean and Lake.
 
@@ -33,17 +49,45 @@ Rebuilds count new or rewritten project olean files.
 
 | Measurement | Seconds | Peak KiB | Rebuilds |
 | --- | ---: | ---: | ---: |
-| Clean library | 8.542 | 540,284 | 27 |
-| Warm library | 0.188 | 118,308 | 0 |
-| Clean clients | 6.947 | 520,248 | 22 |
-| Warm clients | 0.199 | 120,492 | 0 |
-| Warehouse model comment | 0.993 | 506,976 | 1 |
-| Card model comment | 0.993 | 510,864 | 1 |
-| Paired replay | 0.485 | 61,760 | 0 |
+| Clean library | 13.181 | 526,688 | 27 |
+| Warm library | 0.220 | 110,556 | 0 |
+| Clean clients | 8.788 | 510,744 | 23 |
+| Warm clients | 0.236 | 118,404 | 0 |
+| Warehouse model comment | 1.507 | 501,460 | 1 |
+| Card model comment | 1.343 | 498,532 | 1 |
+| Paired replay | 0.503 | 57,068 | 0 |
 
-No proof edits or manual intervention were needed to rebuild after the
-two comment edits. That measures invalidation only. The experiment did
-not time proof repair after a change to the model's semantics.
+The two comment edits measure invalidation. Neither required a proof edit.
+
+## Proof repair after extracting the stock policy
+
+Run this separate experiment from the same directory.
+
+```sh
+timeout 40 systemd-run --user --pipe --wait --collect \
+  -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=30s -p TimeoutStopSec=200ms \
+  --working-directory="$PWD" --setenv=PATH="$PATH" \
+  "$(command -v python3)" -B tests/foundations/bench/repair.py
+```
+
+In a temporary source copy, the script builds the model and checks both
+proof clients. It extracts the reservation guard `entry.available < amount`
+into a reusable Boolean function `lacksStock` with the same decision.
+It recompiles the model, checks the unchanged proofs, then adds the helper
+to each affected simplification call and checks again. Neither theorem
+statements nor library code change.
+
+| Proof client | Broken theorems | Proof lines edited | Baseline | After extraction | Repaired |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LawsWarehouse | 3 | 3 | 1.876 s | 1.632 s | 1.195 s |
+| TacticsWarehouse | 1 | 1 | 1.760 s | 1.943 s | 1.470 s |
+
+The manual proof needed separate `simp` edits in `reserve_approved`,
+`reserve_declined` and `reserve_insufficient`. The automated proof needed
+one `checkSteps` edit in `conservation_auto`. Both repaired clients checked
+without warnings. Times are one run of `lake env lean` per cell with
+dependencies already built. The repair was scripted. The line counts
+measure changes to proof source and give no estimate of human repair time.
 
 ## Replay results
 

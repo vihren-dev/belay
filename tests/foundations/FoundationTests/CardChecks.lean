@@ -78,7 +78,9 @@ def counterexamples : List (List (List Card)) :=
       match t.body with
       | .value ((.ok [_, .card (some .a), _, .card next], _), _) =>
         if next = some .b then none else some (t.hist.map (·.2.val)).eraseDups
-      | _ => none
+      | .value ((.ok _, _), _) => none
+      | .value ((.error e, _), _) => nomatch e
+      | .gap _ => none
 
 /-! # Direct execution -/
 
@@ -97,7 +99,8 @@ def execute (w : World Shuffling) (rs : List Request) :
     Option (List Answer × Option (List Card) × Nat × Nat) :=
   match run w (lower (rs.mapM handle) opening.1 opening.2) with
   | .value ((.ok ys, t), n) => some (ys, view w (t, n))
-  | _ => none
+  | .value ((.error e, _), _) => nomatch e
+  | .gap _ => none
 
 /-- Count the questions that a program asks when every answer is ABC. -/
 def questions {A : Type} : Program Shuffling A → Nat
