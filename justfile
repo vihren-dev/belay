@@ -96,7 +96,7 @@ theorem-dependencies: resources
     timeout --foreground 1800 nix-build build-support/default.nix -A theoremDependencies --out-link build/theorem-dependencies --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
 
 # Test ownership is shared with Nix; all source-owned checks run on the host.
-test-source:
+test-source: test-foundations
     timeout --foreground 600 python3 -u -m pytest -v tests -m "not requires_nix" --source-checks --runtime-root "${SQLITE_VERIFIER_RUNTIME_ROOT:-$PWD/build/conformance}" --junitxml build/test-results/source.xml
 
 # Review the full PR (default: trunk() to @-) with the other agent tool against docs/development/review-checklist.md (REVIEWER= overrides).
@@ -128,6 +128,8 @@ parser-sources:
 # Build the Lean packages incrementally with Lake in the shell of shell.nix: the targets that model work can break.
 # A warning in a package that a consumer project builds fails the build (issue #372).
 dev-build: _dev-shell-warning
+    cd packages/belay-foundations && lake build --wfail BelayFoundations
+    cd tests/foundations && lake build --wfail FoundationTests
     cd packages/belay-core && lake build --wfail Belay.Core
     cd packages/belay-sqlite-model && lake build --wfail Belay.Sqlite.Model Belay.Sqlite.Model.Codec
     cd packages/belay-sqlite-text && lake build --wfail BelaySqliteText BelaySqliteText:shared parserLibrary:shared belay-sqlite-translate
@@ -215,3 +217,7 @@ conformance-coverage llvm_cov output: conformance-generate
     timeout --foreground 900 nix-build build-support/default.nix -A conformanceCoverage --out-link build/model-coverage --extra-experimental-features 'nix-command flakes'
     timeout --foreground 900 nix-build build-support/default.nix -A conformanceNative.coverage --out-link build/native-coverage --extra-experimental-features 'nix-command flakes'
     timeout 300 python3 -m conformance.measure_coverage --llvm-cov {{quote(llvm_cov)}} --output {{quote(output)}}
+
+# Build the independent library and its external consumer checks.
+test-foundations:
+    timeout --foreground 600 nix-build build-support/default.nix -A foundationsTests --no-out-link --option sandbox true --option sandbox-fallback false

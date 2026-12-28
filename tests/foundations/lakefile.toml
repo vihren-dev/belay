@@ -1,0 +1,10 @@
+name = "foundationTests"
+defaultTargets = ["FoundationTests"]
+
+[[require]]
+name = "belayFoundations"
+path = "../../packages/belay-foundations"
+
+[[lean_lib]]
+name = "FoundationTests"
+globs = ["FoundationTests.+"]
