@@ -429,3 +429,9 @@ remains. This goal adds no permanent count gate, dashboard or test framework.
 [surface]: ../../plans/20261024-adr17-guide-acceptance.status.md#capability-inventory
 [subset]: ../semantic-subset.md
 [profiles]: ../execution-profile.md
+
+### Foundations F1–F4
+
+Against 74e1d811, scc 3.7.0 counts 1,184 additional Lean code lines
+including consumers. The independent package specifies execution, data,
+transactional identities and history claims. No SQLite capability changes.

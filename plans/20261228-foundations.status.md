@@ -10,3 +10,6 @@ host controls, package builds and repository checks.
 - F1. Nix foundationsTests passed A1 and A2a with only Core and Contract.
 - F2. Nix foundationsTests passed A3 on the independent mathematical roots.
 - F3. Nix foundationsTests passed A4 on identities, rollback and external slots.
+- F4. Nix foundationsTests passed A2b and A5. The [shipping specification](../packages/belay-foundations/spec/implementation.md)
+  includes the frozen rules and acceptance criteria. Research-only links
+  appear as plain text in this copy.

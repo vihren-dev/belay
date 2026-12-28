@@ -1,0 +1,71 @@
+import FoundationTests.Contract
+import BelayFoundations.Claim
+
+set_option doc.verso true
+
+namespace ClockClient
+open BelayFoundations Exec Origins
+
+/-- The prior admits both clocks. -/
+def prior (_ : Nat) : End (Option Unit) := .value (some ())
+
+/-- The first program reveals the clock. -/
+def direct := extend prior (fun n _ => .value n)
+
+/-- The second reveals an independent internal choice. -/
+def internal (w : Nat × Nat) : End (Option Nat) := .value (some w.2)
+
+/-- The control always returns ten. -/
+def constant := extend prior (fun _ _ => .value 10)
+
+/-- Eleven defeats robustness and totality. Equal clocks force equal answers. -/
+example : possible clock direct (· = 10) ∧ ¬ robust clock direct (· = 10) ∧
+    ¬ varies clock direct ∧ ¬ always clock direct (· = 10) := by
+  refine ⟨⟨10,10,.inl rfl,rfl,rfl⟩, ?_, ?_, ?_⟩
+  · intro h
+    obtain ⟨v,_,_,e,eq,rfl⟩ := h 11 ⟨.inr rfl,trivial⟩
+    change v = 11 at e
+    subst v
+    contradiction
+  · rintro ⟨u,v,x,y,_,_,eq,hx,hy,ne⟩
+    simp [direct, extend, prior] at hx hy
+    exact ne (hx.symm.trans (eq.trans hy))
+  · intro h
+    obtain ⟨_,eq,rfl⟩ := h 11 ⟨.inr rfl,trivial⟩
+    contradiction
+
+/-- The clock stays fixed when changing the second component. -/
+example : possible choice internal (· = 10) ∧ robust choice internal (· = 10) ∧
+    varies choice internal ∧ ¬ always choice internal (· = 10) := by
+  refine ⟨⟨(10,10),10,⟨.inl rfl,.inl rfl⟩,rfl,rfl⟩,
+    fun w h => ⟨(w.1,10),10,⟨h.1.1,.inl rfl⟩,rfl,rfl,rfl⟩,
+    ⟨(10,10),(10,11),10,11,⟨.inl rfl,.inl rfl⟩,⟨.inl rfl,.inr rfl⟩,rfl,rfl,rfl,by decide⟩,?_⟩
+  intro h
+  obtain ⟨_,eq,rfl⟩ := h (10,11) ⟨⟨.inl rfl,.inr rfl⟩,trivial⟩
+  contradiction
+
+/-- One constant supplies a witness in each context and precludes variation. -/
+example : possible clock constant (· = 10) ∧ robust clock constant (· = 10) ∧
+    ¬ varies clock constant ∧ always clock constant (· = 10) ∧ unique clock constant := by
+  have p : possible clock constant (· = 10) := ⟨10,10,.inl rfl,rfl,rfl⟩
+  have a : always clock constant (· = 10) := fun _ _ => ⟨10,rfl,rfl⟩
+  refine ⟨p,fun w h => ⟨w,10,h.1,rfl,rfl,rfl⟩,?_,a,10,p,a⟩
+  rintro ⟨_,_,_,_,_,_,_,hx,hy,ne⟩
+  simp [constant,extend,prior] at hx hy
+  exact ne (hx.symm.trans hy)
+
+/-- A known eleven rejects ten while retaining a modeled prior. -/
+example : conformance clock (restrict (· == 11) prior) (fun n _ => .value n)
+    (fun out => excluded clock out (· = 10)) := by
+  refine ⟨⟨11,(),.inr rfl,rfl⟩,?_⟩
+  rintro n ⟨(rfl|rfl),h⟩
+  · contradiction
+  · exact ⟨11,rfl,by decide⟩
+
+/-- Contradictory prior readings allow no conformance verdict. -/
+example : inconsistent clock (restrict (· == 10) (restrict (· == 11) prior)) := by
+  rintro n (rfl|rfl) <;> rfl
+
+/-- Equal visible states can have different futures at distinct origins. -/
+example : prior 10 = prior 11 ∧ direct 10 ≠ direct 11 := ⟨rfl, by decide⟩
+end ClockClient
