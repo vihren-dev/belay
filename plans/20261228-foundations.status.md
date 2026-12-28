@@ -8,3 +8,4 @@ host controls, package builds and repository checks.
 - Started a dedicated workspace from main at 74e1d811. No SQLite capability
   or judge changes are planned.
 - F1. Nix foundationsTests passed A1 and A2a with only Core and Contract.
+- F2. Nix foundationsTests passed A3 on the independent mathematical roots.
