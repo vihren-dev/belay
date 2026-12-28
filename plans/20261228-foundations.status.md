@@ -20,3 +20,4 @@ host controls, package builds and repository checks.
   Exclusion now requires a modeled prior. External request certificates
   prove agreement within each context. Nix foundationsTests passed with
   both regressions and explicit observation equivalences.
+- F5. Nix foundationsTests passed A6 including trace invalidation and count reuse.
