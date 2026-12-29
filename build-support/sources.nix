@@ -37,6 +37,24 @@ in {
       (folder + /RelationalTests.lean) (folder + /lakefile.toml)
       (folder + /lake-manifest.json) (folder + /lean-toolchain) ];
   };
+  relationalTrust = fs.toSource {
+    inherit root;
+    fileset = fs.unions [ (root + /tests/foundations/audit/Runtime.lean)
+      (root + /tests/relational/trust.py) ];
+  };
+  relationalAudit = fs.toSource {
+    inherit root;
+    fileset = fs.unions [ (root + /packages/belay-relational/spec/Signatures.md)
+      (extensions [ "lean" "py" ] (root + /tests/relational/audit)) ];
+  };
+  relationalDifferential = let folder = root + /tests/relational/differential; in fs.toSource {
+    root = folder;
+    fileset = extensions [ "in" "py" "json" ] folder;
+  };
+  relationalBenchmark = let folder = root + /tests/relational/bench; in fs.toSource {
+    root = folder;
+    fileset = extensions [ "lean" "py" ] folder;
+  };
   core = package (root + /packages/belay-core);
   model = fs.toSource {
     root = root + /packages/belay-sqlite-model;

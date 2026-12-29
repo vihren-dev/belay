@@ -224,6 +224,10 @@ conformance-coverage llvm_cov output: conformance-generate
 test-foundations:
     timeout --foreground 600 nix-build build-support/default.nix -A foundationsTests -A foundationsAudit --no-out-link --option sandbox true --option sandbox-fallback false
 
-# Check the independent relational clients and downstream SQLite equations.
+# Cache deterministic acceptance, including the SQLite comparison.
 test-relational:
-    timeout --foreground 900 nix-build build-support/default.nix -A relationalTests --no-out-link --option sandbox true --option sandbox-fallback false
+    timeout --foreground 900 nix-build build-support/default.nix -A relationalTests -A relationalAudit -A relationalDifferential --no-out-link --option sandbox true --option sandbox-fallback false
+
+# Cache the benchmark inputs and launcher only. Run the measurement outside Nix.
+test-relational-integration: test-relational
+    runner=$(timeout --foreground 600 nix-build build-support/default.nix -A relationalBenchmark --no-out-link --option sandbox true --option sandbox-fallback false) && timeout --foreground 90 "$runner/bin/relational-bench"

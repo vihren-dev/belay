@@ -52,6 +52,10 @@ in rec {
     };
     targets = [ "RelationalTests" ];
   };
+  inherit (import ./relational.nix {
+    inherit pkgs sources leanToolchain inventoryTools docTools relationalPackage relationalTests foundations modelPackage;
+    inherit (native) sqlite;
+  }) relationalAudit relationalDifferential relationalBenchmark;
   corePackage = leanPackage {
     pname = "belay-core"; directory = "packages/belay-core"; source = sources.core;
     failOnWarnings = true;

@@ -146,3 +146,15 @@ def test_host_nix_limit_allows_every_dev_loop_phase() -> None:
     inner = (loop.COLD_BUILD_SECONDS + loop.WARM_BUILD_SECONDS + len(loop.PROGRAMS) * loop.PROGRAM_START_SECONDS
              + loop.METADATA_SECONDS + loop.VERDICT_SECONDS)
     assert int(command[2]) > inner + OTHER_HOST_TESTS_SECONDS, (command, inner, OTHER_HOST_TESTS_SECONDS)
+
+
+def test_relational_acceptance_recipes() -> None:
+    """Check that the justfile verification recipes reach test-relational.
+    Only test-relational-integration may run the fresh benchmark."""
+    for name in ("test-source", "test-pr", "test-nightly", "test-release", "test-relational-integration"):
+        recipe = run_command(["just", "--dry-run", name], cwd=ROOT, timeout=10)
+        assert recipe.returncode == 0, recipe.diagnostic()
+        commands = recipe.stdout + recipe.stderr
+        for target in ("relationalTests", "relationalAudit", "relationalDifferential"):
+            assert commands.count("-A " + target) == 1, (name, target)
+        assert commands.count("/bin/relational-bench") == int(name == "test-relational-integration"), name
