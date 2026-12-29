@@ -52,3 +52,11 @@ Named the import policy and warm median limit and documented the tested
 entry points. The Nix relationalAudit, relationalDifferential and
 relationalBenchmark targets passed. Focused checks include the recipe
 dependencies in test_recipe_limits.
+
+## Review of the expanded trust checks
+
+Addressed all findings for 8a56e388. The review covered the same
+digest, documentation and policy items as the first report. It also
+identified the sample count as policy. Named it and clarified the
+workload and recipe descriptions. The Nix differential and launcher
+targets passed. The focused check covers the justfile recipe graph.

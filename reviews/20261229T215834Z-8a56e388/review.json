@@ -1,0 +1,101 @@
+{
+  "caller": "codex",
+  "commit": "8a56e38893eb073c09e7b6a8ce37ef06b0c46c9d",
+  "date": "2026-12-29T21:58:34+00:00",
+  "exit": 1,
+  "files": [
+    "build-support/default.nix",
+    "build-support/relational.nix",
+    "build-support/sources.nix",
+    "docs/development/lean-simplification-goal.md",
+    "justfile",
+    "plans/20261229-relational.status.md",
+    "tests/relational/README.md",
+    "tests/relational/audit/Traversal.lean",
+    "tests/relational/audit/check.py",
+    "tests/relational/audit/signatures.py",
+    "tests/relational/bench/Bench.lean",
+    "tests/relational/bench/bench.py",
+    "tests/relational/differential/Runner.in",
+    "tests/relational/differential/compare.py",
+    "tests/relational/differential/inputs.json",
+    "tests/relational/trust.py",
+    "tests/source_identity_inputs.py",
+    "tests/test_recipe_limits.py"
+  ],
+  "findings": [
+    {
+      "id": "20261229T215834Z-8a56e388#1",
+      "line": 77,
+      "path": "tests/relational/differential/compare.py",
+      "rule": "R16",
+      "severity": "must",
+      "text": "The frozen-input check refuses a changed `inputs.json` by comparing it with `DIGEST` written in the same unprotected test file rather than a protected reference value, without stating that it only catches honest mistakes. Fix: compare `inputs.json` against a reference value protected by `.github/CODEOWNERS` or the judge lock, or state in the docstring that the digest check only catches accidental mistakes rather than tampering."
+    },
+    {
+      "id": "20261229T215834Z-8a56e388#2",
+      "line": 79,
+      "path": "tests/relational/audit/check.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The allowed thin-import closure modules, the allowed external client roots, and the SQLite model client exception are literals inside `inspect`, and the module-level policy tables lack docstrings. Fix: move those import policies into named module-level definitions with docstrings alongside documented `REQUIRED` and `EDGES` definitions."
+    },
+    {
+      "id": "20261229T215834Z-8a56e388#3",
+      "line": 27,
+      "path": "tests/relational/bench/bench.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The 2,000 ms warm-median limit and six-sample requirement are literals inside `benchmark` rather than named policy definitions. Fix: define named constants with docstrings for the required sample count and warm-median millisecond limit and use them in `benchmark`."
+    },
+    {
+      "id": "20261229T215834Z-8a56e388#4",
+      "line": 1,
+      "path": "tests/relational/bench/bench.py",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The module docstring begins with the internal label `A5 only` and does not name which repository code the benchmark checks. Fix: state in the docstring that the benchmark checks `Solve.windows` and the rolling aggregate in `BelayRelational` through `RelationalTests.Solution`."
+    },
+    {
+      "id": "20261229T215834Z-8a56e388#5",
+      "line": 1,
+      "path": "tests/relational/differential/compare.py",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The module docstring does not name which code of this repository the differential test checks. Fix: state in the docstring that the test checks the `BelayRelational` paging, rolling window, ranking, and feed-walk operations exposed by `RelationalTests.Demand` against native SQLite."
+    },
+    {
+      "id": "20261229T215834Z-8a56e388#6",
+      "line": 152,
+      "path": "tests/test_recipe_limits.py",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The docstring of `test_relational_acceptance_recipes` does not state which code or configuration of this repository it checks. Fix: state in the docstring that the test checks the `justfile` recipes `test-relational`, `test-relational-integration`, and the aggregate verification recipes."
+    }
+  ],
+  "id": "20261229T215834Z-8a56e388",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "66bf29e3490b8f57f0c41a4db3e4648eb5c2c676..8a56e38893eb073c09e7b6a8ce37ef06b0c46c9d",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

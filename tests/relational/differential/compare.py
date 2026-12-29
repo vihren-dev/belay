@@ -1,7 +1,8 @@
 """Check RelationalTests.Solution and Demand against independent observations.
 
 Exercise BelayRelational page cuts, shared choices and rolling sums through
-Solve.page, Solve.ranks, Solve.path and Solve.windows. The digest catches
+Solve.page, Solve.ranks, Solve.path, Solve.windows and Feed.walk.
+The digest catches
 accidental fixture edits only. Both the digest and the fixture can change
 in a PR, so this check provides no protection against tampering.
 """

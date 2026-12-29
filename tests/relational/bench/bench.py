@@ -10,6 +10,8 @@ import statistics
 import subprocess
 import sys
 
+SAMPLE_COUNT = 6
+"""One warmup and five timed seeds must each produce a valid frame."""
 WARM_LIMIT_MS = 2000
 """The warm median limit for the rolling workload in the verification contract."""
 
@@ -25,8 +27,8 @@ def benchmark(compiler: str) -> None:
     if proc.returncode:
         raise RuntimeError(proc.stdout[:1000] + proc.stderr[:500])
     lines = proc.stdout.splitlines()
-    if len(lines) != 6:
-        raise ValueError(f"Expected six measurements, got {len(lines)}")
+    if len(lines) != SAMPLE_COUNT:
+        raise ValueError(f"Expected {SAMPLE_COUNT} measurements, got {len(lines)}")
     times = []
     for seed, record in enumerate(lines):
         size, (total, (count, ns)) = json.loads(record)
