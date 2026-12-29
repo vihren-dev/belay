@@ -447,3 +447,9 @@ No SQLite capability changes.
 Relative to F1–F8, scc 3.7.0 counts 735 more Lean code lines with host,
 clients and release controls. The complete independent package and checks
 add 3,412 Lean code lines over 74e1d811. No SQLite capability changes.
+
+### Standalone Relational library and proof clients
+
+Against 80708c18, scc 3.7.0 counts 2,457 additional Lean code lines
+including the external clients. The owner accepted temporary growth for
+the independent package. The model retains all SQLite capabilities.

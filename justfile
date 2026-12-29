@@ -96,7 +96,7 @@ theorem-dependencies: resources
     timeout --foreground 1800 nix-build build-support/default.nix -A theoremDependencies --out-link build/theorem-dependencies --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
 
 # Test ownership is shared with Nix; all source-owned checks run on the host.
-test-source: test-foundations
+test-source: test-foundations test-relational
     timeout --foreground 600 python3 -u -m pytest -v tests -m "not requires_nix" --source-checks --runtime-root "${SQLITE_VERIFIER_RUNTIME_ROOT:-$PWD/build/conformance}" --junitxml build/test-results/source.xml
 
 # Review the full PR (default: trunk() to @-) with the other agent tool against docs/development/review-checklist.md (REVIEWER= overrides).
@@ -130,11 +130,13 @@ parser-sources:
 dev-build: _dev-shell-warning
     cd packages/belay-foundations && lake build --wfail BelayFoundations
     cd tests/foundations && lake build --wfail FoundationTests
+    cd packages/belay-relational && lake build --wfail BelayRelational
     cd packages/belay-core && lake build --wfail Belay.Core
     cd packages/belay-sqlite-model && lake build --wfail Belay.Sqlite.Model Belay.Sqlite.Model.Codec
     cd packages/belay-sqlite-text && lake build --wfail BelaySqliteText BelaySqliteText:shared parserLibrary:shared belay-sqlite-translate
     cd packages/verifier-conformance && lake build VerifierConformance conformance-runner
     cd packages/belay && lake build --wfail Belay Belay:shared
+    cd tests/relational && lake build --wfail RelationalTests
     cd tests/model && lake build --wfail ModelExamples
 
 # Run the judge with locally built programs over all claimed corpora or the named ones; not evidence, `just verdict` decides.
@@ -221,3 +223,7 @@ conformance-coverage llvm_cov output: conformance-generate
 # Build external clients and inspect proof and runtime dependencies.
 test-foundations:
     timeout --foreground 600 nix-build build-support/default.nix -A foundationsTests -A foundationsAudit --no-out-link --option sandbox true --option sandbox-fallback false
+
+# Check the independent relational clients and downstream SQLite equations.
+test-relational:
+    timeout --foreground 900 nix-build build-support/default.nix -A relationalTests --no-out-link --option sandbox true --option sandbox-fallback false

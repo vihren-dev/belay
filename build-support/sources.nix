@@ -29,6 +29,14 @@ in {
       (extensions [ "lean" "py" ] (root + /tests/foundations/audit))
       (extensions [ "lean" "py" ] (root + /tests/foundations/host)) ];
   };
+  relational = package (root + /packages/belay-relational);
+  # Exclude direct audit fixtures and benchmark drivers from the compiled clients.
+  relationalTests = let folder = root + /tests/relational; in fs.toSource {
+    root = folder;
+    fileset = fs.unions [ (extensions [ "lean" ] (folder + /RelationalTests))
+      (folder + /RelationalTests.lean) (folder + /lakefile.toml)
+      (folder + /lake-manifest.json) (folder + /lean-toolchain) ];
+  };
   core = package (root + /packages/belay-core);
   model = fs.toSource {
     root = root + /packages/belay-sqlite-model;

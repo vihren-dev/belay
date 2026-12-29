@@ -32,7 +32,7 @@ INFRASTRUCTURE_FILES = {"tools/docgen_dependencies.py", "tools/public_doc_invent
                         "tools/ci_checks.py", "tools/check_resources.py", "tools/ci_store_gc.py",
                         "tests/nix_release_suites.json", "tests/nix_pr_suites.json", "tests/nix_suites.json", "tests/nix_scheduled_suites.json", "tests/nix_mutant_suites.json",
                         "tests/conformance_frontend.json",
-                        "tests/test_source_identity.py", "tests/test_source_identity_derivations.py", "tests/test_nix_test_targets.py",
+                        "tests/source_identity_inputs.py", "tests/test_source_identity.py", "tests/test_source_identity_derivations.py", "tests/test_nix_test_targets.py",
                         "tests/environment_snapshot_test.py", "tests/test_test_ownership.py"}
 """Build definitions and shared test infrastructure, which `just test-nix` checks."""
 
