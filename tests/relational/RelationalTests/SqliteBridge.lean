@@ -1,5 +1,5 @@
 import BelayRelational.Order.Laws
-import Belay.Sqlite.Model.Bags
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
@@ -79,5 +79,31 @@ theorem pages (d n : Nat) (ys : List (Occurrence I A)) :
     exact ⟨t,lt,(Order.page _ _ _).symm⟩
   · rintro ⟨t,_,rfl⟩
     exact ⟨_,(arrangements q r _).mpr (Order.Peers.legal q r t),Order.page _ _ _⟩
+
+/-- Compare the two equal payloads by their ordinary order. -/
+private def asc : Order.Ranking Nat := ⟨Nat.le,Nat.le_total,Nat.le_trans⟩
+/-- Reduce concrete comparisons in the bounded decoder. -/
+private instance : DecidableRel asc.le := fun x y => inferInstanceAs (Decidable (x ≤ y))
+
+/-- Realize a page from a specified permutation of two tied occurrences.
+Proof sketch. Both values are seven, so each permutation is sorted. -/
+private theorem tied (xs : List (Occurrence Nat Nat)) (n : Nat)
+    (h : xs.Perm (Family.ofList [7,7]).occurrences)
+    (sorted : Order.Sorted asc (xs.map Occurrence.value)) :
+    (Ranked.window 1 (some n) (blocks asc (Family.ofList [7,7])) >>= Ranked.arrange)
+      (slice 1 (some n) xs) := by
+  rw [Ranked.window_arrange]
+  exact ⟨xs,(arrangements _ _ _).mpr ⟨h,sorted⟩,rfl⟩
+
+/-- The second row can have either ID when the page begins inside the tie. -/
+example : let b := blocks asc (Family.ofList [7,7])
+    (Ranked.window 1 (some 1) b >>= Ranked.arrange) [⟨1,7⟩] ∧
+    (Ranked.window 1 (some 1) b >>= Ranked.arrange) [⟨0,7⟩] := by
+  exact ⟨tied [⟨0,7⟩,⟨1,7⟩] 1 (.refl _) (by simp [Order.Sorted,asc]),
+         tied [⟨1,7⟩,⟨0,7⟩] 1 (.swap _ _ []) (by simp [Order.Sorted,asc])⟩
+
+/-- A zero limit erases both tied rows even when the offset splits them. -/
+example : (Ranked.window 1 (some 0) (blocks asc (Family.ofList [7,7])) >>= Ranked.arrange) [] :=
+  tied [⟨0,7⟩,⟨1,7⟩] 0 (.refl _) (by simp [Order.Sorted,asc])
 
 end RelationalTests.SqliteBridge

@@ -14,3 +14,13 @@ the short rolling windows and the downstream SQLite equations.
 Focused checks include the source identities, Lean warning policy,
 Lean file categories and CI scope. The audit, differential runner and
 fresh timing measurement belong to the acceptance PR.
+
+## Review and integration
+
+Both automatic review attempts on cbda5e92 returned no usable report.
+Retained both records. Independent code reviews prompted clearer proof
+sketches and index preconditions, a check against fabricated fields for
+any ID, joint selection constraints, and explicit tied and empty pages.
+The directory import check identified three clients of an internal module.
+All now use the public SQLite model entry point. The Nix relationalTests
+target passed after these changes. Focused checks include test_concept_dag.

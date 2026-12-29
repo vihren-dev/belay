@@ -165,7 +165,8 @@ theorem labels_prefix (k : A → K) (xs ys : List A) :
   simp only [labels,List.map_append,List.eraseDups_append]
   exact ⟨_,rfl⟩
 
-/-- Any function can be recorded on a finite support, without enumerating K. -/
+/-- Looking up any member of a finite list of keys recovers its recorded value.
+Proof sketch. Induct on the list and split on equality with its head. -/
 private theorem record (f : K → Nat) (ks : List K) (c : K) (h : c ∈ ks) :
     position (ks.map fun k => (k,f k)) c = f c := by
   induction ks with

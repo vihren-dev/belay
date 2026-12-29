@@ -1,5 +1,5 @@
 import BelayRelational.Order.Laws
-import Belay.Sqlite.Model.Bags
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

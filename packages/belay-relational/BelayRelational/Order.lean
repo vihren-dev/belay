@@ -132,7 +132,8 @@ def ways : List A → Nat
   | [] => 1
   | a :: xs => (through q xs a + 1) * ways xs
 
-/-- Decode one position per row. A singleton block consumes no information. Code zero retains input
+/-- Decode one position per row. On sorted inputs a singleton block consumes no information.
+Code zero retains input
 order. -/
 def mix : List A → Nat → List A
   | [], _ => []

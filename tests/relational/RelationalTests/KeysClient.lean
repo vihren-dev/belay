@@ -40,7 +40,7 @@ def lastPick := choose folded sample fun c =>
 example : display lastPick = some (3,"a",9) := by decide
 
 /-- Combining the spelling of one source with the score of another is impossible. -/
-example (s : Section folded sample) : display s ≠ some (1,"A",9) := by
+example (s : Section folded sample) (i : Nat) : display s ≠ some (i,"A",9) := by
   let c : Present folded sample := ⟨"a",by decide⟩
   unfold display
   rw [show (representatives s).lookup? "a" = _ from lookup_representatives s c]
@@ -48,7 +48,7 @@ example (s : Section folded sample) : display s ≠ some (1,"A",9) := by
   generalize (s.pick c).val = o at *
   change o ∈ [⟨1,("A",7)⟩,⟨2,("a",9)⟩,⟨3,("a",9)⟩] at h
   simp at h
-  rcases h with rfl | rfl | rfl <;> decide
+  rcases h with rfl | rfl | rfl <;> simp
 
 /-- Even a correct normalized label may be absent from the source values. -/
 example : (labels foldA ["A"]).ids = ["a"] ∧

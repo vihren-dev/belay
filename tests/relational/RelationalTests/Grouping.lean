@@ -50,12 +50,14 @@ def Admits (eligible : S → Keys.Present k r → Occurrence I A → Prop)
   ∀ s c, eligible s c ((picks s).pick c).val
 
 /-- The section decoder reaches exactly the permitted reader assignments after
-applying the eligibility contract. Each slot has a finite table. -/
+applying per-slot eligibility and any joint constraint on the choices.
+Proof sketch. Encode each section and transport both constraints along
+the equality of assignments. Each slot has a finite table. -/
 theorem coverage (eligible : S → Keys.Present k r → Occurrence I A → Prop)
-    (p : S → Keys.Section k r) :
-    Admits eligible p ↔ ∃ codes : S → List (K × Nat),
+    (joint : (S → Keys.Section k r) → Prop) (p : S → Keys.Section k r) :
+    (Admits eligible p ∧ joint p) ↔ ∃ codes : S → List (K × Nat),
       let d := fun s => Keys.chooseMod k r (codes s)
-      Admits eligible d ∧ d = p := by
+      (Admits eligible d ∧ joint d) ∧ d = p := by
   constructor
   · intro h
     have e := fun s => Keys.choose_complete k r (p s)

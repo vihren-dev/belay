@@ -72,6 +72,11 @@ edits between them.
 
 ## Composition
 
+The exact equations for `Valid.join`, `Valid.anti` and `joinFamily_eq`
+require a valid table for the right input and coverage of the predicate.
+Every match must have equal left and right lookup keys. A valid index
+alone can miss a cross-key match.
+
 * `join m left p xs` returns the exact left-major flatMap of matching
   pairs. `joinRule` packages this as an [Observation](Observation.md)
   decoder from one built table. Reuse the same table across left inputs.

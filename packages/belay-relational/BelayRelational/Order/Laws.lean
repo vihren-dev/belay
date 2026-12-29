@@ -250,7 +250,9 @@ private def place (le : A → A → Bool) (x : A) : List A → List A
 /-- Structural sort for reduction of small, concrete claims. -/
 def structural (le : A → A → Bool) (xs : List A) := xs.foldr (place le) []
 
-/-- A sorted merge puts the new head after exactly the strict predecessors. -/
+/-- If comparison with the new head fails on the left and succeeds on the right,
+insertion places the head at that boundary. Proof sketch. Induct on the left
+segment and inspect the first element of the right segment if present. -/
 private theorem place_split (le : A → A → Bool) (x : A) (l r : List A)
     (prior : ∀ y ∈ l, (!le x y) = true) (next : ∀ y ∈ r, le x y) :
     place le x (l ++ r) = l ++ x :: r := by
