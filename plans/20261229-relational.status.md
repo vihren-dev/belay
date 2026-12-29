@@ -35,3 +35,11 @@ A changed page result failed the Nix differential target on case zero.
 Focused checks include test_source_identity, test_lean_categories,
 test_recipe_limits and the integration recipe. The PR baseline and
 locked verdict remain part of the final repository checks.
+
+## Audit follow-up
+
+Fixed the list of required clients independently of file discovery.
+Extended the runtime policy to the compiled traversal and generated
+differential fixtures. The Nix audit and differential checks passed
+with both additional scans. Focused source identity checks cover the
+shared trust driver. The first PR passed its Nix baseline and verdict.

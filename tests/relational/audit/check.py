@@ -9,10 +9,13 @@ import subprocess
 import tempfile
 
 from signatures import check_signatures
+from trust import checked_fixture, runtime
 
 ROOT = Path("packages/belay-relational")
 TESTS = Path("tests/relational")
-RUNTIME = Path("tests/foundations/audit/Runtime.lean")
+REQUIRED = """AggregateClient Demand DemandClient Dynamic DynamicChecks Edges Feed FiniteClient
+              Grouping IndexClient KeysClient ObservationClient OrderClient Ordering Public Short
+              Solution SqliteBridge SqliteDistinct SqliteSort""".split()
 # Empty key for the umbrella. @ marks a Foundations dependency.
 EDGES = {
     "": "Finite Order",
@@ -77,6 +80,10 @@ def inspect(output: str, library: set[str], clients: set[str]) -> None:
                                    "@Math.Order", "@Math.Collection", "@Deferred")}
     if seen != allowed:
         raise ValueError(f"unexpected thin import closure: {seen ^ allowed}")
+    required = {f"RelationalTests.{name}" for name in REQUIRED}
+    missing = required - graph["RelationalTests"]
+    if missing:
+        raise ValueError(f"required acceptance clients missing from root: {sorted(missing)}")
     for client in clients:
         for dep in graph[client] - library - clients:
             if client.startswith("RelationalTests.Sqlite") and dep == "Belay.Sqlite.Model":
@@ -84,15 +91,6 @@ def inspect(output: str, library: set[str], clients: set[str]) -> None:
             if dep.partition(".")[0] not in {"Init", "Std", "BelayFoundations"}:
                 raise ValueError(f"unexpected client import {client} → {dep}")
     print(f"Checked imports of {len(library)} public roots, the umbrella closure and {len(clients)} clients")
-
-
-def runtime() -> str:
-    """Keep the Foundations trust policy intact, extending only the module selector."""
-    source = RUNTIME.read_text()
-    original = "(`FoundationTests).isPrefixOf mod"
-    if source.count(original) != 1:
-        raise ValueError(f"check the module selector in {RUNTIME}")
-    return source.replace(original, "(`BelayRelational).isPrefixOf mod || (`RelationalTests).isPrefixOf mod")
 
 
 def control(lean: str, driver: str) -> None:
@@ -154,7 +152,7 @@ def main() -> None:
     control(lean, driver)
     inventory(lean, args.inventory, args.helpers, args.output, library)
     check_signatures(lean, ROOT / "spec/Signatures.md")
-    subprocess.run([lean, "-DwarningAsError=true", TESTS / "audit/Traversal.lean"], timeout=45, check=True)
+    print(checked_fixture(lean, (TESTS / "audit/Traversal.lean").read_text()).strip())
 
 
 if __name__ == "__main__":

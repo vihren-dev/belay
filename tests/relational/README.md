@@ -51,3 +51,8 @@ The audit output contains `audit.txt` and `coverage.json`. The differential
 output contains `comparison.txt`. To inspect them, use the paths printed
 by `just test-relational`. The timing command prints fresh measurements
 and checks every final frame. Its warm median limit is 2,000 ms.
+
+The audit fails if any of the 20 required client imports is missing.
+The audit also checks the compiled traversal fixture. The differential
+target compiles the generated workload and checks its declarations
+before accepting its output. Both use the Foundations runtime policy.

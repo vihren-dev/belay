@@ -3,7 +3,7 @@
 PACKAGES: dict[str, str] = {"belay-foundations": "foundations", "belay-relational": "relational",
                             "belay-core": "core", "verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
 """The Lean package folders under packages/ that `sources.nix` selects one by one, to their attributes."""
-COMPONENTS: set[str] = {"relationalAudit", "relationalBenchmark", "relationalDifferential",
+COMPONENTS: set[str] = {"relationalTrust", "relationalAudit", "relationalBenchmark", "relationalDifferential",
                         "foundationsTests", "foundationsAudit", "relationalTests",
                         "model", "surface", "text", "parser", "rootPackage", "modelExamples", "nativeLibrary", "nativeConsumer", *PACKAGES.values()}
 DYNAMIC: dict[str, set[str]] = {
@@ -52,7 +52,8 @@ FIXED: dict[str, set[str]] = {
     **{f"parser/{name}": {"parser"} for name in (
         "library.c", "library.h", "runtime.h", "tokenizer.c", "library_prefix.h", "library_tokenizer.c",
         "library_parser.c", "library_grammar.c")},
-    "tests/foundations/audit/Runtime.lean": {"foundationsTests", "foundationsAudit", "relationalAudit"},
+    "tests/foundations/audit/Runtime.lean": {"foundationsTests", "foundationsAudit", "relationalTrust"},
+    "tests/relational/trust.py": {"relationalTrust"},
     "packages/belay-relational/spec/Signatures.md": {"relationalAudit"},
     "tests/relational/RelationalTests.lean": {"relationalTests"},
     **{f"tests/relational/{name}": {"relationalTests"} for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},

@@ -8,6 +8,7 @@ let
     [ relationalTests relationalPackage foundations ];
   check = name: script: pkgs.runCommand "belay-relational-${name}" {} ''
     set -eo pipefail
+    export PYTHONPATH=${sources.relationalTrust}/tests/relational
     export HOME="$TMPDIR"
     export LEAN_PATH=${clientPath}
     mkdir -p "$out"

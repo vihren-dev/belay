@@ -8,6 +8,8 @@ import subprocess
 import sys
 from typing import TypeAlias
 
+from trust import checked_fixture
+
 Sales: TypeAlias = list[int]
 Case: TypeAlias = tuple[Sales,Sales,Sales,Sales,int,int,list[int | None]]
 DIGEST = "b9018d70b802fe50ee96e36601cf1dce924ff7d79b14ff4725a40b2a29640d42"
@@ -81,11 +83,7 @@ def compare(compiler: str) -> None:
     expected.extend([[],[99999],[[None,0],[99999,1],[-99999,1],[0,1]],
                      [0,0],[],[10003,3],[10000,10001,10002]])
     src = Path(__file__).with_name("Runner.in").read_text().replace("DATA",",\n".join(map(encode,cases)))
-    result = subprocess.run([compiler,"-DwarningAsError=true","--stdin"],text=True,input=src,
-                            capture_output=True,timeout=90)
-    if result.returncode:
-        raise RuntimeError(result.stdout[:1000]+result.stderr[:500])
-    lines = result.stdout.splitlines()
+    lines = checked_fixture(compiler, src).splitlines()
     if len(lines)!=len(expected):
         raise ValueError(len(lines))
     for i,want in enumerate(expected):
