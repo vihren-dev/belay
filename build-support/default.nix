@@ -34,6 +34,24 @@ in rec {
     requires."packages/belay-foundations" = foundations;
     targets = [ "FoundationTests" ];
   };
+  relationalPackage = leanPackage {
+    pname = "belay-relational"; directory = "packages/belay-relational"; source = sources.relational;
+    failOnWarnings = true;
+    requires."packages/belay-foundations" = foundations;
+    targets = [ "BelayRelational" ];
+  };
+  # Only these downstream clients need both the generic library and the SQLite model.
+  relationalTests = leanPackage {
+    pname = "belay-relational-tests"; directory = "tests/relational"; source = sources.relationalTests;
+    failOnWarnings = true;
+    requires = {
+      "packages/belay-relational" = relationalPackage;
+      "packages/belay-foundations" = foundations;
+      "packages/belay-sqlite-model" = modelPackage;
+      "packages/belay-core" = corePackage;
+    };
+    targets = [ "RelationalTests" ];
+  };
   corePackage = leanPackage {
     pname = "belay-core"; directory = "packages/belay-core"; source = sources.core;
     failOnWarnings = true;

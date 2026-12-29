@@ -1,0 +1,14 @@
+name = "relationalTests"
+defaultTargets = ["RelationalTests"]
+
+[[require]]
+name = "belayRelational"
+path = "../../packages/belay-relational"
+
+[[require]]
+name = "belaySqliteModel"
+path = "../../packages/belay-sqlite-model"
+
+[[lean_lib]]
+name = "RelationalTests"
+globs = ["RelationalTests", "RelationalTests.+"]

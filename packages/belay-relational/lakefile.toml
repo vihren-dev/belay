@@ -1,0 +1,10 @@
+name = "belayRelational"
+defaultTargets = ["BelayRelational"]
+
+[[require]]
+name = "belayFoundations"
+path = "../belay-foundations"
+
+[[lean_lib]]
+name = "BelayRelational"
+globs = ["BelayRelational", "BelayRelational.+"]

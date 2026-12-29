@@ -13,7 +13,8 @@ import subprocess
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-CONSUMER_PACKAGES = {"belay-foundations": "foundations", "belay-core": "corePackage", "belay-sqlite-model": "modelPackage",
+CONSUMER_PACKAGES = {"belay-relational": "relationalPackage",
+                     "belay-foundations": "foundations", "belay-core": "corePackage", "belay-sqlite-model": "modelPackage",
                      "belay-sqlite-text": "textPackage", "belay": "surfacePackage"}
 """The package folders under `packages/` that a consumer project builds, and their Nix attributes."""
 
