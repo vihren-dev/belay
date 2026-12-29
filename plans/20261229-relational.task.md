@@ -1,4 +1,6 @@
-# Standalone Belay Relational v1
+# Standalone Belay Relational v1.1
+
+DONE. Standalone delivery keeps production SQLite adoption separate.
 
 The owner requests the complete standalone library above Foundations.
 Keep Finite, Keys, Order, Demand, Observation, Index and Aggregate

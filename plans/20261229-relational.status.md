@@ -1,5 +1,7 @@
 # Standalone relational delivery
 
+DONE. Relational v1.1 implements the standalone contract.
+
 See [task](20261229-relational.task.md). Base is foundations-03-validation
 at 80708c18. The owner accepted standalone delivery and deferred model
 migration. The public contract belongs under packages/belay-relational/spec.
@@ -60,3 +62,15 @@ digest, documentation and policy items as the first report. It also
 identified the sample count as policy. Named it and clarified the
 workload and recipe descriptions. The Nix differential and launcher
 targets passed. The focused check covers the justfile recipe graph.
+
+## Standalone delivery
+
+The Nix PR baselines and locked verdict passed on both stack levels.
+The verdict recorded 5,887 agreements, 2,039 unsupported cases and no
+disagreements across 62 corpora. The Nix scheduled checks passed 56
+writer checks. The host checks include test-nix. The release-wide
+SQL suites are separate from Relational acceptance.
+
+The completed package and external clients cover A1 through A5.
+The owner deferred the first production SQLite consumer on 2026-12-29.
+No production SQLite imports, policies or claim counts were changed.
