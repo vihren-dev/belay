@@ -3,12 +3,20 @@
 PACKAGES: dict[str, str] = {"belay-foundations": "foundations", "belay-relational": "relational",
                             "belay-core": "core", "verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
 """The Lean package folders under packages/ that `sources.nix` selects one by one, to their attributes."""
-COMPONENTS: set[str] = {"foundationsTests", "foundationsAudit", "relationalTests",
+COMPONENTS: set[str] = {"relationalAudit", "relationalBenchmark", "relationalDifferential",
+                        "foundationsTests", "foundationsAudit", "relationalTests",
                         "model", "surface", "text", "parser", "rootPackage", "modelExamples", "nativeLibrary", "nativeConsumer", *PACKAGES.values()}
 DYNAMIC: dict[str, set[str]] = {
     "packages/belay-foundations/BelayFoundations/Core.lean": {"foundations", "foundationsAudit"},
     "tests/foundations/FoundationTests/Client.lean": {"foundationsTests", "foundationsAudit"},
-    "tests/foundations/audit/Runtime.lean": {"foundationsTests", "foundationsAudit"},
+    "tests/foundations/audit/Other.lean": {"foundationsTests", "foundationsAudit"},
+    "tests/relational/audit/Traversal.lean": {"relationalAudit"},
+    "tests/relational/audit/check.py": {"relationalAudit"},
+    "tests/relational/bench/bench.py": {"relationalBenchmark"},
+    "tests/relational/bench/Bench.lean": {"relationalBenchmark"},
+    "tests/relational/differential/Runner.in": {"relationalDifferential"},
+    "tests/relational/differential/inputs.json": {"relationalDifferential"},
+    "tests/relational/differential/compare.py": {"relationalDifferential"},
     "tests/foundations/host/check.py": {"foundationsAudit"},
     "packages/belay-relational/BelayRelational/Order.lean": {"relational"},
     "tests/relational/RelationalTests/Client.lean": {"relationalTests"},
@@ -44,6 +52,8 @@ FIXED: dict[str, set[str]] = {
     **{f"parser/{name}": {"parser"} for name in (
         "library.c", "library.h", "runtime.h", "tokenizer.c", "library_prefix.h", "library_tokenizer.c",
         "library_parser.c", "library_grammar.c")},
+    "tests/foundations/audit/Runtime.lean": {"foundationsTests", "foundationsAudit", "relationalAudit"},
+    "packages/belay-relational/spec/Signatures.md": {"relationalAudit"},
     "tests/relational/RelationalTests.lean": {"relationalTests"},
     **{f"tests/relational/{name}": {"relationalTests"} for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},
     **{f"tests/foundations/{name}": {"foundationsTests", "foundationsAudit"}
@@ -57,7 +67,8 @@ FIXED: dict[str, set[str]] = {
 FIXED["lean-toolchain"].add("foundationsAudit")
 for required in ("lakefile.toml", "lake-manifest.json"):
     FIXED[f"packages/belay-foundations/{required}"].add("foundationsAudit")
-PARENTS: tuple[str, ...] = (".", "tests/relational/RelationalTests", "tests/foundations", "parser", "belay/sqlite", "tests", "tests/model", "tests/native-import", "tools",
+PARENTS: tuple[str, ...] = (".", "tests/relational/audit", "tests/relational/bench", "tests/relational/differential",
+           "tests/relational/RelationalTests", "tests/foundations", "parser", "belay/sqlite", "tests", "tests/model", "tests/native-import", "tools",
            "packages/belay-sqlite-native",
            "conformance", "packages/belay-sqlite-model", "packages/belay-sqlite-model/Belay/Sqlite/Model",
            "packages/belay", "packages/belay-sqlite-text", "packages/belay-sqlite-text/Belay/Sqlite",

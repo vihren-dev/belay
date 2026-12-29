@@ -1,0 +1,32 @@
+import RelationalTests.Demand
+import Lean.Data.Json
+open BelayFoundations Exec Solve Lean
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 8192
+abbrev Sales := List Nat
+abbrev Input := Sales × Sales × Sales × Sales × Nat × Nat × List (Option Int)
+def samples : List Input := [DATA]
+
+/-- Preserve missing results, full integer values, and the order of every request. -/
+def report {A : Type} [ToJson A] (a : A) := IO.println (toJson a).compress
+
+#eval show IO Unit from do
+  for (x,y,u,v,d,n,vs) in samples do
+    let keys := (x.mergeSort.map some) ++ List.replicate y.length none
+    report (Solve.page keys d n)
+    report (Solve.windows d vs.toArray).toList
+    for a in [false,true] do
+      for b in [false,true] do
+        let w : World Solve.I := fun q => if q == 0 then a else b
+        let p := Solve.ranks x y u v
+        match run w p with
+        | .gap g => throw (IO.userError g)
+        | .value ((m,i),(k,j)) => report ([m.toNat,i.toNat,k.toNat,j.toNat],Solve.path w p)
+  report (Solve.page [none,some 99999] 0 1)
+  report (Solve.page [none,some 99999,none,some 2] 1 2)
+  report (Solve.windows 0 #[none,some 99999,some (-99999),some 0]).toList
+  for n in [0,3] do
+    let xs := (List.range 10008).map some
+    let trace := Feed.walk Option.isSome xs 10000 n
+    report [trace.visits,trace.calls]
+    report (Solve.page xs 10000 n)
