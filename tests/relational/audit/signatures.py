@@ -33,7 +33,7 @@ def driver() -> str:
 
 
 def check_signatures(lean: str, document: Path) -> None:
-    """Check all extension binders, equations and owners, allowing whitespace changes."""
+    """Catch accidental changes to binders and owners. The specification is editable in the same PR."""
     result = subprocess.run([lean, "-DwarningAsError=true", "--stdin"], input=driver(), text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
     if result.returncode:

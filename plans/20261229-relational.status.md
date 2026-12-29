@@ -43,3 +43,12 @@ Extended the runtime policy to the compiled traversal and generated
 differential fixtures. The Nix audit and differential checks passed
 with both additional scans. Focused source identity checks cover the
 shared trust driver. The first PR passed its Nix baseline and verdict.
+
+## Independent review of the acceptance tools
+
+Addressed all six findings for 9cd8ef4b. The digest catches accidental
+fixture changes only. It is editable in the same PR as the fixture.
+Named the import policy and warm median limit and documented the tested
+entry points. The Nix relationalAudit, relationalDifferential and
+relationalBenchmark targets passed. Focused checks include the recipe
+dependencies in test_recipe_limits.

@@ -13,9 +13,19 @@ from trust import checked_fixture, runtime
 
 ROOT = Path("packages/belay-relational")
 TESTS = Path("tests/relational")
+THIN_IMPORTS = ("", "Finite", "Order", "Order.Page", "@Math.ListModel",
+                "@Math.Order", "@Math.Collection", "@Deferred")
+"""The smallest import must retain only these Relational and Foundations modules."""
+SQLITE_CLIENTS = {"RelationalTests.SqliteBridge", "RelationalTests.SqliteDistinct", "RelationalTests.SqliteSort"}
+"""Only the three external equivalence clients may import the SQLite model."""
+SQLITE_ROOT = "Belay.Sqlite.Model"
+"""All three clients use the public entry point."""
+CLIENT_ROOTS = {"Init", "Std", "BelayFoundations"}
+"""Non-relational dependencies that generic clients may use."""
 REQUIRED = """AggregateClient Demand DemandClient Dynamic DynamicChecks Edges Feed FiniteClient
               Grouping IndexClient KeysClient ObservationClient OrderClient Ordering Public Short
               Solution SqliteBridge SqliteDistinct SqliteSort""".split()
+"""Check these clients even when a file and its import disappear together."""
 # Empty key for the umbrella. @ marks a Foundations dependency.
 EDGES = {
     "": "Finite Order",
@@ -36,6 +46,7 @@ EDGES = {
     "Aggregate": "Order @Math.Fold",
     "Aggregate.Laws": "Aggregate Order.Laws",
 }
+"""Required direct imports of each public library module."""
 
 
 def module(short: str) -> str:
@@ -76,8 +87,7 @@ def inspect(output: str, library: set[str], clients: set[str]) -> None:
         if current not in seen:
             seen.add(current)
             todo.extend(graph[current])
-    allowed = {module(x) for x in ("", "Finite", "Order", "Order.Page", "@Math.ListModel",
-                                   "@Math.Order", "@Math.Collection", "@Deferred")}
+    allowed = {module(x) for x in THIN_IMPORTS}
     if seen != allowed:
         raise ValueError(f"unexpected thin import closure: {seen ^ allowed}")
     required = {f"RelationalTests.{name}" for name in REQUIRED}
@@ -86,9 +96,9 @@ def inspect(output: str, library: set[str], clients: set[str]) -> None:
         raise ValueError(f"required acceptance clients missing from root: {sorted(missing)}")
     for client in clients:
         for dep in graph[client] - library - clients:
-            if client.startswith("RelationalTests.Sqlite") and dep == "Belay.Sqlite.Model":
+            if client in SQLITE_CLIENTS and dep == SQLITE_ROOT:
                 continue
-            if dep.partition(".")[0] not in {"Init", "Std", "BelayFoundations"}:
+            if dep.partition(".")[0] not in CLIENT_ROOTS:
                 raise ValueError(f"unexpected client import {client} → {dep}")
     print(f"Checked imports of {len(library)} public roots, the umbrella closure and {len(clients)} clients")
 

@@ -149,7 +149,7 @@ def test_host_nix_limit_allows_every_dev_loop_phase() -> None:
 
 
 def test_relational_acceptance_recipes() -> None:
-    """Every verification path checks the contracts once. Only explicit timing runs the launcher."""
+    """Check the justfile verification recipes and restrict fresh timing to the relational benchmark."""
     for name in ("test-source", "test-pr", "test-nightly", "test-release", "test-relational-integration"):
         recipe = run_command(["just", "--dry-run", name], cwd=ROOT, timeout=10)
         assert recipe.returncode == 0, recipe.diagnostic()
