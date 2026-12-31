@@ -13,6 +13,24 @@ name = "belayFoundations"
 path = "../belay-foundations"
 ```
 
+## Mixed choices and resumable computations
+
+Read the [v2 execution contract](spec/semantics-v2.md) for proof obligations
+and checkpoint rules. Keep using the direct runner for a fixed world.
+For example, the [service client](../../tests/foundations/FoundationTests/Mixed.lean)
+runs one job with a public switch and a hidden worker. One binding shares
+the worker between both halves of the job. The client proves that the
+permitted answers are exactly the concrete possibilities.
+
+| To do this | Import under BelayFoundations |
+| --- | --- |
+| Specify allowed results and relate them to runs | Spec, Interpret |
+| Keep private commitments between operations | Stateful |
+| Apply a contract proof to interrupted observations | MixedReplay |
+| Allocate task-local names and carry handler state across a yield | Scope, Checkpoint |
+| Build a recursive producer or interleave two tasks | Resumption |
+| Reason about infinite paths and observable substitutions | Completion, Observation |
+
 ## From a handler to a replay
 
 A bit stays fixed across repeated observations in a world. Here both

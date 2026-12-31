@@ -1,4 +1,4 @@
-"""F10. Compare actual Lean import edges and closure with the v1.1 module map."""
+"""F10. Compare actual Lean import edges and closure with the production module map."""
 
 from graphlib import TopologicalSorter
 
@@ -12,6 +12,16 @@ ROOTS = {
     "": "Core",
     "Core": "",
     "Contract": "Core",
+    "Spec": "Contract",
+    "Interpret": "Spec",
+    "Stateful": "Interpret",
+    "MixedReplay": "Interpret Replay",
+    "Scope": "App",
+    "Slice": "Core",
+    "Resumption": "Slice",
+    "Checkpoint": "Stateful Resumption",
+    "Completion": "Slice Interpret",
+    "Observation": "Completion Resumption Math.Summary",
     "Choice": "Core",
     "App": "Core Choice",
     "Math.Indexed": "",

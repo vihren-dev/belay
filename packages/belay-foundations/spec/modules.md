@@ -23,6 +23,16 @@ in Host. The bare `import BelayFoundations` re-exports Core only.
 | --- | --- | --- |
 | Core | — | Interface, World, Program, End, bind, run and defining equations |
 | Contract | Core | Environment projection, validity, extension and evidence |
+| Spec | Contract | Joint outcome relations, nonempty tests, projection and coverage |
+| Interpret | Spec | Operation handlers, fold and local refinement |
+| Stateful | Interpret | State simulation with related successor states |
+| MixedReplay | Interpret, Replay | Transfer refinement to represented live batch ends |
+| Scope | App | Session, event and task identities for explicit reads |
+| Slice | Core | Finite budgets and checkpoint splitting |
+| Resumption | Slice | Compatible cuts, recursion, executable cursors and scheduling |
+| Checkpoint | Stateful, Resumption | Persist interpreter state through every yield |
+| Completion | Slice, Interpret | Paths, global assumptions and outcome projection |
+| Observation | Completion, Resumption, Math.Summary | Tests, simulation, congruence and progress |
 | Choice | Core | Typed scoped references, reservation supply and request embedding |
 | App | Core, Choice | Session, state, errors, atomic, receive, force, lower and observe |
 | Math.Indexed | — | Functions, families, restriction, joint image and projection |

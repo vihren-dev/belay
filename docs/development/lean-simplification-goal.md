@@ -459,3 +459,9 @@ the independent package. The model retains all SQLite capabilities.
 Relative to the standalone library, scc 3.7.0 counts 47 more Lean code
 lines for traversal checks and the benchmark. The two PRs add 2,504
 Lean code lines across 40 Lean files. No SQLite capability changes.
+
+### Foundations v2 execution
+
+Against 76142ef0, scc 3.7.0 counts 2,230 additional Lean code lines.
+The library adds 1,942 lines and its independent clients add 288.
+The existing finite runner and SQLite capabilities are unchanged.
