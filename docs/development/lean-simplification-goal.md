@@ -462,6 +462,6 @@ Lean code lines across 40 Lean files. No SQLite capability changes.
 
 ### Foundations v2 execution
 
-Against 76142ef0, scc 3.7.0 counts 2,226 additional Lean code lines.
-The library adds 1,941 lines and its independent clients add 285.
+Against 76142ef0, scc 3.7.0 counts 2,230 additional Lean code lines.
+The library adds 1,942 lines and its independent clients add 288.
 The existing finite runner and SQLite capabilities are unchanged.

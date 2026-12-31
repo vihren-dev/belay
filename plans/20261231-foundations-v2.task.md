@@ -1,6 +1,15 @@
 # Foundations v2 • 2026-12-31
 
-Status OPEN
+Status DONE
+
+The owner requested completion of the Foundations v2 design and library on
+2026-12-31. The motivating SQLite problem is a planner that may expose
+different results for the same public bindings. Claims must cover all
+permitted behaviors while replay can retain selected decisions. The
+[execution contract](../packages/belay-foundations/spec/semantics-v2.md)
+defines what to preserve across recursive evaluation and concurrent work.
+The [two-read client](../tests/foundations/FoundationTests/Boundaries.lean)
+demonstrates why the existing fixed-world interpretation alone is insufficient.
 
 One ordinary Lean program must admit fast direct execution with a fixed world,
 relational interpretation with hidden choices, and an implementation proof.

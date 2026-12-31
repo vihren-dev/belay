@@ -18,7 +18,8 @@ def view (w : World I) (step : Slice.Step I S A) (s : S) (n : Nat) :=
 checkpoint. For a terminal frame, keep the same return value or gap reason. -/
 def advance (w : World I) (step : Slice.Step I S A) : Frame A S → Frame A S
   | .value (.inr s) => run w (step s)
-  | y => y
+  | .value (.inl a) => .value (.inl a)
+  | .gap why => .gap why
 
 /-- For every step and initial state, {name}`Slice.take` at budget one is the
 original step program. Expand the slice and simplify the continuation to

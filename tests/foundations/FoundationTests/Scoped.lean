@@ -4,8 +4,11 @@ import BelayFoundations.Observation
 
 set_option doc.verso true
 
-/-! Scheduling can change the order of effects. The choices that belong
-to a particular worker stay with that worker across cuts. -/
+/-! Check {name}`BelayFoundations.Supply` across segment boundaries in
+{name}`BelayFoundations.Resumption.thread` and
+{name}`BelayFoundations.Resumption.Schedule.interleave`. Changing dispatch
+order must preserve each worker's names. Check that
+{name}`BelayFoundations.Resumption.protect` keeps an earlier event on a gap. -/
 
 namespace FoundationTests.Scoped
 open BelayFoundations Exec Resumption Resumption.Schedule
@@ -24,8 +27,8 @@ def draw (_ : Requests.Q) : StateT Supply (Program Named) Bool :=
 def worker : Move Requests Bool Unit Unit := fun _ =>
   .ask () fun b => .ret (.inr (some b,()))
 
-/-- Run independent children of one event. The test only needs their first
-yield, so retire neither task. Return a checkpoint with the advanced supply. -/
+/-- Both workers yield forever. Carry the advanced supply between pulls
+so that the four-dispatch test can check two successive draws per worker. -/
 def workerStep : Move Named Bool Supply Unit := fun s => do
   match ← thread draw worker ((),s) with
   | .inl _ => pure (.inl ())

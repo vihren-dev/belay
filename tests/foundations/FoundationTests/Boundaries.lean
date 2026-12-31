@@ -2,8 +2,10 @@ import BelayFoundations.Observation
 
 set_option doc.verso true
 
-/-! A hidden bit can be fixed before suspension or decided after resumption.
-    Linear histories cannot see which future branches are still open. -/
+/-! Check that {name}`BelayFoundations.Obs.timed` can miss the point of
+commitment that {name}`BelayFoundations.Obs.Strong` distinguishes. Then use
+{name}`BelayFoundations.Obs.lift` to show that even mutual simulation in a
+fixed world can miss a change to the requested evidence. -/
 namespace FoundationTests.Boundaries
 open BelayFoundations Resumption Exec Obs
 /-- Each slot names a bit in a fixed world. -/
@@ -138,8 +140,13 @@ def reads {A : Type} (w : World I) : Program I A → List Nat
   | .ret _ | .gap _ => []
   | .ask i k => i :: reads w (k (w i))
 
-/-- In every fixed world, the original reads slot zero twice and the constant reads nothing. -/
+/-- In every fixed world the two programs satisfy {name}`Strong` in both
+directions, yet their demand logs differ. Combine {name}`cached` with
+the two reads of slot zero versus the empty log. -/
 theorem demand (w : World I) :
-    reads w repeatRead = [0,0] ∧ reads w (Program.ret true) = [] := ⟨rfl,rfl⟩
+    Strong (direct w) (direct w) (Res.lift (E := Unit) repeatRead) (Res.now true) ∧
+    Strong (direct w) (direct w) (Res.now (E := Unit) true) (Res.lift repeatRead) ∧
+    reads w repeatRead ≠ reads w (Program.ret true) :=
+  ⟨(cached w).1, (cached w).2, by simp [repeatRead, reads]⟩
 
 end FoundationTests.Boundaries
