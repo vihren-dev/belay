@@ -128,6 +128,10 @@ variable {root other : Nat} {I : Interface} {S T E A : Type}
 session with a balance of 100 use root zero and initial state 100. -/
 def start (root : Nat) (initial : S) : Session root S := ⟨initial, 0, 0⟩
 
+/-- The logical event about to run, including prior events whose replies were lost.
+Use this number to start a fresh task namespace for the event. -/
+def eventIndex (s : Session root S) : Nat := s.logicalEvent
+
 /-- Pair independent checkpoints only after checking that their roots differ.
 For instance, roots zero and one are separated by {lean}`Nat.zero_ne_one`. -/
 def independent (left : Session root S) (right : Session other T) (_ : root ≠ other) :
