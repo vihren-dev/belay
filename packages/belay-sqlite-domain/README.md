@@ -17,6 +17,9 @@ Choose the import for the work you need.
 
 | Import | Use |
 | --- | --- |
+| `BelaySqliteDomain.Forms.Syntax` | Construct written statements before name resolution |
+| `BelaySqliteDomain.Codec.Syntax` | Read or write statement JSON in the text frontend's format |
+| `BelaySqliteDomain.Codec` | Also encode data as Lean terms and preparation diagnostics as JSON |
 | `BelaySqliteDomain.Exec` | Compute with values and catalogs or resolve statements without loading standalone proofs |
 | `BelaySqliteDomain` | Also use the specifications and laws of those operations |
 
@@ -27,3 +30,8 @@ including the names that led to a refusal.
 
 Use the [SQLite model](../belay-sqlite-model/README.md) to run statements.
 The domain can resolve a DELETE without executing it or choosing a row order.
+
+Use [SQLite preparation](../belay-sqlite/README.md) to keep a checked
+handle and bind values. The handle includes the visits that
+`resolveWithEvidence` records before expression and query rewrites
+lose the written form.

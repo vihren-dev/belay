@@ -13,23 +13,27 @@ ROOT: Path = Path(__file__).resolve().parents[1]
 PACKAGE_ROOTS: dict[str, str] = {
     "belay-core": "Belay.Core",
     "belay-sqlite-domain": "BelaySqliteDomain",
+    "belay-sqlite": "BelaySqlite",
     "belay-sqlite-model": "Belay.Sqlite.Model",
     "verifier-conformance": "VerifierConformance",
     "belay": "Belay.Sqlite",
 }
 CORE = PACKAGE_ROOTS["belay-core"]
-PUBLIC_CORE = frozenset({CORE, CORE + ".Nondeterminism", CORE + ".Nondeterminism.Exec",
-                         CORE + ".Effects", CORE + ".Effects.Exec"})
+PUBLIC_CORE = frozenset(CORE + s for s in ("", ".Nondeterminism", ".Nondeterminism.Exec", ".Effects", ".Effects.Exec"))
 """Only these shared modules are available across packages."""
 DOMAIN = PACKAGE_ROOTS["belay-sqlite-domain"]
-PUBLIC_DOMAIN = frozenset({DOMAIN, DOMAIN + ".Exec"})
+PUBLIC_DOMAIN = frozenset(DOMAIN + suffix for suffix in ("", ".Exec", ".Forms.Syntax", ".Codec", ".Codec.Syntax"))
 """The domain entrypoints available to clients outside the domain and model packages."""
 MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
-PUBLIC_MODEL = frozenset({MODEL, MODEL + ".Exec", MODEL + ".Finders", MODEL + ".Codec"})
-"""Stable model entrypoints used by external clients."""
-CONSUMER_TREES: tuple[str, ...] = ("packages", "examples", "tests", "conformance", "skills", "tools")
-"""Top-level repository trees scanned for maintained Lean consumer files."""
-SKIPPED_DIRECTORIES: frozenset[str] = frozenset({"build"})
+SQLITE = PACKAGE_ROOTS["belay-sqlite"]
+PUBLIC_SQLITE = frozenset({SQLITE, SQLITE + ".Exec", SQLITE + ".Laws"})
+"""The entry points for preparation and its laws."""
+BOUNDARIES = (
+    (MODEL, {MODEL, MODEL + ".Exec", MODEL + ".Finders", MODEL + ".Codec"}, {"belay-sqlite-model"}),
+    (DOMAIN, PUBLIC_DOMAIN, {"belay-sqlite-domain", "belay-sqlite-model"}),
+    (SQLITE, PUBLIC_SQLITE, {"belay-sqlite"}),
+)
+"""Each library lists its public roots and the packages that use its implementation modules."""
 TOKEN: re.Pattern[str] = re.compile(r"(?:«[^»]+»|[\w'!?]+)(?:\.(?:«[^»]+»|[\w'!?]+))*|\S")
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(10)]
 
@@ -122,27 +126,24 @@ def cycle_problems(edges: dict[tuple[str, str], str]) -> list[str]:
 def consumer_sources() -> Iterator[Path]:
     """Visit maintained Lean consumers, including package roots, examples and test packages."""
     yield from ROOT.glob("*.lean")
-    for tree in CONSUMER_TREES:
+    for tree in ("packages", "examples", "tests", "conformance", "skills", "tools"):
         for folder, children, names in (ROOT / tree).walk():
-            children[:] = [name for name in children if not name.startswith(".") and name not in SKIPPED_DIRECTORIES]
+            children[:] = [name for name in children if not name.startswith(".") and name != "build"]
             yield from (folder / name for name in names if name.endswith(".lean"))
 
 
 def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
     """Resolve directory edges in the package trees and check each consumer for private imports."""
     directories: dict[str, str] = {}
-    files: set[Path] = set()
     for package, prefix in PACKAGE_ROOTS.items():
         root = ROOT / "packages" / package / Path(*prefix.split("."))
         sources = sorted(root.rglob("*.lean"))
         assert sources, f"No Lean sources in {root}. Check the package path."
         if root.with_suffix(".lean").is_file():
             directories[prefix] = prefix
-            files.add(root.with_suffix(".lean"))
         for path in sources:
             name = prefix + "." + ".".join(path.relative_to(root).with_suffix("").parts)
             directories[name] = directory(path, root, prefix)
-            files.add(path)
     edges: dict[tuple[str, str], str] = {}
     problems: list[str] = []
     for path in consumer_sources():
@@ -150,15 +151,13 @@ def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
         package = relative.parts[1] if relative.parts[0] == "packages" else ""
         module = ".".join(relative.with_suffix("").parts[2:]) if relative.parts[0] == "packages" else str(relative)
         for dep, public, private in imports(path.read_text()):
-            if package != "belay-sqlite-model" and dep.startswith(MODEL + ".") and dep not in PUBLIC_MODEL:
-                problems.append(f"{relative} imports {dep} instead of a public model root")
-            if (package not in {"belay-sqlite-domain", "belay-sqlite-model"}
-                    and dep.startswith(DOMAIN + ".") and dep not in PUBLIC_DOMAIN):
-                problems.append(f"{relative} imports {dep} instead of a public domain root")
+            for prefix, roots, owners in BOUNDARIES:
+                if package not in owners and dep.startswith(prefix + ".") and dep not in roots:
+                    problems.append(f"{relative} imports {dep} instead of a public {prefix} root")
             problem = core_problem(relative, dep, public, private) or internal_problem(module, dep, public)
             if problem:
                 problems.append(problem)
-            if path in files and dep in directories and directories[module] != directories[dep]:
+            if module in directories and dep in directories and directories[module] != directories[dep]:
                 edges.setdefault((directories[module], directories[dep]), f"{module} imports {dep}")
     return edges, problems
 

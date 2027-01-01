@@ -100,7 +100,9 @@ def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[s
 
 
 def allowed_dependency(module: str) -> bool:
-    """Allow the standalone domain, the prelude and the model's other named dependencies."""
+    """Keep the domain's optional transport out of the model core and finder libraries."""
+    if module == DOMAIN + ".Codec" or module.startswith(DOMAIN + ".Codec."):
+        return False
     return module.partition(".")[0] in {*ALLOWED_EXTERNAL_IMPORT_ROOTS, DOMAIN} or module in ALLOWED_EXTERNAL_IMPORT_MODULES
 
 

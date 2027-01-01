@@ -6,7 +6,8 @@ import tomllib
 import pytest
 
 from tests.model_run_imports_test import import_closure, package_modules as source_modules
-from tests.test_concept_dag import CORE, DOMAIN, PUBLIC_CORE, PUBLIC_DOMAIN, ROOT, core_problem, imports, tokens
+from tests.test_concept_dag import (CORE, DOMAIN, PUBLIC_CORE, PUBLIC_DOMAIN, PUBLIC_SQLITE, ROOT, SQLITE,
+                                    core_problem, imports, tokens)
 from tools.sync_model_lakefile import package_modules
 
 PACKAGE = ROOT / "packages/belay-core"
@@ -42,7 +43,7 @@ def test_core_package() -> None:
 
 
 def test_domain_package() -> None:
-    """The standalone SQLite domain exposes a complete root and a law-free executable root."""
+    """Check that the domain keeps transport optional and executable imports free of laws."""
     package = ROOT / "packages/belay-sqlite-domain"
     config = tomllib.loads((package / "lakefile.toml").read_text())
     assert config["name"] == "belaySqliteDomain"
@@ -54,6 +55,9 @@ def test_domain_package() -> None:
     modules = set(source_modules(package))
     assert library["globs"] == sorted(modules)
     assert PUBLIC_DOMAIN <= modules
+    codecs = {DOMAIN + ".Codec", DOMAIN + ".Codec.Syntax"}
+    transport = {"Lean.Data.Json.FromToJson.Basic", "Lean.Expr", "Lean.Level",
+                 "Lean.ToExpr", "Lean.DocString.Syntax", "Lean.Parser.Term"}
     graph: dict[str, list[str]] = {}
     for module in modules:
         source = (package / (module.replace(".", "/") + ".lean")).read_text()
@@ -61,12 +65,36 @@ def test_domain_package() -> None:
         for dependency, _, _ in imports(source):
             if dependency.partition(".")[0] == "Init" or dependency == "Lean.Meta.Tactic.Simp.RegisterCommand":
                 continue
+            if module in codecs and dependency in transport:
+                continue
             assert dependency in modules, f"{module} imports {dependency} outside the SQLite domain."
             graph[module].append(dependency)
-    assert set(import_closure(graph, DOMAIN)) == modules
+    assert set(import_closure(graph, DOMAIN)) == modules - codecs
+    assert codecs <= set(import_closure(graph, DOMAIN + ".Codec"))
     executable = import_closure(graph, DOMAIN + ".Exec")
-    assert {module for module in executable if module.endswith("Laws")} == set()
+    assert not {module for module in executable if module.endswith("Laws")}
+    assert codecs.union({DOMAIN}).isdisjoint(executable)
+
+
+def test_preparation_package() -> None:
+    """Check that BelaySqlite exposes its sources and can prepare with only domain operations."""
+    package = ROOT / "packages/belay-sqlite"
+    config = tomllib.loads((package / "lakefile.toml").read_text())
+    assert config["require"] == [{"name": "belaySqliteDomain", "path": "../belay-sqlite-domain"}]
+    library, = config["lean_lib"]
+    assert library["name"] == SQLITE and set(library["roots"]) == PUBLIC_SQLITE
+    sources = source_modules(package)
+    assert PUBLIC_SQLITE <= sources.keys()
+    graph: dict[str, list[str]] = {}
+    for module, path in sources.items():
+        graph[module] = [dep for dep, _, _ in imports(path.read_text()) if dep.partition(".")[0] != "Init"]
+        for dep in graph[module]:
+            assert dep in sources or dep in {DOMAIN, DOMAIN + ".Exec"}, f"{module} imports {dep}"
+    assert sources.keys() <= set(import_closure(graph, SQLITE))
+    executable = import_closure(graph, SQLITE + ".Exec")
+    assert DOMAIN + ".Exec" in executable
     assert DOMAIN not in executable
+    assert not {module for module in executable if module.endswith("Laws")}
 
 
 @pytest.mark.parametrize(("consumer", "statement", "error"), [

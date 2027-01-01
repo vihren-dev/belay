@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Codec
+import BelaySqliteDomain.Forms.Syntax
 
 set_option doc.verso true
 
@@ -26,7 +26,7 @@ structure Span where
   isName : Bool := false
   deriving Inhabited, BEq, Repr
 
-/-- The range that a model path selects ({name}`Belay.Sqlite.Model.Restriction.path`): each step
+/-- The range that a restriction path selects. Each step
 is the position of a part, and a step past the known parts stops at the node before it. For
 example, {assert}`({ start := 0, stop := 9, parts := #[{ start := 4, stop := 5 }] } : Span).select [0] = (4, 5)`,
 {assert}`({ start := 0, stop := 9, parts := #[{ start := 4, stop := 5 }] } : Span).select [] = (0, 9)`

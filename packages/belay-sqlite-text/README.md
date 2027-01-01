@@ -7,7 +7,9 @@ syntax with the byte range of each node (`Belay.Sqlite.Translation`). The surfac
 (`packages/belay`) and the conformance harness, through the package's program, use this
 translation.
 
-The package requires only the model and imports only the model's roots and Lean's libraries.
+The package requires only [the SQLite domain](../belay-sqlite-domain/README.md).
+It imports `BelaySqliteDomain.Forms.Syntax` for written statements and
+`BelaySqliteDomain.Codec.Syntax` for JSON. Translation does not call the resolver or an evaluator.
 Its modules are precompiled and linked with the parser library. Lake compiles the library's C code
 itself, from the files under `parser/` of this repository (ADR 0023): a `lake build` needs the
 pinned Lean and no system C compiler, no C library headers and no Nix.

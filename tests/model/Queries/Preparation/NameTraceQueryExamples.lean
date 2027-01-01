@@ -75,7 +75,7 @@ private def aggregateOperand : Bool :=
 aliases of the result columns as candidates. -/
 private def missingGroupByName : Bool :=
   (match (traced (query [.expression (identifier "a") (some (name "x")) "a"] (groupBy := [identifier "z"]))) with
-    | ⟨.error (.prepare (.noSuchColumn missing)), trace⟩ =>
+    | ⟨.error (.prepare (.noSuchColumn missing)), trace, _⟩ =>
       missing == name "z" &&
       (match trace.getLast? with
         | some occurrence =>
@@ -86,11 +86,13 @@ private def missingGroupByName : Bool :=
 
 #guard missingGroupByName
 
-/-- A query that fails keeps the trace up to and including the failing name, and none after it. -/
+/-- A query that fails keeps the trace up to and including the failing name.
+Only the preceding operand has a successful visit. -/
 private def failureKeepsTrace : Bool :=
   (match traced (query [.expression (identifier "a") none "a", .expression (identifier "z") none "z",
       .expression (identifier "b") none "b"]) with
-    | ⟨.error (.prepare (.noSuchColumn missing)), [first, second]⟩ =>
+    | ⟨.error (.prepare (.noSuchColumn missing)), [first, second], log⟩ =>
+      log.toList.map (·.path) == [[0, 0, 0]] &&
       missing == name "z" && first.path == [0, 0, 0] && second.path == [0, 1, 0] &&
       isMissingError second.result
     | _ => false)
@@ -103,7 +105,7 @@ private def failureAfterAggregateKeepsEarlierCalls : Bool :=
   (match traced (query [
       .expression (.arithmetic .add (.call "max" [identifier "a"]) (.numeric "1")) none "max(a)+1",
       .expression (.arithmetic .add (.call "max" [identifier "z"]) (.numeric "1")) none "max(z)+1"]) with
-    | ⟨.error (.prepare (.noSuchColumn missing)), [first, second]⟩ =>
+    | ⟨.error (.prepare (.noSuchColumn missing)), [first, second], _⟩ =>
       missing == name "z" && first.path == [0, 0, 0, 1, 1, 0] && second.path == [0, 1, 0, 1, 1, 0] &&
       isFoundOne first.result && isMissingError second.result
     | _ => false)

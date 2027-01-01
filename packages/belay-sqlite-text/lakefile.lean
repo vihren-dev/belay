@@ -12,7 +12,7 @@ harness's batches of SQL texts. -/
 
 package belaySqliteText
 
-require belaySqliteModel from "../belay-sqlite-model"
+require belaySqliteDomain from "../belay-sqlite-domain"
 
 /-- The binding, the translation, and the requests and answers of the program. The modules are
 precompiled, so that the interpreter that runs a surface file's commands calls the parser

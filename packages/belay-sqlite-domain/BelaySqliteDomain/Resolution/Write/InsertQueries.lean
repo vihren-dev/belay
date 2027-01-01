@@ -46,7 +46,7 @@ def Scope.withTablePosition (position : Nat) : Scope → Scope
 write. -/
 def resolveViewTargetTraced (context : ResolveContext) (catalog : Catalog) (view : Identifier)
     (written : TracedResolution) : TracedResolution :=
-  ⟨resolveViewTarget context catalog view written.drop, written.trace⟩
+  ⟨resolveViewTarget context catalog view written.drop, written.trace, written.log⟩
 
 /-- Resolve the subqueries of a write to the table {lit}`tableName`, whose syntax holds them at
 child {lit}`field`, around the scope that {lit}`scopeOf` gives for the table, then the write

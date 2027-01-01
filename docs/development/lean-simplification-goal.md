@@ -438,3 +438,13 @@ Lean code lines across 500 files, up 47 from 76,258 across 495 model files
 at `74e1d811`. The two entry points, shared helpers and separate row order
 adapter account for the new files. The resolver, query language, execution
 path and validity premises retain their scope. No capability is retired.
+
+## 2027-01-01 · SQLite preparation
+
+[Preparation](../../plans/20270101-sqlite-prepare.status.md), change
+`puoqzpxtuzuo`, adds a standalone frontend boundary and a checked handle.
+The Nix count with scc 3.7.0 against P1 at `643efa63` rises from 131,715
+to 132,152 code lines. Packages rise from 97,065 to 97,501, tests from
+33,966 to 33,967, and other files stay at 684. These 437 additional lines
+include the new interface and its proofs. The reference evaluator remains
+in use. P2 retires no capability and makes no new capability claim.

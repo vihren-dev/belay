@@ -15,13 +15,14 @@ from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = [pytest.mark.integration, pytest.mark.environment, pytest.mark.requires_nix]
-PACKAGES: dict[str, str] = {"belay-core": "core", "belay-sqlite-domain": "domain",
+PACKAGES: dict[str, str] = {"belay-core": "core", "belay-sqlite-domain": "domain", "belay-sqlite": "sqlite",
                              "verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
 """The Lean package folders under packages/ that `sources.nix` selects one by one, to their attributes."""
 COMPONENTS: set[str] = {"model", "surface", "text", "parser", "rootPackage", "modelExamples", "nativeLibrary", "nativeConsumer", *PACKAGES.values()}
 DYNAMIC: dict[str, set[str]] = {
     "packages/belay-core/Belay/Core.lean": {"core"},
     "packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/DatabaseData.lean": {"domain"},
+    "packages/belay-sqlite/BelaySqlite/Exec.lean": {"sqlite"},
     "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec.lean": {"model"},
     "tests/model/Programs/Clock/ClockExamples.lean": {"modelExamples"},
     "packages/belay/Belay.lean": {"surface"}, "packages/belay/lakefile.lean": {"surface"},
@@ -57,7 +58,7 @@ FIXED: dict[str, set[str]] = {
        for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},
 }
 PARENTS: tuple[str, ...] = (".", "parser", "belay/sqlite", "tests", "tests/model", "tests/native-import", "tools",
-           "packages/belay-sqlite-native",
+           "packages/belay-sqlite-native", "packages/belay-sqlite/BelaySqlite",
            "conformance", "packages/belay-sqlite-model", "packages/belay-sqlite-model/Belay/Sqlite/Model",
            "packages/belay", "packages/belay-sqlite-text", "packages/belay-sqlite-text/Belay/Sqlite",
            *(f"packages/{folder}" for folder in PACKAGES),
@@ -164,31 +165,30 @@ def test_unselected_file_invariance(identity_tree: tuple[Path, dict[str, str]], 
 
 def test_model_change_reaches_the_conformance_runtime(
         identity_tree: tuple[Path, dict[str, str]]) -> None:
-    """Core, domain and model edits invalidate model and runtime. A runner edit leaves the model alone."""
+    """Only domain edits reach both SQLite builds. Preparation stays outside the reference runtime."""
     root, _ = identity_tree
     def derivations() -> dict[str, str]:
         """Evaluate the production dependency graph with a private source root, without building it."""
         literal = json.dumps(str(root)).replace('${', '\\${')
         expression = ('let builds = import ./build-support/default.nix { root = /. + ' + literal + '; }; '
                       'in builtins.mapAttrs (_: value: value.drvPath) { '
-                      'inherit (builds) modelPackage conformanceRuntime; }')
+                      'inherit (builds) modelPackage sqlitePackage textPackage conformanceRuntime; }')
         result = run_command(['nix-instantiate','--eval','--strict','--json',
             '--extra-experimental-features','nix-command flakes','--expr',expression],cwd=ROOT,timeout=30)
         assert result.returncode == 0, result.diagnostic()
         return json.loads(result.stdout)
     before = derivations()
-    runner = root / 'packages/verifier-conformance/ConformanceRunner.lean'
-    original = runner.read_bytes()
-    runner.write_bytes(original+b'\nrunner-only change\n')
-    changed = derivations()
-    assert changed['modelPackage'] == before['modelPackage']
-    assert changed['conformanceRuntime'] != before['conformanceRuntime']
-    runner.write_bytes(original)
-    for source in ("belay-core/Belay/Core.lean", "belay-sqlite-domain/BelaySqliteDomain/Catalog/DatabaseData.lean",
-                   "belay-sqlite-model/Belay/Sqlite/Model/Codec.lean"):
+    reference = {"modelPackage", "conformanceRuntime"}
+    for source, affected in (
+        ("verifier-conformance/ConformanceRunner.lean", {"conformanceRuntime"}),
+        ("belay-core/Belay/Core.lean", reference),
+        ("belay-sqlite-domain/BelaySqliteDomain/Catalog/DatabaseData.lean", set(before)),
+        ("belay-sqlite-model/Belay/Sqlite/Model/Codec.lean", reference),
+        ("belay-sqlite/BelaySqlite/Exec.lean", {"sqlitePackage"}),
+    ):
         path = root / "packages" / source
         original = path.read_bytes()
         path.write_bytes(original + b"\nsemantic change\n")
         changed = derivations()
-        assert all(changed[name] != before[name] for name in before), source
+        assert {name for name in before if changed[name] != before[name]} == affected, source
         path.write_bytes(original)

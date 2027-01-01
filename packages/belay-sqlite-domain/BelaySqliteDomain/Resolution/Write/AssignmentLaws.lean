@@ -210,4 +210,15 @@ theorem resolveInsert_rowWidth (context : ResolveContext) (catalog after : Catal
   cases hvalue
   exact ⟨positions, written[r], fullCells_rowWidth _ _ _ _ step⟩
 
+/-- For every successful insertion lookup the last visit records the same
+destination positions in the target scope, including an omitted column list.
+Proof sketch: both lookup branches use the same successful visit rule. -/
+theorem insertPositionsTraced_last (table : Identifier) (columns : List CatalogColumn) (scope : Scope)
+    (names : Option (List Identifier)) (positions : List Nat)
+    (ok : (insertPositionsTraced table columns scope names).drop = .ok positions) :
+    (insertPositionsTraced table columns scope names).log.toList.getLast? =
+      some ⟨[], .insertion scope table names positions⟩ := by
+  unfold insertPositionsTraced at ok ⊢
+  exact Traced.last_retain _ _ _ ok
+
 end Belay.Sqlite.Model

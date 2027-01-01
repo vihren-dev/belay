@@ -4,7 +4,10 @@ defaultTargets = ["BelaySqliteDomain"]
 
 [[lean_lib]]
 name = "BelaySqliteDomain"
-roots = ["BelaySqliteDomain", "BelaySqliteDomain.Exec"]
+roots = [
+  "BelaySqliteDomain", "BelaySqliteDomain.Exec", "BelaySqliteDomain.Forms.Syntax",
+  "BelaySqliteDomain.Codec.Syntax", "BelaySqliteDomain.Codec",
+]
 # Use a fixed order for native linking.
 globs = [
   "BelaySqliteDomain",
@@ -31,6 +34,8 @@ globs = [
   "BelaySqliteDomain.Catalog.TriggerBindings",
   "BelaySqliteDomain.Catalog.TriggerOrder",
   "BelaySqliteDomain.Catalog.ValidSetLaws",
+  "BelaySqliteDomain.Codec",
+  "BelaySqliteDomain.Codec.Syntax",
   "BelaySqliteDomain.Exec",
   "BelaySqliteDomain.Expressions",
   "BelaySqliteDomain.Expressions.CallSafetyLaws",
@@ -147,6 +152,7 @@ globs = [
   "BelaySqliteDomain.Values.Core.Names",
   "BelaySqliteDomain.Values.Core.Operators",
   "BelaySqliteDomain.Values.Core.Profile",
+  "BelaySqliteDomain.Values.Core.RowOrder",
   "BelaySqliteDomain.Values.Core.Schema",
   "BelaySqliteDomain.Values.Core.ValueLaws",
   "BelaySqliteDomain.Values.DateTime.Core",

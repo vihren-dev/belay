@@ -23,7 +23,8 @@ runs it in a sandbox and links the output at `build/api-reference`. These
 targets are separate from `conformance` and its closure. See the
 [API reference guide](../docs/development/api-reference.md).
 
-`theoremDependencies` reads the compiled core, SQLite domain, model, codec, text, surface and
+`theoremDependencies` reads the compiled core, SQLite domain, preparation,
+model, codec, text, surface and
 conformance libraries. `just theorem-dependencies` writes an offline HTML
 browser and JSON graph at `build/theorem-dependencies`. The
 [dependency guide](../docs/development/theorem-dependencies.md) explains coverage, helper
@@ -49,21 +50,24 @@ and checks the library's exports. The test suite
 `tests.parserLibrary` checks the library. Lake compiles the library's C code in the text package, so the translation
 program of `conformance` contains the parser. See the [SQLite syntax boundary](../docs/development/sqlite-parser.md).
 
-Each Lean package under `packages/` has its own `lakefile.toml` and its
-own derivation (`lean-package.nix`), which builds it once, in a copy of the
-repository layout that holds the outputs of the packages it requires. Lake
-replays those outputs and compiles only the package's own modules; the output
+Each package below has a Lake configuration and its own derivation
+(`lean-package.nix`). Nix builds the package once in a copy of the
+repository layout that holds the outputs of its dependencies. Lake
+replays those outputs and compiles only the package's own modules. The output
 is the package's Lake workspace. `tests.packages` checks that a workspace that
 requires an output compiles nothing. The packages are `corePackage`
 (`packages/belay-core`), `domainPackage`
 (`packages/belay-sqlite-domain`: shared SQLite values, syntax, catalog,
-expressions and resolution), `modelPackage`
+expressions, resolution and optional codecs), `sqlitePackage`
+(`packages/belay-sqlite`: statement preparation and its laws), `modelPackage`
 (`packages/belay-sqlite-model`: `Belay.Sqlite.Model` and its codec),
 `verifierConformance` (`packages/verifier-conformance`: the test-only conformance
 library and runner), `docTools` (`packages/public-doc-tools`: the documentation
 inventory), `textPackage` (`packages/belay-sqlite-text`: the parser library's binding and
-the translation of SQL text, linked with the parser library) and `surfacePackage`
+the translation of SQL text to domain syntax) and `surfacePackage`
 (`packages/belay`: the surface, which requires the text package).
+The text build uses only the domain package and the parser sources.
+It can translate SQL before the model builds.
 The harness sends SQL text to the text package's translation program
 (`belay-sqlite-translate`) in `conformance`, which gives the model's statement syntax. The
 conformance runner resolves statement syntax itself.

@@ -110,6 +110,23 @@ def resolveOrderTermTraced (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes
       else if distinct && !outputs.any (·.1 == .scalar e) then throw (.restriction [5, item] .distinctOrderBy)
       else pure { key := .expression e, descending := term.descending, collation := term.expression.collationIn scope }
 
+/-- Whether grouping terms or result aggregates make this an aggregate block.
+An aggregate in ORDER BY alone cannot turn it into one. -/
+def Syntax.Subquery.aggregateBlock (query : Syntax.Subquery) : Bool :=
+  !query.groupBy.isEmpty || query.columns.any fun
+    | .expression value _ _ => !value.aggregateCalls.isEmpty
+    | .star | .sourceStar _ => false
+
+/-- Written calls for indexed aggregate values, in first occurrence order.
+Keep hidden HAVING and ORDER BY calls in aggregate blocks. An aggregate that
+forms a whole result column has its own output instead of requiring a slot. -/
+def Syntax.Subquery.aggregateSlots (query : Syntax.Subquery) : List Syntax.Expr :=
+  (query.columns.flatMap (fun
+      | .expression value _ _ => if aggregateCall value then [] else value.aggregateCalls
+      | .star | .sourceStar _ => []) ++
+    (if query.aggregateBlock then query.having.toList.flatMap Syntax.Expr.aggregateCalls ++
+      query.orderBy.flatMap (·.expression.aggregateCalls) else [])) |> Syntax.Expr.distinctList
+
 /-- Resolve the clauses of a query over its scope ({lit}`resolveSources`, enclosed by the
 scopes of the queries around it), with the shapes of the subqueries that its expressions name
 and the aliases of the queries around it, which a name in {lit}`WHERE` can name: the resolved
@@ -129,71 +146,66 @@ are recorded where the expression that holds the call resolves; the pass that li
 shows them only when it is the one that fails. -/
 def resolveQueryBodyTraced (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (outerAliases : List Identifier)
     (pending : List PendingSource) (query : Syntax.Subquery) :
-    Traced ValueIssue (Resolved.Query × Option Affinity) := do
-  let aggregate := !query.groupBy.isEmpty || query.columns.any fun
-    | .expression value _ _ => !value.aggregateCalls.isEmpty
-    | .star | .sourceStar _ => false
-  let calls := (query.columns.flatMap (fun
-      | .expression value _ _ => if aggregateCall value then [] else value.aggregateCalls
-      | .star | .sourceStar _ => []) ++
-    (if aggregate then query.having.toList.flatMap Syntax.Expr.aggregateCalls ++
-      query.orderBy.flatMap (·.expression.aggregateCalls) else [])) |> Syntax.Expr.distinctList
-  let shapes := { shapes with aggregates := calls }
-  let aggregates ← (resolveAllTraced (fun _ call =>
-    (resolveAggregateCallTraced dqs scope shapes call).underTrace (query.callLocation call)) calls).keepOnFailure
-  let outputs := (← resolveAllTraced (resolveResultColumnTraced dqs scope shapes) query.columns).flatten
-  -- SQLite resolves the result columns before it checks HAVING.
-  if query.having.isSome && !aggregate then throw (.prepare .havingNonAggregate)
-  let aliases := resultAliases scope query.columns
-  let visibleAliases := aliases.filterMap id ++ outerAliases
-  let condition ← match query.filter with
-    | none => pure none
-    | some term =>
-      if namesAlias scope visibleAliases term then throw (aliasInExpression.under [3])
-      else do pure (some (← Traced.condition [3] (resolveOperandTraced dqs scope shapes true term)))
-  -- SQLite resolves a result column alias in an ON condition as it does in WHERE.
-  if h : (aliasJoinItem? scope visibleAliases query.joins).isSome then
-    throw (aliasInExpression.under [2, (aliasJoinItem? scope visibleAliases query.joins).get h, 2])
-  let sources ← resolvePendingSourcesTraced dqs scope pending
-  let collations := resultCollations scope query.columns
-  let terms ← resolveAllTraced (resolveGroupTermTraced dqs scope.ownSources shapes aliases outputs collations) query.groupBy
-  if aggregate && !outputs.all (groupedOutput (terms.map Prod.fst) ·.1) then
-    throw (.restriction [0] .bareColumn)
-  let having ← match query.having with
-    | none => pure none
-    | some term =>
-      if namesAlias scope visibleAliases term then throw (aliasInExpression.under [9])
-      else
-        let resolved ← Traced.condition [9] (resolveOperandTraced dqs scope shapes false term)
-        if resolved.grouped (terms.map Prod.fst) then pure (some resolved) else throw (.restriction [9] .bareColumn)
-  let order ← resolveAllTraced (resolveOrderTermTraced dqs scope.ownSources shapes aliases visibleAliases outputs collations
-    (terms.map Prod.fst) aggregate query.distinct) query.orderBy
-  let feedsCall := fun (expression : Resolved.Expr) =>
-    expression.any fun node => node.isFallibleCall && node.any (· matches .aggregateValue _)
-  let scalars := outputs.filterMap fun (output, _) => match output with
-    | .scalar expression => some expression
-    | .aggregate _ => none
-  let sorted := order.filterMap fun term => match term.key with
-    | .expression expression => some expression
-    | .output _ => none
-  if (scalars ++ having.toList ++ sorted).any feedsCall then
-    throw (.restriction [] .aggregateInExpression)
-  let (limitValue, limitParameter) ← windowValue [6] query.limit
-  let (offsetValue, offsetParameter) ← windowValue [7] query.offset
-  if offsetValue.any (· < 0) then throw (.restriction [7] .negativeOffset)
-  if windowSkipsFailure query.groupBy query.limit query.offset (outputs.map (·.1) ++ aggregates.map .aggregate) then
-    throw (.restriction [6] .windowedGroupSum)
-  let deciding := if aggregate then
-    decidingCall scope query calls aggregates (writtenResults scope query.columns) (outputs.map (·.1)) else none
-  return ({ sources, filter := condition, aggregate, groupBy := terms,
-            columns := outputs.map (·.1), names := outputs.map (·.2.1), orderBy := order,
-            offset := (offsetValue.getD 0).toNat,
-            limit := limitValue.bind fun value => if value < 0 then none else some value.toNat,
-            limitParameter, offsetParameter,
-            outer := shapes.outer, aggregates, having,
-            distinct := if query.distinct then some collations else none,
-            deciding,
-            firstRowColumns := if deciding.isSome then firstRowResults scope.ownSources query.columns query.groupBy else [] }, (outputs.head?.bind (·.2.2)))
+    Traced ValueIssue (Resolved.Query × Option Affinity) :=
+  let aggregate := query.aggregateBlock
+  let calls := query.aggregateSlots
+  Traced.retain (fun result => .block scope query calls result.1) do
+    let shapes := { shapes with aggregates := calls }
+    let aggregates ← (resolveAllTraced (fun _ call =>
+      (resolveAggregateCallTraced dqs scope shapes call).underTrace (query.callLocation call)) calls).keepOnFailure
+    let outputs := (← resolveAllTraced (resolveResultColumnTraced dqs scope shapes) query.columns).flatten
+    -- SQLite resolves the result columns before it checks HAVING.
+    if query.having.isSome && !aggregate then throw (.prepare .havingNonAggregate)
+    let aliases := resultAliases scope query.columns
+    let visibleAliases := aliases.filterMap id ++ outerAliases
+    let condition ← match query.filter with
+      | none => pure none
+      | some term =>
+        if namesAlias scope visibleAliases term then throw (aliasInExpression.under [3])
+        else do pure (some (← Traced.condition [3] (resolveOperandTraced dqs scope shapes true term)))
+    -- SQLite resolves a result column alias in an ON condition as it does in WHERE.
+    if h : (aliasJoinItem? scope visibleAliases query.joins).isSome then
+      throw (aliasInExpression.under [2, (aliasJoinItem? scope visibleAliases query.joins).get h, 2])
+    let sources ← resolvePendingSourcesTraced dqs scope pending
+    let collations := resultCollations scope query.columns
+    let terms ← resolveAllTraced (resolveGroupTermTraced dqs scope.ownSources shapes aliases outputs collations) query.groupBy
+    if aggregate && !outputs.all (groupedOutput (terms.map Prod.fst) ·.1) then
+      throw (.restriction [0] .bareColumn)
+    let having ← match query.having with
+      | none => pure none
+      | some term =>
+        if namesAlias scope visibleAliases term then throw (aliasInExpression.under [9])
+        else
+          let resolved ← Traced.condition [9] (resolveOperandTraced dqs scope shapes false term)
+          if resolved.grouped (terms.map Prod.fst) then pure (some resolved) else throw (.restriction [9] .bareColumn)
+    let order ← resolveAllTraced (resolveOrderTermTraced dqs scope.ownSources shapes aliases visibleAliases outputs collations
+      (terms.map Prod.fst) aggregate query.distinct) query.orderBy
+    let feedsCall := fun (expression : Resolved.Expr) =>
+      expression.any fun node => node.isFallibleCall && node.any (· matches .aggregateValue _)
+    let scalars := outputs.filterMap fun (output, _) => match output with
+      | .scalar expression => some expression
+      | .aggregate _ => none
+    let sorted := order.filterMap fun term => match term.key with
+      | .expression expression => some expression
+      | .output _ => none
+    if (scalars ++ having.toList ++ sorted).any feedsCall then
+      throw (.restriction [] .aggregateInExpression)
+    let (limitValue, limitParameter) ← windowValue [6] query.limit
+    let (offsetValue, offsetParameter) ← windowValue [7] query.offset
+    if offsetValue.any (· < 0) then throw (.restriction [7] .negativeOffset)
+    if windowSkipsFailure query.groupBy query.limit query.offset (outputs.map (·.1) ++ aggregates.map .aggregate) then
+      throw (.restriction [6] .windowedGroupSum)
+    let deciding := if aggregate then
+      decidingCall scope query calls aggregates (writtenResults scope query.columns) (outputs.map (·.1)) else none
+    return ({ sources, filter := condition, aggregate, groupBy := terms,
+              columns := outputs.map (·.1), names := outputs.map (·.2.1), orderBy := order,
+              offset := (offsetValue.getD 0).toNat,
+              limit := limitValue.bind fun value => if value < 0 then none else some value.toNat,
+              limitParameter, offsetParameter,
+              outer := shapes.outer, aggregates, having,
+              distinct := if query.distinct then some collations else none,
+              deciding,
+              firstRowColumns := if deciding.isSome then firstRowResults scope.ownSources query.columns query.groupBy else [] }, (outputs.head?.bind (·.2.2)))
 
 /-! The resolution of the clauses of a query without its trace: {lit}`resolveQueryBody` is the
 projection of {lit}`resolveQueryBodyTraced`, which records the resolution steps and paths. This

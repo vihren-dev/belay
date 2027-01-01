@@ -331,4 +331,15 @@ theorem resolveOperandTraced_drop (dqs : Bool) (scope : Scope) (shapes : Subquer
     (expression : Syntax.Expr) :
     (resolveOperandTraced dqs scope shapes misuse expression).drop = resolveOperand dqs scope shapes misuse expression := by rfl
 
+/-- For every successful operand resolution the last visit retains the
+original expression, its scope, the actual resolved expression and affinity.
+Proof sketch: apply the successful visit rule to the entire operand dispatch. -/
+theorem resolveOperandTraced_last (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes)
+    (misuse : Bool) (written : Syntax.Expr) (bound : Operand)
+    (ok : (resolveOperandTraced dqs scope shapes misuse written).drop = .ok bound) :
+    (resolveOperandTraced dqs scope shapes misuse written).log.toList.getLast? =
+      some ⟨[], .operand scope written bound⟩ := by
+  unfold resolveOperandTraced at ok ⊢
+  exact Traced.last_retain _ _ _ ok
+
 end Belay.Sqlite.Model

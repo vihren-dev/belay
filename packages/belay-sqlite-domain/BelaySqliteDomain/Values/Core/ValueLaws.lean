@@ -4,10 +4,12 @@ public import BelaySqliteDomain.Values.Core.Comparison
 public import BelaySqliteDomain.Values.Core.Functions
 public import BelaySqliteDomain.Values.Core.Names
 public import BelaySqliteDomain.Values.Core.Profile
+public import BelaySqliteDomain.Values.Core.RowOrder
 import all BelaySqliteDomain.Values.Core.Comparison
 import all BelaySqliteDomain.Values.Core.Functions
 import all BelaySqliteDomain.Values.Core.Names
 import all BelaySqliteDomain.Values.Core.Profile
+import all BelaySqliteDomain.Values.Core.RowOrder
 
 public section
 

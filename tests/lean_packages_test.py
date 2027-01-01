@@ -26,7 +26,7 @@ TIMEOUT_SECONDS = 120
 """Deadline for one replay; replaying a package takes less than a second."""
 
 MODEL_PACKAGE = "belaySqliteModel"
-"""The producer whose native facets text and surface builds consume; other packages supply binaries."""
+"""The surface loads the reference model's shared libraries."""
 
 
 NATIVE_PRODUCERS = ("belayCore", "belaySqliteDomain", MODEL_PACKAGE)
@@ -43,7 +43,7 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
 def replay_targets(lakefile: dict[str, object]) -> list[str]:
     """Libraries, executable root modules, and the model's native library facets.
 
-    Text and surface builds need the model's native objects and shared libraries.
+    Text needs the domain's shared library. The surface also needs the model's.
     Replaying those facets detects the producer omission that made each consumer
     compile the model again. Other executable packages supply finished binaries;
     their root-module replay does not request another executable link.
@@ -111,3 +111,53 @@ open Belay.Sqlite.Model
                          environment=environment, timeout=30)
     assert result.returncode == 0, result.diagnostic()
     assert result.stdout.splitlines().count("true") == 2, result.diagnostic()
+
+
+def test_installed_preparation_consumer(runtime_root: Path, tmp_path: Path) -> None:
+    """Check P2 with only the installed syntax codec and preparation library.
+
+    The same handle must reject surplus bindings and refresh on profile change.
+    Without double-quoted strings the name error must win, even with LIMIT zero.
+    The positive wrapper survives in the log although it disappears from the term.
+    """
+    source = tmp_path / "PreparedConsumer.lean"
+    source.write_text('''
+import BelaySqlite
+import BelaySqliteDomain.Codec.Syntax
+
+open BelaySqlite Belay.Sqlite.Model
+
+-- Use only the published libraries. No parser, evaluator or tactic plugin.
+example (p : Prepared) (ctx : ResolveContext) (state : ResolveState) :
+    p.refresh ctx state = prepare ctx state p.written := p.refresh_eq ctx state
+
+def checkRequest : Bool := Id.run do
+  let input := ResolveState.initial .pinned []
+  let stmt := Syntax.Statement.select [
+    .expression (.identifier (.ofString "x") .double) none "x",
+    .expression (.positive (.parameter 1)) none "+?1"] none [] none [] [] (some (.numeric "0")) none
+  let .ok written := (Lean.fromJson? (Lean.toJson stmt) : Except String Syntax.Statement) | return false
+  let .ready p := prepare ⟨.pinned, .execution⟩ input written | return false
+  unless p.log.toList.any (fun v => match v.fact with
+    | .operand _ (.positive (.parameter 1)) (.parameter 1, none) => true
+    | _ => false) do return false
+  let req : Request := ⟨p.written, [.integer 2]⟩
+  let .ok [.integer 2] := req.check .pinned input (fun _ vs => vs) (some ⟨p, rfl⟩) | return false
+  let extra : Request := ⟨p.written, [.null, .null]⟩
+  let .error (.binding _ .surplus) := extra.check .pinned input (fun _ _ => ()) (some ⟨p, rfl⟩)
+    | return false
+  let strict := { Profile.pinned with dqsDml := false }
+  let .error (.failed (.expression (.noSuchColumn _)) _ _ _) :=
+    req.check strict input (fun _ _ => ()) (some ⟨p, rfl⟩) | return false
+  let .error (.failed (.expression (.noSuchColumn _)) _ trace _) :=
+    extra.check strict input (fun _ _ => ()) (some ⟨p, rfl⟩) | return false
+  return !trace.isEmpty
+
+#guard checkRequest
+''')
+    libraries = [runtime_root / "packages" / name / ".lake/build/lib/lean"
+                 for name in ("belay-sqlite", "belay-sqlite-domain")]
+    environment = {**os.environ, "LEAN_PATH": os.pathsep.join(map(str, libraries))}
+    result = run_command([str(runtime_root / "lean/bin/lean"), str(source)], cwd=tmp_path,
+                         environment=environment, timeout=30)
+    assert result.returncode == 0, result.diagnostic()

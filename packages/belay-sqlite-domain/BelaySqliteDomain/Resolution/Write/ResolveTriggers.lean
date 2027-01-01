@@ -74,7 +74,7 @@ def bodyStep (resolution : StatementResolution) (slot : SchemaId := .main) :
 {name}`bodyStep` of the outcome, and the names that were decided. -/
 def bodyStepTraced (resolution : TracedResolution) (slot : SchemaId := .main) :
     Traced NodeRestriction (Except PrepareError Resolved.Step) :=
-  ⟨bodyStep resolution.drop slot, resolution.trace⟩
+  ⟨bodyStep resolution.drop slot, resolution.trace, resolution.log⟩
 
 /-- Resolve a SELECT of a trigger's body as {lit}`resolveSelect` does, with the trigger's rows as
 the outer cells of its query, before the cells of its own sources, as a subquery has them.
@@ -107,7 +107,7 @@ def resolveBodySelectTraced (context : ResolveContext) (catalog : Catalog) (row 
   ⟨match resolved.drop with
     | .ok (resolvedQuery, resolvedSubqueries) => .ok (.query resolvedQuery resolvedSubqueries, catalog)
     | .error (.noSuchTable name) => prepareError catalog (.noSuchTable name)
-    | .error (.value issue) => issueResolution catalog [] issue, resolved.trace⟩
+    | .error (.value issue) => issueResolution catalog [] issue, resolved.trace, resolved.log⟩
 
 /-- Resolve a SELECT of a trigger's body: {name}`resolveBodySelectTraced` without its trace. -/
 def resolveBodySelect (context : ResolveContext) (catalog : Catalog) (row : TriggerRow)

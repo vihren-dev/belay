@@ -1,6 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Bags.Exec
+public import BelaySqliteDomain.Values.Core.RowOrder
 public import BelaySqliteDomain.Values.Exec
 
 public section

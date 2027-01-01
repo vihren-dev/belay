@@ -180,6 +180,23 @@ theorem resolveStatementTraced_fst (context : ResolveContext) (state : ResolveSt
     (statement : Syntax.Statement) :
     (resolveStatementTraced context state statement).1 = resolveStatement context state statement := by rfl
 
+/-- For every context, state and statement, erasing visits preserves the complete
+result and trace of {name}`resolveStatementTraced`, including a failing name and
+the diagnostic path. Proof sketch: split on the destination check. Both branches
+project the same resolver run or the same immediate refusal. -/
+theorem resolveWithEvidence_erase (context : ResolveContext) (state : ResolveState)
+    (statement : Syntax.Statement) :
+    ((resolveWithEvidence context state statement).drop, (resolveWithEvidence context state statement).trace) =
+      resolveStatementTraced context state statement := by
+  unfold resolveWithEvidence resolveStatementTraced
+  split <;> rfl
+
+/-- If a statement reports a prepare error, it is exactly the error constructor
+with that payload. Proof sketch: only that constructor reports an error. -/
+theorem Resolved.Statement.of_prepareError (s : Resolved.Statement) (error : PrepareError)
+    (reported : s.prepareError? = some error) : s = .prepareError error := by
+  cases s <;> simp_all [Resolved.Statement.prepareError?]
+
 /-- BEGIN always succeeds. It keeps the saved catalog when there is one, else it saves the current
 catalog. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveLocal_begin (context : ResolveContext) (state : ResolveState) (env : ReadEnvironment)

@@ -157,18 +157,18 @@ def termMatchTraced (dqs : Bool) (term : CompoundTerm) (expression : Syntax.Expr
           | some column =>
             if sameAsWritten resolved ((resultExpressions term.scope term.written.columns).getD column none) expression
             then .ok (some column) else .error (.restriction [] .compoundOrderByTerm)
-      ⟨decided, attempt.trace⟩
+      ⟨decided, attempt.trace, attempt.log⟩
 
 /-- The result column that an {lit}`ORDER BY` expression names on the first term from the left
 where it matches one ({name}`termMatchTraced`), or none. The occurrences are those of the term
 that matched, else those of the last term. -/
 def firstMatchTraced (dqs : Bool) (expression : Syntax.Expr) :
     List CompoundTerm → NameTrace → Traced ValueIssue (Option Nat)
-  | [], last => ⟨.ok none, last⟩
+  | [], last => ⟨.ok none, last, .empty⟩
   | term :: rest, _ =>
     let attempt := termMatchTraced dqs term expression
     match attempt.drop with
-    | .ok none => firstMatchTraced dqs expression rest attempt.trace
+    | .ok none => if rest.isEmpty then attempt else firstMatchTraced dqs expression rest attempt.trace
     | .ok (some _) | .error _ => attempt
 
 /-- The result column that an {lit}`ORDER BY` expression names on the first term from the left

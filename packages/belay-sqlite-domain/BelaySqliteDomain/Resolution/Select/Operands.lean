@@ -185,8 +185,9 @@ explicit collation is {lit}`x = +c`, as SQLite's parser reads it; {lit}`x BETWEE
 {lit}`x || y` is the scalar function of the operator; a listed aggregate call
 ({name}`SubqueryShapes.aggregates`) that is no misuse names its aggregate by index; {lit}`RAISE`
 outside a trigger's statements is {name}`ExprError.raiseOutsideTrigger`. -/
-def resolveOperandTraced (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (misuse : Bool) :
-    Syntax.Expr → Traced ValueIssue Operand
+def resolveOperandTraced (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (misuse : Bool)
+    (written : Syntax.Expr) : Traced ValueIssue Operand :=
+  Traced.retain (.operand scope written) <| match written with
   | .identifier name quote => identifierTraced dqs scope name quote
   | .qualified source column schema => qualifiedTraced scope source column schema
   | .compare operator left right => do

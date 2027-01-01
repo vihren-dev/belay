@@ -2,17 +2,14 @@
 from the import lines of every Lean package and from the Nix build.
 1. Only the optional native reader depends on the surface. Other packages
    do not require or import the reader.
-2. Nothing below the text package imports it: no Lean file of a package other than the surface
-   and the text package imports a module of `packages/belay-sqlite-text`, and no lakefile other
-   than the surface's requires it.
+2. Only the surface may require the text package or import its modules.
 3. The surface imports only its own modules, the text package's, domain and model roots, Plausible,
    `Init`, `Std` and `Lean`, and the checker also Lake. The text package imports only its own
-   modules, domain and model roots, and Lean libraries.
+   modules, domain syntax and its codec, and Lean libraries.
 4. The conformance runtime contains the text package's program but not the surface.
    Surface build references belong to its derivation, reader, tests or standalone dependency
    report; the runtime's derivation names the text package.
-5. The translation program avoids the full domain and model roots, even indirectly,
-   so its syntax translation does not depend on their proofs and examples.
+5. Translation reaches only syntax, its codec and value operations in the domain.
 6. Only the SQL-file checker (ADR 0017, S7) imports Lake, and no module of the surface imports
    the checker: the Lean files that users elaborate never depend on the build system.
 """
@@ -36,7 +33,9 @@ ALLOWED_DEPENDENTS = {NATIVE: {NATIVE}, SURFACE: {SURFACE, NATIVE}, TEXT: {TEXT,
 SQLITE_ROOTS = {root for package in (DOMAIN, PACKAGES / "belay-sqlite-model")
                 for library in tomllib.loads((package / "lakefile.toml").read_text())["lean_lib"]
                 for root in library["roots"] or [library["name"]]}
-"""The domain and model library roots that the surface and text packages may import."""
+"""The domain and model library roots that the surface may import."""
+TEXT_ROOTS = {"BelaySqliteDomain.Forms.Syntax", "BelaySqliteDomain.Codec.Syntax"}
+"""The two public roots that provide syntax and transport for the text package."""
 EXTERNAL_ROOTS = {"Init", "Std", "Lean"}
 """The Lean libraries that the surface and the text package may import."""
 CHECKER_MODULE = "BelaySqlCheck"
@@ -57,7 +56,8 @@ def module_name(package: Path, path: Path) -> str:
 
 def imports(path: Path) -> list[str]:
     """The modules that a Lean file imports, from its `import` lines."""
-    return [name for line in re.findall(r"(?m)^(?:public )?import (?:all )?([^\n]+)", path.read_text()) for name in line.split()]
+    pattern = r"(?m)^(?:public )?(?:meta )?import (?:all )?([^\n]+)"
+    return [name for line in re.findall(pattern, path.read_text()) for name in line.partition("--")[0].split()]
 
 
 def modules(package: Path) -> set[str]:
@@ -78,12 +78,14 @@ def import_closure(entrypoint: str, dependencies: dict[str, list[str]]) -> set[s
 
 
 def test_translation_program_avoids_the_full_sqlite_roots() -> None:
-    """Rule 5: follow local and public-root imports to detect proofs brought into translation."""
+    """Follow translation imports to detect indirect model, resolver and proof dependencies."""
     dependencies = {module_name(package, path): imports(path)
                     for package in (TEXT, PACKAGES / "belay-sqlite-model", DOMAIN)
                     for path in lean_files(package) if path.name != "lakefile.lean"}
-    assert "TranslationProgram" in dependencies
-    assert import_closure("TranslationProgram", dependencies).isdisjoint({"Belay.Sqlite.Model", "BelaySqliteDomain"})
+    reached = import_closure("TranslationProgram", dependencies)
+    assert TEXT_ROOTS <= reached
+    assert not {name for name in reached - TEXT_ROOTS if name.startswith(("Belay.Sqlite.Model", "BelaySqliteDomain"))
+                and (not name.startswith("BelaySqliteDomain.Values.") or name.endswith("Laws"))}
 
 
 @pytest.mark.parametrize("indirect", [False, True], ids=["direct", "through-codec"])
@@ -96,12 +98,11 @@ def test_import_closure_finds_a_reintroduced_model_umbrella(indirect: bool) -> N
 
 
 def test_the_surface_and_the_text_package_have_modules() -> None:
-    """The rules below read the packages' files and the model's roots; an empty set would make
-    them pass vacuously."""
+    """Check that the package and public root inventories are populated."""
     assert {"Belay", "Belay.Sqlite"} <= modules(SURFACE)
     assert {"Belay.Sqlite.Frontend.Grammar.Parse", "Belay.Sqlite.Translation"} <= modules(TEXT)
     assert {"Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec", "Belay.Sqlite.Model.Finders",
-            "Belay.Sqlite.Model.Codec", "BelaySqliteDomain", "BelaySqliteDomain.Exec"} <= SQLITE_ROOTS
+            "Belay.Sqlite.Model.Codec", "BelaySqliteDomain", "BelaySqliteDomain.Exec", *TEXT_ROOTS} <= SQLITE_ROOTS
 
 
 @pytest.mark.parametrize("upper", [NATIVE, SURFACE, TEXT], ids=["native", "surface", "text"])
@@ -121,10 +122,10 @@ def test_no_lower_package_imports_or_requires_an_upper_one(upper: Path) -> None:
 @pytest.mark.parametrize("package", [SURFACE, TEXT], ids=["surface", "text"])
 def test_imports_are_own_modules_sqlite_roots_and_lean(package: Path) -> None:
     """Rule 3: check the allowed imports of the surface and text packages."""
-    allowed = modules(package) | (modules(TEXT) if package == SURFACE else set())
+    allowed = modules(package) | (modules(TEXT) | SQLITE_ROOTS if package == SURFACE else TEXT_ROOTS)
     found = [f"{path.relative_to(ROOT)}: {name}" for path in lean_files(package) if path.name != "lakefile.lean"
              for name in imports(path)
-             if name not in allowed and name not in SQLITE_ROOTS
+             if name not in allowed
              and name.split(".")[0] not in EXTERNAL_ROOTS
              and not (package == SURFACE and name.split(".")[0] == "Plausible")
              and not (module_name(package, path) == CHECKER_MODULE and name.split(".")[0] == "Lake")]

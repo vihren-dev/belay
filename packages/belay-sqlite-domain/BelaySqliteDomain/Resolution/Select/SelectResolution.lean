@@ -129,7 +129,7 @@ def resolveSelectDetailsTraced (context : ResolveContext) (catalog : Catalog) (q
       let trace := written.schemaOccurrences [1] ++
         [tableOccurrence [1] written.table (.source (source.reference 0))] ++
         written.alias.toList.map (aliasOccurrence [1])
-      ⟨.ok (resolved, [], [source]), trace⟩
+      ⟨.ok (resolved, [], [source]), trace, .empty⟩
     | _, _ => ordinary
   | _ => ordinary
 
@@ -153,7 +153,7 @@ def resolveSelectTraced (context : ResolveContext) (catalog : Catalog) (query : 
   ⟨match details.drop with
     | .ok (resolvedQuery, resolvedSubqueries, _) => .ok (.query resolvedQuery resolvedSubqueries, catalog)
     | .error (.noSuchTable name) => prepareError catalog (.noSuchTable name)
-    | .error (.value issue) => issueResolution catalog [] issue, details.trace⟩
+    | .error (.value issue) => issueResolution catalog [] issue, details.trace, details.log⟩
 
 /-- The statement of a SELECT: {name}`resolveSelectTraced` without its trace. -/
 def resolveSelect (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)

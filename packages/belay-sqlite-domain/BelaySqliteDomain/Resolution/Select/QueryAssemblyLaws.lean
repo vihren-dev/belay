@@ -178,7 +178,8 @@ through the monad with {lit}`traced_drop`, and split on the alias test of each o
   ) := by
   cases hF : query.filter <;> cases hH : query.having <;>
   cases hJ : aliasJoinItem? scope ((resultAliases scope query.columns).filterMap id ++ outerAliases) query.joins <;>
-  simp only [resolveQueryBody, resolveQueryBodyTraced, resolveAggregateCall,
+  simp only [resolveQueryBody, resolveQueryBodyTraced, Syntax.Subquery.aggregateSlots, Syntax.Subquery.aggregateBlock,
+    resolveAggregateCall,
     resolvePendingSources, traced_drop, hF, hH, hJ, Option.isSome_none, Option.isSome_some, Option.get_some, Bool.false_eq_true, dite_false, dite_true] <;>
   rfl
 
@@ -375,6 +376,19 @@ theorem resolveQueryBodyTraced_drop (dqs : Bool) (scope : Scope) (shapes : Subqu
     (outerAliases : List Identifier) (pending : List PendingSource) (query : Syntax.Subquery) :
     (resolveQueryBodyTraced dqs scope shapes outerAliases pending query).drop =
       resolveQueryBody dqs scope shapes outerAliases pending query := by rfl
+
+/-- For every successful query block the last visit records the input scope,
+written query and returned query with exactly {name}`Syntax.Subquery.aggregateSlots`. This includes
+the grouping and representative decisions in the returned query.
+Proof sketch: expose the aggregate slots passed to the successful visit rule. -/
+theorem resolveQueryBodyTraced_last (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes)
+    (aliases : List Identifier) (pending : List PendingSource) (query : Syntax.Subquery)
+    (bound : Resolved.Query × Option Affinity)
+    (ok : (resolveQueryBodyTraced dqs scope shapes aliases pending query).drop = .ok bound) :
+    (resolveQueryBodyTraced dqs scope shapes aliases pending query).log.toList.getLast? =
+      some ⟨[], .block scope query query.aggregateSlots bound.1⟩ := by
+  unfold resolveQueryBodyTraced at ok ⊢
+  exact Traced.last_retain _ _ _ ok
 
 /-! A failed read of a view during preparation leaves the catalog unchanged. -/
 

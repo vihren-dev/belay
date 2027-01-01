@@ -307,6 +307,6 @@ write. A prepare error of the keys or of a trigger program keeps the trace: the 
 it. -/
 def ResolveState.withWriteTraced (context : ResolveContext) (state : ResolveState) (result : TracedResolution)
     (env : ReadEnvironment := {}) : Traced NodeRestriction (Resolved.Statement × ResolveState) :=
-  ⟨state.withWrite context result.drop env, result.trace⟩
+  ⟨state.withWrite context result.drop env, result.trace, result.log⟩
 
 end Belay.Sqlite.Model
