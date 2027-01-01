@@ -185,13 +185,14 @@ theorem compareRows_total (a b : List Value) :
   cases List.compareLex compareNormal a b <;> rfl
 
 /-- For any three rows, if the first precedes or equals the second and the second precedes
-or equals the third under {name}`compareRows`, the first precedes or equals the third. -/
+or equals the third under {name}`compareRows`, the first precedes or equals the third.
+Rewrite the comparison as the lexicographic order and use its transitivity. -/
 theorem compareRows_trans (a b c : List Value) :
     (compareRows a b).isLE → (compareRows b c).isLE → (compareRows a c).isLE := by
   rw [compareRows_lex]
   exact Std.TransCmp.isLE_trans
 
-/-- If either row can come first under {name}`compareRows`, the two rows are equal.
+/-- If each of two rows precedes or equals the other under {name}`compareRows`, they are equal.
 The lexicographic comparison tests equality of the exact storage representations. -/
 theorem compareRows_antisymm (a b : List Value)
     (ab : (compareRows a b).isLE) (ba : (compareRows b a).isLE) : a = b := by

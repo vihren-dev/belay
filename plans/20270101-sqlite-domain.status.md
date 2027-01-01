@@ -77,3 +77,15 @@ shared list modules and checks their imports against the prelude.
 A one-time Nix replay sent all 64 frozen restriction scripts to the old
 and new runtimes. Every refusal ID and diagnostic matched the original.
 All 82 `surfaceClaims` checks passed, including the seven branch claims.
+
+## Review
+
+AGY returned no parseable report for `1baddb86` on either run of
+`just review`. Both attempts are recorded in `reviews`. Neither is an
+approval. A separate read-only review found one wording issue. The
+`sortIfNeeded` documentation now states the total preorder premise for
+the stability guarantee. We also clarified the two row comparison
+docstrings. The changes do not modify any Lean terms.
+The rebuilt Nix documentation inventory still covers all 8,448 entries.
+The declaration comparison and refusal replay gave byte-identical reports.
+The standalone example and the model adapter checks passed again.

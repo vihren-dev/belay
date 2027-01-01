@@ -30,7 +30,7 @@ theorem adjacent_iff_pairwise {le : α → α → Bool}
     · exact trans a b x ab ((List.pairwise_cons.mp tail).1 x mem)
 
 /-- Reuse an ordered input, such as a scan in rowid order. Otherwise use
-{name}`List.mergeSort`. Equal items keep their input order. -/
+{name}`List.mergeSort`. For a total preorder, the sort preserves the input order of tied items. -/
 def sortIfNeeded (le : α → α → Bool) (xs : List α) : List α :=
   if adjacent le xs then xs else xs.mergeSort le
 
