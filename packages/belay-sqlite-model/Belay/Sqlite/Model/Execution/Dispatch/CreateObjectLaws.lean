@@ -6,10 +6,10 @@ public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Execution.StepRuleAttr
-import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
-import Belay.Sqlite.Model.Values.Core.ValueLaws
+import BelaySqliteDomain.Resolution.Write.BackfillLaws
+import BelaySqliteDomain.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectAlternativesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics

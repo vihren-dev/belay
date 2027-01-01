@@ -39,7 +39,7 @@ AFFINITIES = ["INTEGER", "NUMERIC", "REAL", "TEXT", "BLOB"]
 
 @pytest.mark.parametrize("version", ["3.51.0", "3.46.0"])
 def test_added_default_readback(version: str, tmp_path: Path,
-        lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+        lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """The default reader matches SQLite values for old rows, including affinity and numeric
     boundaries, for each affinity of `AFFINITIES`."""
     connection = Connection(load_library(library_path(library_binary(version)), version), tmp_path / "native.db")

@@ -6,13 +6,13 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_algorithms`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
 """The rows of an INSERT with conflict algorithms."""
 STATE = SQLITE + "Execution/State/SqlState.lean"
 """The connection state: the failure of a statement and the publication of its effect."""
-POLICY = SQLITE + "Resolution/Write/ConflictPolicy.lean"
+POLICY = DOMAIN + "Resolution/Write/ConflictPolicy.lean"
 """The conflict policy of INSERT, which gives each constraint its algorithm."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

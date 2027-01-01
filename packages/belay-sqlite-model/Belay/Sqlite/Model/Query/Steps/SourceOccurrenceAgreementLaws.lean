@@ -13,7 +13,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
 public import Belay.Sqlite.Model.Query.Steps.NestedCheck
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import all Belay.Sqlite.Model.Query.Calm.OperandReadiness

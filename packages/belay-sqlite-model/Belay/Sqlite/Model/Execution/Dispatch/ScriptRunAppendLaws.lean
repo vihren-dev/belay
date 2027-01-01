@@ -4,9 +4,9 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.Connection
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementNameLaws
+import BelaySqliteDomain.Resolution.Ddl.StatementNameLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution

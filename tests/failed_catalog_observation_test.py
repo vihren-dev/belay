@@ -54,6 +54,6 @@ def step (part : String) : Option Lean.Json :=
 
 
 def test_each_view_uses_its_own_catalog(tmp_path: Path, lean_sysroot: Path,
-        lean_libraries: tuple[Path, Path]) -> None:
+        lean_libraries: tuple[Path, Path, Path]) -> None:
     """compareSteps and stepJson read the visible and the committed view under their own catalogs."""
     compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)

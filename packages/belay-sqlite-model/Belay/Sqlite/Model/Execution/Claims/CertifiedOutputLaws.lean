@@ -1,13 +1,13 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Forms.FormLaws
 import Belay.Sqlite.Model.Query.Eval.SourceLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputLaws

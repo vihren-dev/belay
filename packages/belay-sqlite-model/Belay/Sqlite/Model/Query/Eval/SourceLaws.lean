@@ -5,9 +5,9 @@ public import Belay.Sqlite.Model.Query.Calm.PragmaRun
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Calm.PragmaRun
 import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws

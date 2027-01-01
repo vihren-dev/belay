@@ -8,8 +8,11 @@ from typing import TypedDict, cast
 from tools.unreached_law_source import TOKEN, SourceIndex
 
 MODEL = "Belay.Sqlite.Model"
-# The package that supplies model laws.
 MODEL_PACKAGE = "belay-sqlite-model"
+DOMAIN = "BelaySqliteDomain"
+DOMAIN_PACKAGE = "belay-sqlite-domain"
+LAW_PACKAGES = {MODEL_PACKAGE, DOMAIN_PACKAGE}
+"""The packages whose authored laws the audit counts."""
 # Modules with this suffix contain example consumers.
 EXAMPLE_MODULE_SUFFIX = "Examples"
 # This companion module supplies shared example code.
@@ -20,6 +23,11 @@ def is_example_module(module: str) -> bool:
     """Identify model example consumers by the final component of the module name."""
     leaf = module.rsplit(".", 1)[-1]
     return leaf.endswith(EXAMPLE_MODULE_SUFFIX) or leaf == EXAMPLE_SUPPORT_LEAF
+
+
+def is_law_module(module: str) -> bool:
+    """Find modules that can own model laws after the domain split."""
+    return any(module == root or module.startswith(root + ".") for root in (MODEL, DOMAIN))
 
 
 class Module(TypedDict):
@@ -85,26 +93,23 @@ def audit(paths: list[Path], mentions: set[str]) -> dict[str, object]:
         declarations.update((d["name"], d) for d in data["declarations"])
 
     sources = {name: SourceIndex.read(module["sourceText"]) for name, module in modules.items()
-               if module["package"] == MODEL_PACKAGE or name == MODEL or name.startswith(MODEL + ".")}
+               if is_law_module(name)}
     laws: list[Law] = []
     reached: set[str] = set()
     for name, decl in declarations.items():
         module = modules[decl["module"]]
         example = is_example_module(decl["module"])
-        model_module = decl["module"] == MODEL or decl["module"].startswith(MODEL + ".")
-        if module["package"] != MODEL_PACKAGE or example or decl["kind"] != "theorem" or (
+        if module["package"] not in LAW_PACKAGES or example or decl["kind"] != "theorem" or (
                 decl["isInstance"] or decl["modelAttributes"]):
             reached.add(name)
-        if example or decl["kind"] != "theorem":
-            continue
-        if module["package"] != MODEL_PACKAGE and not model_module:
+        if example or decl["kind"] != "theorem" or decl["module"] not in sources:
             continue
         span = decl["range"]
         if decl["selection"] is None or span is None:
             continue
         size = sources[decl["module"]].code_lines(span)
         display = decl["displayName"]
-        if (decl["internal"] and not decl["private"]) or not model_module:
+        if decl["internal"] and not decl["private"]:
             continue
         laws.append(Law(name=name, displayName=display, module=decl["module"], codeLines=size,
                         namedOnlyInTestsOrDocs=bool({name, display, display.removeprefix(MODEL + ".")} & mentions)))

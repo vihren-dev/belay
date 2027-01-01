@@ -3,22 +3,22 @@ module
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-public import Belay.Sqlite.Model.Resolution.Exec
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Resolution.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexLaws
-import Belay.Sqlite.Model.Resolution.Ddl.CreateTableLaws
-import Belay.Sqlite.Model.Resolution.Ddl.DdlOutcomeLaws
-import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
-import Belay.Sqlite.Model.Resolution.Ddl.DropLaws
-import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
-import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
-import Belay.Sqlite.Model.Resolution.StatementAttr
-import Belay.Sqlite.Model.Resolution.Write.ResolutionLaws
+public import BelaySqliteDomain.Resolution.Exec
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Resolution.Ddl.AddColumnLaws
+import BelaySqliteDomain.Resolution.Ddl.CreateIndexLaws
+import BelaySqliteDomain.Resolution.Ddl.CreateTableLaws
+import BelaySqliteDomain.Resolution.Ddl.DdlOutcomeLaws
+import BelaySqliteDomain.Resolution.Ddl.DefinitionStatementLaws
+import BelaySqliteDomain.Resolution.Ddl.DropLaws
+import BelaySqliteDomain.Resolution.Ddl.PragmaLaws
+import BelaySqliteDomain.Resolution.Ddl.SchemaObjectLaws
+import BelaySqliteDomain.Resolution.Ddl.StatementArmsLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Select.SelectStatementLaws
+import BelaySqliteDomain.Resolution.StatementAttr
+import BelaySqliteDomain.Resolution.Write.ResolutionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Ddl.RenameLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws

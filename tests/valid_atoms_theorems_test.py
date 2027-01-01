@@ -97,7 +97,7 @@ example {property : Database → Prop} {condition : StatementCondition}
 """ + "".join(f"#print axioms {name}\n" for name in THEOREMS)
 
 
-def test_valid_atoms_theorems(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+def test_valid_atoms_theorems(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Independent atom contracts and general preservation evidence use only standard axioms."""
     output = compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)
     reports = re.findall(r"depends on axioms: \[([^]]*)\]|does not depend on any axioms", output)

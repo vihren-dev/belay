@@ -1,14 +1,14 @@
 module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Bags.Exec
-public import Belay.Sqlite.Model.Catalog.Exec
+public import BelaySqliteDomain.Catalog.Exec
 public import Belay.Sqlite.Model.Certificates.Exec
 public import Belay.Sqlite.Model.Execution.Exec
-public import Belay.Sqlite.Model.Expressions.Exec
-public import Belay.Sqlite.Model.Forms.Exec
+public import BelaySqliteDomain.Expressions.Exec
+public import BelaySqliteDomain.Forms.Exec
 public import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Query.Exec
-public import Belay.Sqlite.Model.Resolution.Exec
-public import Belay.Sqlite.Model.Values.Exec
+public import BelaySqliteDomain.Resolution.Exec
+public import BelaySqliteDomain.Values.Exec
 
 /-! Import this module to evaluate SQL statements and check certificates without loading standalone proofs. -/

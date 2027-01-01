@@ -2,12 +2,12 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
-public import Belay.Sqlite.Model.Expressions.ContextLaws
-public import Belay.Sqlite.Model.Expressions.StructureLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.StructureLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws -- shake: keep (Verso reference)
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws

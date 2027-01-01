@@ -78,7 +78,7 @@ example : WriteLaws Database.RowsAliased := rowsAliasedLaws
 
 
 def test_admitted_atoms_statement_theorems(tmp_path: Path, lean_sysroot: Path,
-                                           lean_libraries: tuple[Path, Path]) -> None:
+                                           lean_libraries: tuple[Path, Path, Path]) -> None:
     """Each statement theorem of part 2 compiles with its formula and uses only propext, choice and
     quotients."""
     output = compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)

@@ -1,4 +1,4 @@
-"""Structural model facts compile from the core, the model and Lean's prelude alone.
+"""Structural model facts compile from the core, the domain, the model and Lean's prelude alone.
 
 The packages Nix suite caches this check with its other tests. Its inputs include the model
 sources, the pinned compiler, the test harness and the installed packages that the suite checks.
@@ -17,13 +17,18 @@ import pytest
 from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "packages/belay-sqlite-model"
+PACKAGE_BY_MODULE_ROOT = {
+    "Belay.Core": ROOT / "packages/belay-core",
+    "BelaySqliteDomain": ROOT / "packages/belay-sqlite-domain",
+    "Belay.Sqlite.Model": ROOT / "packages/belay-sqlite-model",
+}
+"""The package roots that own the structural model source files."""
 MODEL_ROOTS = (
     "Belay.Core",
-    "Belay.Sqlite.Model.Catalog.DropShapeLaws",
-    "Belay.Sqlite.Model.Catalog.TableMutationLaws",
-    "Belay.Sqlite.Model.Catalog.StoredCellLaws",
-    "Belay.Sqlite.Model.Catalog.CatalogLookupLaws",
+    "BelaySqliteDomain.Catalog.DropShapeLaws",
+    "BelaySqliteDomain.Catalog.TableMutationLaws",
+    "BelaySqliteDomain.Catalog.StoredCellLaws",
+    "BelaySqliteDomain.Catalog.CatalogLookupLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws",
     "Belay.Sqlite.Model.Execution.Claims.BodyConformanceLaws",
@@ -31,8 +36,6 @@ MODEL_ROOTS = (
 """Mixed-file facts and conformance laws must have a structural import closure."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
 """The core model uses only Lean's prelude, without `Std` or the Lean compiler API."""
-PROJECT_MODULE_PREFIXES = ("Belay.Sqlite.Model", "Belay.Core")
-"""Follow the model and shared package namespaces."""
 COMPILE_WORKERS = 4
 """Bound the parallel `lean` processes, so that the check does not crowd out other suites."""
 MODULE_TIMEOUT_SECONDS = 90
@@ -50,7 +53,8 @@ def source_imports(text: str) -> list[str]:
 
 def module_source(module: str) -> Path:
     """Locate a source in its owning package before copying the isolated closure."""
-    package = ROOT / "packages/belay-core" if module.startswith("Belay.Core") else PACKAGE
+    package = next(package for root, package in PACKAGE_BY_MODULE_ROOT.items()
+                   if module == root or module.startswith(root + "."))
     return package / (module.replace(".", "/") + ".lean")
 
 
@@ -68,7 +72,7 @@ def model_closure() -> dict[str, set[str]]:
         source = module_source(module)
         dependencies: set[str] = set()
         for dependency in source_imports(source.read_text()):
-            if dependency.startswith(PROJECT_MODULE_PREFIXES):
+            if any(dependency == root or dependency.startswith(root + ".") for root in PACKAGE_BY_MODULE_ROOT):
                 visit(dependency)
                 dependencies.add(dependency)
             else:

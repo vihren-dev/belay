@@ -1,12 +1,12 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.RowwiseLaws
-public import Belay.Sqlite.Model.Forms.Exec
+public import BelaySqliteDomain.Expressions.RowwiseLaws
+public import BelaySqliteDomain.Forms.Exec
 public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
 public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
-import Belay.Sqlite.Model.Forms.FormLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
-import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
+import BelaySqliteDomain.Forms.FormLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
+import BelaySqliteDomain.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
 

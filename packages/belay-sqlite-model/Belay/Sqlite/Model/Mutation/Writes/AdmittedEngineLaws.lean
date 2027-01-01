@@ -1,12 +1,12 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-public import Belay.Sqlite.Model.Catalog.TableMutationLaws
+public import BelaySqliteDomain.Catalog.ParentSchemaLaws
+public import BelaySqliteDomain.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws

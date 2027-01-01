@@ -3,9 +3,9 @@ module
 public import Belay.Sqlite.Model.Mutation.Ddl.SequenceChanges
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeyLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.SequenceChanges
 

@@ -1,14 +1,14 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
-public import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
-public import Belay.Sqlite.Model.Resolution.Exec
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws -- shake: keep (Verso references)
-import Belay.Sqlite.Model.Resolution.Ddl.AddColumnLaws -- shake: keep (Verso reference)
-import Belay.Sqlite.Model.Resolution.Ddl.DropLaws -- shake: keep (Verso reference)
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
-import Belay.Sqlite.Model.Resolution.Write.ResolutionLaws
+public import BelaySqliteDomain.Resolution.Ddl.SchemaLinkLaws
+public import BelaySqliteDomain.Resolution.Exec
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws -- shake: keep (Verso references)
+import BelaySqliteDomain.Resolution.Ddl.AddColumnLaws -- shake: keep (Verso reference)
+import BelaySqliteDomain.Resolution.Ddl.DropLaws -- shake: keep (Verso reference)
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Write.ResolutionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 
 public section

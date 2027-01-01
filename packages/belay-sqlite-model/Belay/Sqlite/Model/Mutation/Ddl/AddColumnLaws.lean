@@ -1,21 +1,21 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-public import Belay.Sqlite.Model.Catalog.Exec
-public import Belay.Sqlite.Model.Catalog.KeyReadLaws
-public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-public import Belay.Sqlite.Model.Catalog.TableMutationLaws
+public import BelaySqliteDomain.Catalog.AddColumnReadLaws
+public import BelaySqliteDomain.Catalog.Exec
+public import BelaySqliteDomain.Catalog.KeyReadLaws
+public import BelaySqliteDomain.Catalog.ParentSchemaLaws
+public import BelaySqliteDomain.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Query.Exec
-public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.ParentMapLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Resolution.Exec
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.ParentMapLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.ContextLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Values.Core.ValueLaws
+import BelaySqliteDomain.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 

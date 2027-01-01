@@ -5,12 +5,12 @@ public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-public import Belay.Sqlite.Model.Values.Exec
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Values.Exec
 import Belay.Sqlite.Model.Bags.ChoiceLaws
 import Belay.Sqlite.Model.Bags.CollectionLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws

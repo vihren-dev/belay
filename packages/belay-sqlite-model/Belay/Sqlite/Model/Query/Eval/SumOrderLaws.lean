@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.RunningSumLaws
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Eval.AggregateEvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation

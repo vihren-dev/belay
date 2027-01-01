@@ -10,8 +10,8 @@ public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness

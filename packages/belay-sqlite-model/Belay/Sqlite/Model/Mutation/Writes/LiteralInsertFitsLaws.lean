@@ -2,15 +2,15 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
-import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.RowwiseLaws
+import BelaySqliteDomain.Catalog.CatalogValidityLaws
+import BelaySqliteDomain.Catalog.KeyReadLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.RowwiseLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.CopyInsertLaws
 import Belay.Sqlite.Model.Mutation.Writes.UniqueKeyLookupLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertSuccessLaws
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 
 public section

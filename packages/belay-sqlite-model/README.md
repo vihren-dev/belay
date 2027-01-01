@@ -1,8 +1,10 @@
 # belay-sqlite-model
 
-The Lean model of SQLite that the verifier checks migrations against. The source is grouped by
-concept (`Bags`, `Catalog`, `Certificates`, `Expressions`, `Forms`, `Mutation`, `Query`,
-`Resolution`, and `Values`), with execution state and rules under `Execution`.
+Use this model to execute SQLite statements and prove facts about their results.
+The [SQLite domain](../belay-sqlite-domain/README.md) supplies values, forms,
+catalogs, expression operations and resolution. The model adds bags, certificates,
+queries, mutations and connection execution. Its executable and proof roots
+export the corresponding domain declarations.
 
 ## Public roots
 

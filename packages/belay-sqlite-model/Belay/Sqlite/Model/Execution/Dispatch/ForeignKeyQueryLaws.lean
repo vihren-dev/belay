@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Calm.PragmaRunLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
 public import Belay.Sqlite.Model.Query.Exec
@@ -10,7 +10,7 @@ import Belay.Sqlite.Model.Query.Calm.StatementOutputLaws
 import Belay.Sqlite.Model.Query.Eval.ScanLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SourceLaws
-import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
+import BelaySqliteDomain.Resolution.Ddl.PragmaLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws

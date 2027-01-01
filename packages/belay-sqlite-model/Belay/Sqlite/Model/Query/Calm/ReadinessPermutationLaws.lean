@@ -8,7 +8,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Eval.RunningSumLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
 import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws

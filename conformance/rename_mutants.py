@@ -2,27 +2,27 @@
 new catalog, the name of the renamed table, the rows, the phase of a dependent object's error and the guard
 of the run (ADR 0019, D4, part 2)."""
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 CONFORMANCE = "verifier-conformance/VerifierConformance/"
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "parent_column_not_followed": (SQLITE + "Resolution/Ddl/RenameEdits.lean",
+    "parent_column_not_followed": (DOMAIN + "Resolution/Ddl/RenameEdits.lean",
         "  if key.table.sameName parent then\n    { key with referenced",
         "  if false then\n    { key with referenced"),
-    "parent_table_not_followed": (SQLITE + "Resolution/Ddl/RenameEdits.lean",
+    "parent_table_not_followed": (DOMAIN + "Resolution/Ddl/RenameEdits.lean",
         "  if key.table.sameName old then { key with table := new } else key",
         "  key"),
-    "duplicate_column_unchecked": (SQLITE + "Resolution/Ddl/RenameDispatch.lean",
+    "duplicate_column_unchecked": (DOMAIN + "Resolution/Ddl/RenameDispatch.lean",
         "    | some column => throw (.prepare (.dependentObject .table object.name .afterRename (.expression (.duplicateColumn column))))",
         "    | some _ => pure ()"),
     "dependent_error_in_prepare_phase": (CONFORMANCE + "Case.lean",
         "some (if error.reportedWhileRunning then .step else .prepare)",
         "some .prepare"),
-    "taken_name_ignored": (SQLITE + "Resolution/Ddl/RenameDispatch.lean",
+    "taken_name_ignored": (DOMAIN + "Resolution/Ddl/RenameDispatch.lean",
         "      if catalog.nameTaken newName then prepareError catalog (.renameTargetTaken newName)\n      else if reservedName target.name",
         "      if false then prepareError catalog (.renameTargetTaken newName)\n      else if reservedName target.name"),
-    "table_keeps_old_name": (SQLITE + "Resolution/Ddl/RenameDispatch.lean",
+    "table_keeps_old_name": (DOMAIN + "Resolution/Ddl/RenameDispatch.lean",
         "      | some renamed => pure { name := match request.target with\n          | .table _ => request.new",
         "      | some renamed => pure { name := match request.target with\n          | .table _ => object.name"),
     "rewrite_always_rejected": (SQLITE + "Execution/Dispatch/StepSemantics.lean",

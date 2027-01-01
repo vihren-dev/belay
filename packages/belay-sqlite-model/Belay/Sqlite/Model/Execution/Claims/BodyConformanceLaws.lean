@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Frame.ConnectionStateLaws
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.DdlEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution

@@ -2,10 +2,10 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.InsertProductionLaws
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 import all Belay.Sqlite.Model.Mutation.Writes.RowMutation
 

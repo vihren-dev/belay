@@ -12,16 +12,17 @@ let
   mutantModules = builtins.fromJSON (builtins.readFile (root + /tests/nix_mutant_inputs.json));
   mutantInputs = name: map (module: root + "/${builtins.replaceStrings [ "." ] [ "/" ] module}.py") mutantModules.${name}
     ++ map (package: fs.difference (root + "/packages/${package}")
-    (fs.maybeMissing (root + "/packages/${package}/.lake"))) [ "belay-core" "belay-sqlite-model" "verifier-conformance" ];
+    (fs.maybeMissing (root + "/packages/${package}/.lake")))
+    [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" "verifier-conformance" ];
   # Inputs shared by the suites of the old single model suite and the suites that read the same modules.
   modelInputs = frontend ++ [
     claims
     (root + /tests/conformance_freeze_capture.py)
     (fs.fileFilter (file: file.hasExt "json") (root + /conformance/cases))
-    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/Context.lean)
+    (root + /packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Scope/Context.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/QueryReadiness.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StepSemantics.lean)
-    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/Values.lean)
+    (root + /packages/belay-sqlite-domain/BelaySqliteDomain/Values/Scalar/Values.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowChecks.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/LiteralDomain.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/SqlState.lean)

@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 import all Belay.Sqlite.Model.Query.Eval.PossibleSources

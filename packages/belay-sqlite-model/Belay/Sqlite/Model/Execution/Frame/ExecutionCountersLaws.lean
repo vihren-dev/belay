@@ -8,7 +8,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.SqlState
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Values.Core.ValueLaws
+import BelaySqliteDomain.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution

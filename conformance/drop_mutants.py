@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_drops`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-DROPS = SQLITE + "Resolution/Ddl/Drops.lean"
+DROPS = DOMAIN + "Resolution/Ddl/Drops.lean"
 """The resolution of DROP TABLE and DROP INDEX."""
-CATALOG_DROP = SQLITE + "Catalog/CatalogData.lean"
+CATALOG_DROP = DOMAIN + "Catalog/CatalogData.lean"
 """The catalog function of a DROP."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -42,7 +42,7 @@ def module_setup(runtime_root: Path, directory: Path,
     """Write the module setup of `lake setup-file` for a file that imports `Belay` to `directory`, and
     give its path: each module's `.olean` and, for Lean module-mode files, its
     server/private data and IR signature/body,
-    and the shared libraries to load, in Lake's order: the model's, the model codec's, the parser library's, the text package's
+    and the shared libraries to load, in Lake's order: the core's, the domain's, the model's, the model codec's, the parser library's, the text package's
     Plausible's and the surface's.
 
     The automatic SQL check (`sql.check`) is on by default and costs seconds per theorem. Fixtures
@@ -52,7 +52,8 @@ def module_setup(runtime_root: Path, directory: Path,
     declaration location of the file into a link. `extra_modules` adds the artifacts of
     fixture modules that the file imports."""
     modules: dict[str, list[list[str]]] = {}
-    for package in ("belay-core", "belay-sqlite-model", "belay-sqlite-text", "belay/.lake/packages/plausible", "belay"):
+    for package in ("belay-core", "belay-sqlite-domain", "belay-sqlite-model", "belay-sqlite-text",
+                    "belay/.lake/packages/plausible", "belay"):
         folder = runtime_root / f"packages/{package}/.lake/build/lib/lean"
         for olean in sorted(folder.rglob("*.olean")):
             data = [olean] + [Path(str(olean) + suffix) for suffix in (".server", ".private")]
@@ -64,6 +65,7 @@ def module_setup(runtime_root: Path, directory: Path,
     modules.update(extra_modules or {})
     libraries = runtime_root / "packages/belay/.lake/build/lib"
     dynlibs = [libraries / f"libbelayCore_Belay_Core{SUFFIX}",
+               libraries / f"libbelaySqliteDomain_BelaySqliteDomain{SUFFIX}",
                libraries / f"libbelaySqliteModel_Belay_Sqlite_Model{SUFFIX}",
                libraries / f"libbelaySqliteModel_Codec{SUFFIX}", libraries / f"libbelayParserLibrary{SUFFIX}",
                libraries / f"libbelaySqliteText_BelaySqliteText{SUFFIX}",

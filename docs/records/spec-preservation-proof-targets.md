@@ -17,7 +17,7 @@ one new module per group. Retained evidence can move without changing its claim.
 | [TableMutationLaws][each-table] and [QueryEffectLaws][effect] | `Database.EachTable`; `Effect.Satisfies`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` | General quantification and success/carried-FAIL preservation now sit below `UpsertConstraintLaws` and key instances. |
 | [DropColumnCellLaws][frame] | `TableAtom` and fields `empty`, `sublist`, `renamed`, `dropped`; `Database.EachTable.appendEmpty` | The shared contract is below `RowLocalAtom`; atom-specific frames and instances remain above it. |
 | [UpsertConstraintLaws][atoms] | `RowLocalAtom.toTableAtom`, `.constraints`; `RowLocalAtom.facts` | Share empty/sublist/rename/drop facts with `TableAtom`, and keep the independent constraint implication. Inheritance now supplies the four frame fields without a second implementation. |
-| [TableMutationLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/TableMutationLaws.lean) | `Database.Every`, `Database.Every.setRows` | Expose the catalog/position-dependent update primitive below both table-local and key instances; keep its out-of-range row-list behavior. |
+| [TableMutationLaws](../../packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/TableMutationLaws.lean) | `Database.Every`, `Database.Every.setRows` | Expose the catalog/position-dependent update primitive below both table-local and key instances; keep its out-of-range row-list behavior. |
 | [AdmittedWriteReadinessLaws][table-writes] | `checkedWrite_satisfies`, `insertOutcome_satisfies` | General checked-write/insert facts now serve `RowLocalWrites` without a reverse import. |
 | [RunHoldsLaws][step] | `SqlState.Holds`, `Outcome.Holds`, `SqlTransition.Holds` | General state/outcome predicates remain below per-atom run evidence; move only as needed to break specialization imports. |
 | [QueryEffectLaws][effect] | `Effect.satisfies_and` | The existing four-way conjunction evidence now lives with the generic effect facts. |
@@ -64,7 +64,7 @@ Retain the independent leaf evidence used by those applications:
   owns the generic `runStatement_insert_atom`, `runStatement_update_atom`,
   `runStatement_delete_tableAtom` operation facts.
 - [AdmittedCatalogLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/AdmittedCatalogLaws.lean):
-  `runStatement_create_tableAtom`; `Database.EachTable.drop` ([TableMutationLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/TableMutationLaws.lean)) and `runStatement_drop_rowLocal` ([RowLocalInvariantLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalInvariantLaws.lean)).
+  `runStatement_create_tableAtom`; `Database.EachTable.drop` ([TableMutationLaws](../../packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/TableMutationLaws.lean)) and `runStatement_drop_rowLocal` ([RowLocalInvariantLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalInvariantLaws.lean)).
 - [RowLocalInvariantLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalInvariantLaws.lean):
   the generic ADD COLUMN fact and distinct atom extension facts listed in the
   companion inventory. Placement changes may be needed to remove wrapper imports.
@@ -169,7 +169,7 @@ These inventories are review guides, not permanent CI manifests or promised
 net source/build savings.
 
 [frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/DropColumnCellLaws.lean
-[each-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/TableMutationLaws.lean
+[each-table]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/TableMutationLaws.lean
 [effect]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryEffectLaws.lean
 [table-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/AdmittedWriteReadinessLaws.lean
 [atom-frames]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/DropColumnValidLaws.lean

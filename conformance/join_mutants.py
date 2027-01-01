@@ -5,15 +5,15 @@ one text change in a copy of the model, which `conformance.resolve_mutants.measu
 builds and runs against its target case of `conformance.authored_joins`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 QUERY_JOINS = SQLITE + "Query/Eval/QueryOperations.lean"
 """The rows of joins."""
-SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
+SCOPE = DOMAIN + "Resolution/Scope/Bindings.lean"
 """The resolution of unqualified names over the sources."""
-SOURCES = SQLITE + "Resolution/Select/Sources.lean"
+SOURCES = DOMAIN + "Resolution/Select/Sources.lean"
 """The resolution of the tables of FROM and their names."""
-QUERIES = SQLITE + "Resolution/Select/ResultColumns.lean"
+QUERIES = DOMAIN + "Resolution/Select/ResultColumns.lean"
 """The resolution of SELECT and its result columns."""
 
 PADDED = "    if (joinMatches context row join candidates).isEmpty then [row ++ List.replicate width .null]"

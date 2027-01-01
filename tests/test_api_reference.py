@@ -26,6 +26,9 @@ MODEL_SOURCES = {"Belay.Sqlite.Model.Nested.Rows": "Belay/Sqlite/Model/Nested/Ro
                  "Belay.Sqlite.Model.Rows": "Belay/Sqlite/Model/Rows.lean",
                  "Belay.Sqlite.Model": "Belay/Sqlite/Model.lean"}
 """The modules of the fixture's model package by name, with their sources, in the generator's order."""
+DOMAIN_SOURCES = {"BelaySqliteDomain.Values": "BelaySqliteDomain/Values.lean",
+                  "BelaySqliteDomain": "BelaySqliteDomain.lean"}
+"""The fixture's domain modules cover a nested module and a top-level module."""
 
 
 def test_nix_and_python_source_revision_policy_agree() -> None:
@@ -41,7 +44,7 @@ def test_core_takes_only_the_toolchain_and_doc_gen4() -> None:
     core = (BUILD_SUPPORT / "api-reference-core.nix").read_text()
     assert "{ pkgs, leanToolchain, docGen4 }:" in core and "../" not in core
     base = (BUILD_SUPPORT / "api-reference.nix").read_text()
-    assert "{ pkgs, leanToolchain, docGen4, core, corePackage, modelPackage }:" in base
+    assert "{ pkgs, leanToolchain, docGen4, core, corePackage, domainPackage, modelPackage }:" in base
     assert "--revision" not in base and "inventory" not in base
     assert {"apiReferenceCore", "apiReferenceBase"} <= set(TARGETS)
 
@@ -75,10 +78,14 @@ def test_correction_changes_only_omitted_recursors(tmp_path: Path, link: str) ->
 
 
 def source_tree(root: Path) -> Path:
-    """A root module and two nested modules in the model package, without compiling Lean."""
+    """Module sources of the shared core, SQLite domain and model packages."""
     core = root / "packages/belay-core/Belay/Core.lean"
     core.parent.mkdir(parents=True)
     core.write_text("-- fixture\n")
+    domain = root / "packages/belay-sqlite-domain"
+    (domain / "BelaySqliteDomain").mkdir(parents=True)
+    for path in DOMAIN_SOURCES.values():
+        (domain / path).write_text("-- fixture\n")
     model = root / MODEL_PACKAGE_DIRECTORY
     (model / "Belay/Sqlite/Model/Nested").mkdir(parents=True)
     for path in MODEL_SOURCES.values():
@@ -110,13 +117,14 @@ def test_generator_gives_each_module_its_own_source_uri(tmp_path: Path) -> None:
     calls, build = run_generator(tmp_path, '<a href="#Value.rec">own</a>')
     prefix = f"{SOURCE_REPOSITORY}/blob/{SOURCE_REVISION_PLACEHOLDER}/"
     modules = {"Belay.Core": "packages/belay-core/Belay/Core.lean"}
+    modules.update({name: f"packages/belay-sqlite-domain/{path}" for name, path in DOMAIN_SOURCES.items()})
     modules.update({name: f"{MODEL_PACKAGE_DIRECTORY}/{path}" for name, path in MODEL_SOURCES.items()})
     assert all(call[:3] == ["lake", "env", "/tools/doc-gen4"] for call in calls)
     assert [call[3:] for call in calls[:-1]] == [
         ["single", "--build", str(build), module, CORE_DATABASE, prefix + path] for module, path in modules.items()]
     assert calls[-1][3:] == ["fromDb", "--build", str(build), "--manifest", str(build / "manifest.json"),
                              str(build / CORE_DATABASE), *modules]
-    assert json.loads((build / "doc/reference-check.json").read_text()) == {"public_modules": 4, "corrected_links": 1}
+    assert json.loads((build / "doc/reference-check.json").read_text()) == {"public_modules": 6, "corrected_links": 1}
 
 
 def test_generator_reports_a_missing_core_or_a_fixed_doc_gen4_bug(tmp_path: Path) -> None:
@@ -164,20 +172,28 @@ def test_link_step_refuses_unlinked_or_foreign_sources(tmp_path: Path, damage: s
         link_sources(base, tmp_path / "out", "main" if damage == "revision" else REVISION)
 
 
-def test_model_pages_receive_our_recursor_correction(tmp_path: Path) -> None:
-    """Our namespace selection applies the known issue-423 workaround to model pages too."""
-    page = tmp_path / "Belay/Sqlite/Model/Schema.html"
-    page.parent.mkdir(parents=True)
+@pytest.mark.parametrize("relative", [
+    "Belay/Sqlite/Model/Schema.html", "BelaySqliteDomain.html", "BelaySqliteDomain/Values.html",
+])
+def test_sqlite_pages_receive_our_recursor_correction(tmp_path: Path, relative: str) -> None:
+    """Our namespace selection applies the known issue-423 workaround to model and domain pages."""
+    page = tmp_path / relative
+    page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text('<a id="Value"></a><a href="#Value.rec">own</a>')
     assert correct_recursor_links(tmp_path) == 1
     assert 'href="#Value"' in page.read_text()
 
 
-def test_model_source_links_receive_the_checked_commit(tmp_path: Path) -> None:
-    """Our commit-link step processes model pages while preserving their package source paths."""
+@pytest.mark.parametrize(("package", "module"), [
+    ("belay-sqlite-model", "Belay/Sqlite/Model/Schema"),
+    ("belay-sqlite-domain", "BelaySqliteDomain/Values"),
+])
+def test_sqlite_source_links_receive_the_checked_commit(tmp_path: Path, package: str, module: str) -> None:
+    """Our commit-link step processes SQLite library pages while preserving their package source paths."""
     base = linked_base(tmp_path, placeholder_link(1))
-    page = base / "Belay/Sqlite/Model/Schema.html"
+    page = base / f"{module}.html"
     page.parent.mkdir(parents=True)
-    page.write_text(f'<a href="{SOURCE_REPOSITORY}/blob/{SOURCE_REVISION_PLACEHOLDER}/packages/belay-sqlite-model/Belay/Sqlite/Model/Schema.lean#L1">source</a>')
+    source = f"packages/{package}/{module}.lean#L1"
+    page.write_text(f'<a href="{SOURCE_REPOSITORY}/blob/{SOURCE_REVISION_PLACEHOLDER}/{source}">source</a>')
     assert link_sources(base, tmp_path / "out", REVISION) == 2
-    assert f"/blob/{REVISION}/packages/belay-sqlite-model/" in (tmp_path / "out/Belay/Sqlite/Model/Schema.html").read_text()
+    assert f"/blob/{REVISION}/{source}" in (tmp_path / "out" / page.relative_to(base)).read_text()

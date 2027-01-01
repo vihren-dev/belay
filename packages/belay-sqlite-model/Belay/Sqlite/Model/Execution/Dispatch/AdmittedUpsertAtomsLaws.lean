@@ -1,11 +1,11 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.TableMutationLaws
+public import BelaySqliteDomain.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
-import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.CatalogValidityLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertRowLaws
 import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws

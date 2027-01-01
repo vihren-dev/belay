@@ -2,11 +2,11 @@ module
 
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
-public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
+public import BelaySqliteDomain.Resolution.Exec
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
-import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
+import BelaySqliteDomain.Resolution.Write.AssignmentLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain

@@ -5,9 +5,9 @@ public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundExecution
 import all Belay.Sqlite.Model.Query.Eval.NestedQuery
 import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws

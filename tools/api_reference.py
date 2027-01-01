@@ -22,9 +22,6 @@ from tools.source_revision import FULL_COMMIT_HASH_PATTERN
 
 MODEL_PACKAGE_DIRECTORY = Path("packages/belay-sqlite-model")
 """Repository location of the model package and its source files; doc-gen4 runs in its Lake environment."""
-PUBLIC_PAGE_ROOTS = frozenset({"Belay"})
-"""Our library page roots; Lean library pages remain outside the correction scope."""
-
 SOURCE_REPOSITORY = "https://github.com/vihren-dev/belay"
 """Source links identify the public repository and the caller's checked commit."""
 SOURCE_REVISION_PLACEHOLDER = "SOURCE-REVISION"
@@ -61,13 +58,23 @@ class PageLinks(HTMLParser):
                 self.links.append(value)
 
 
-PUBLIC_PACKAGES = (Path("packages/belay-core"), MODEL_PACKAGE_DIRECTORY)
-"""Library roots published together in the Lean reference."""
+PUBLIC_PACKAGES = {
+    Path("packages/belay-core"): "Belay",
+    Path("packages/belay-sqlite-domain"): "BelaySqliteDomain",
+    MODEL_PACKAGE_DIRECTORY: "Belay",
+}
+"""Package directories and module roots published together in the Lean reference."""
 
 
 def public_sources(root: Path) -> list[Path]:
-    """Enumerate the shared core and model sources that Nix supplies to doc-gen4."""
-    return sorted(source for package in PUBLIC_PACKAGES for source in (root / package / "Belay").rglob("*.lean"))
+    """Enumerate the library sources that Nix supplies to doc-gen4."""
+    sources: list[Path] = []
+    for package, module_root in PUBLIC_PACKAGES.items():
+        sources.extend((root / package / module_root).rglob("*.lean"))
+        umbrella = root / package / f"{module_root}.lean"
+        if umbrella.is_file():
+            sources.append(umbrella)
+    return sorted(sources)
 
 
 def module_source_path(root: Path, source: Path) -> Path:
@@ -84,8 +91,9 @@ def source_revision(revision: str) -> str:
 
 def our_pages(output: Path) -> list[Path]:
     """The pages of our public modules; the other pages document Lean's own libraries."""
+    public_roots = set(PUBLIC_PACKAGES.values())
     return sorted(path for path in output.rglob("*.html")
-                  if path.relative_to(output).parts[0] in PUBLIC_PAGE_ROOTS)
+                  if path.relative_to(output).with_suffix("").parts[0] in public_roots)
 
 
 def correct_recursor_links(output: Path) -> int:

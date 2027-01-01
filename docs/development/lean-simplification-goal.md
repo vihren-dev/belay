@@ -429,3 +429,12 @@ remains. This goal adds no permanent count gate, dashboard or test framework.
 [surface]: ../../plans/20261024-adr17-guide-acceptance.status.md#capability-inventory
 [subset]: ../semantic-subset.md
 [profiles]: ../execution-profile.md
+
+## 2027-01-01 · Shared SQLite domain
+
+[Domain extraction](../../plans/20270101-sqlite-domain.status.md) moves five
+concepts without duplicating them. The model and domain together have 76,305
+Lean code lines across 500 files, up 47 from 76,258 across 495 model files
+at `74e1d811`. The two entry points, shared helpers and separate row order
+adapter account for the new files. The resolver, query language, execution
+path and validity premises retain their scope. No capability is retired.

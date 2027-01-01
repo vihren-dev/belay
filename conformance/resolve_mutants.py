@@ -5,7 +5,7 @@ ADR 0008 ("How `resolve` is tested", Mutants) requires that each listed change o
 suite is known to test each rule. Resolution functions are called through dot
 notation (`catalog.find`), so a copy of single definitions in a private namespace
 would still call the originals. Each mutant is therefore a real copy of the
-`belay-sqlite-model` and `verifier-conformance` packages with one logical fault, which Lake
+classifier and its dependencies with one logical fault, which Lake
 rebuilds from one shared base build. A test process builds that base once, for all of its tests. The build covers only the import closure of
 `VerifierConformance.Classify`, which does not import the law modules, so a mutant that
 breaks a law still builds. The Lean interpreter then classifies the cases, given as the
@@ -30,27 +30,29 @@ from conformance.mutation_edits import Mutation, source_edits
 
 SQLITE = "belay-sqlite-model/Belay/Sqlite/Model/"
 """The model sources, relative to `packages/`."""
+DOMAIN = "belay-sqlite-domain/BelaySqliteDomain/"
+"""The domain sources, relative to `packages/`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "non_ascii_fold": (SQLITE + "Values/Core/Names.lean",
+    "non_ascii_fold": (DOMAIN + "Values/Core/Names.lean",
         "def Identifier.folded (name : Identifier) : List UInt8 := name.bytes.map lowerAscii",
         "def Identifier.folded (name : Identifier) : List UInt8 :=\n"
         "  name.bytes.map fun byte => if 0x80 ≤ byte && byte ≤ 0x9e && byte != 0x97 then byte + 32 else lowerAscii byte"),
-    "affinity_order": (SQLITE + "Catalog/CatalogData.lean",
+    "affinity_order": (DOMAIN + "Catalog/CatalogData.lean",
         'if containsText upper "INT" then .integer\n    else if ["CHAR", "CLOB", "TEXT"].any (containsText upper) then .text',
         'if ["CHAR", "CLOB", "TEXT"].any (containsText upper) then .text\n    else if containsText upper "INT" then .integer'),
-    "desc_rowid_alias": (SQLITE + "Resolution/Ddl/DefinitionResolution.lean",
+    "desc_rowid_alias": (DOMAIN + "Resolution/Ddl/DefinitionResolution.lean",
         "aliasesRowid (reportedType definition.declaredType) && !descending", "aliasesRowid (reportedType definition.declaredType)"),
-    "rollback_keeps_catalog": (SQLITE + "Resolution/Ddl/StatementResolve.lean",
+    "rollback_keeps_catalog": (DOMAIN + "Resolution/Ddl/StatementResolve.lean",
         "| .rollback => pure (.rollback, { state with catalog := state.saved.getD state.catalog, saved := none })",
         "| .rollback => pure (.rollback, { state with catalog := state.catalog, saved := none })"),
-    "table_index_same_name": (SQLITE + "Resolution/Ddl/DefinitionResolution.lean",
+    "table_index_same_name": (DOMAIN + "Resolution/Ddl/DefinitionResolution.lean",
         "  | some (_, { entry := .index _, .. }) => prepareError catalog (.indexNameUsed name)\n"
         "  | some (_, { entry := .trigger _, .. }) | none =>",
         "  | some (_, { entry := .index _, .. }) | some (_, { entry := .trigger _, .. }) | none =>"),
-    "constant_column_limit": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "constant_column_limit": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "table.columns.length + 1 > context.profile.limits.columns", "table.columns.length + 1 > 2000"),
-    "no_table_exists": (SQLITE + "Resolution/Ddl/DefinitionResolution.lean",
+    "no_table_exists": (DOMAIN + "Resolution/Ddl/DefinitionResolution.lean",
         "  | some (_, { entry := .table _, .. }) => prepareError catalog (.tableExists name)\n"
         "  | some (_, { entry := .view _, .. }) => prepareError catalog (.viewExists name)\n"
         "  | some (_, { entry := .index _, .. }) => prepareError catalog (.indexNameUsed name)\n"
@@ -58,13 +60,13 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "  | some (_, { entry := .view _, .. }) => prepareError catalog (.viewExists name)\n"
         "  | some (_, { entry := .index _, .. }) => prepareError catalog (.indexNameUsed name)\n"
         "  | some (_, { entry := .table _, .. }) | some (_, { entry := .trigger _, .. }) | none =>"),
-    "no_too_many_columns": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "no_too_many_columns": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "    else if table.columns.length + 1 > context.profile.limits.columns then\n"
         "      prepareError catalog (.expression (.tooManyColumns tableName))\n", ""),
-    "no_duplicate_column": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "no_duplicate_column": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "    else if (columnPosition table.columns definition.name).isSome then\n"
         "      prepareError catalog (.expression (.duplicateColumn definition.name))\n", ""),
-    "no_such_table": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "no_such_table": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "    else prepareError catalog (.noSuchTable tableName)\n  | some (position, table) =>\n"
         "    if reservedName tableName then prepareError catalog (.expression (.tableMayNotBeAltered tableName))",
         "    else restrict [] .engineTable\n  | some (position, table) =>\n"

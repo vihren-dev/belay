@@ -15,12 +15,13 @@ from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = [pytest.mark.integration, pytest.mark.environment, pytest.mark.requires_nix]
-PACKAGES: dict[str, str] = {"belay-core": "core", "verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
+PACKAGES: dict[str, str] = {"belay-core": "core", "belay-sqlite-domain": "domain",
+                             "verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
 """The Lean package folders under packages/ that `sources.nix` selects one by one, to their attributes."""
 COMPONENTS: set[str] = {"model", "surface", "text", "parser", "rootPackage", "modelExamples", "nativeLibrary", "nativeConsumer", *PACKAGES.values()}
 DYNAMIC: dict[str, set[str]] = {
     "packages/belay-core/Belay/Core.lean": {"core"},
-    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/DatabaseData.lean": {"model"},
+    "packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/DatabaseData.lean": {"domain"},
     "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec.lean": {"model"},
     "tests/model/Programs/Clock/ClockExamples.lean": {"modelExamples"},
     "packages/belay/Belay.lean": {"surface"}, "packages/belay/lakefile.lean": {"surface"},
@@ -60,7 +61,7 @@ PARENTS: tuple[str, ...] = (".", "parser", "belay/sqlite", "tests", "tests/model
            "conformance", "packages/belay-sqlite-model", "packages/belay-sqlite-model/Belay/Sqlite/Model",
            "packages/belay", "packages/belay-sqlite-text", "packages/belay-sqlite-text/Belay/Sqlite",
            *(f"packages/{folder}" for folder in PACKAGES),
-           "packages/verifier-conformance/VerifierConformance")
+           "packages/belay-sqlite-domain/BelaySqliteDomain", "packages/verifier-conformance/VerifierConformance")
 IGNORED: tuple[str, ...] = (".git", ".jj", ".lake", "build", "dist", "__pycache__")
 def identities(root: Path) -> dict[str, str]:
     """Evaluate the checked-in fileset expression with the real locked package library, never build."""
@@ -163,7 +164,7 @@ def test_unselected_file_invariance(identity_tree: tuple[Path, dict[str, str]], 
 
 def test_model_change_reaches_the_conformance_runtime(
         identity_tree: tuple[Path, dict[str, str]]) -> None:
-    """A core edit invalidates model and runtime. A runner edit leaves the model alone."""
+    """Core, domain and model edits invalidate model and runtime. A runner edit leaves the model alone."""
     root, _ = identity_tree
     def derivations() -> dict[str, str]:
         """Evaluate the production dependency graph with a private source root, without building it."""
@@ -183,7 +184,8 @@ def test_model_change_reaches_the_conformance_runtime(
     assert changed['modelPackage'] == before['modelPackage']
     assert changed['conformanceRuntime'] != before['conformanceRuntime']
     runner.write_bytes(original)
-    for source in ("belay-core/Belay/Core.lean", "belay-sqlite-model/Belay/Sqlite/Model/Catalog/DatabaseData.lean"):
+    for source in ("belay-core/Belay/Core.lean", "belay-sqlite-domain/BelaySqliteDomain/Catalog/DatabaseData.lean",
+                   "belay-sqlite-model/Belay/Sqlite/Model/Codec.lean"):
         path = root / "packages" / source
         original = path.read_bytes()
         path.write_bytes(original + b"\nsemantic change\n")

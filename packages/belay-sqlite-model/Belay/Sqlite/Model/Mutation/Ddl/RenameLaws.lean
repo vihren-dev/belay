@@ -1,14 +1,14 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
+public import BelaySqliteDomain.Resolution.Scope.ReadEnvironment
 
-public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+public import BelaySqliteDomain.Catalog.CatalogLookupLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
-public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
-import Belay.Sqlite.Model.Resolution.Ddl.BoundsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.DdlOutcomeLaws
-import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
+public import BelaySqliteDomain.Resolution.Exec
+import BelaySqliteDomain.Catalog.CatalogValidityLaws
+import BelaySqliteDomain.Resolution.Ddl.BoundsLaws
+import BelaySqliteDomain.Resolution.Ddl.DdlOutcomeLaws
+import BelaySqliteDomain.Resolution.Select.CallBoundsLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 
 public section

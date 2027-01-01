@@ -1,12 +1,12 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.DropShapeLaws
-public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import BelaySqliteDomain.Catalog.DropShapeLaws
+public import BelaySqliteDomain.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
-import Belay.Sqlite.Model.Catalog.ParentChildLaws
-import Belay.Sqlite.Model.Catalog.ParentMapLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws
+import BelaySqliteDomain.Catalog.ParentMapLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import all Belay.Sqlite.Model.Query.Calm.RowChecks
 

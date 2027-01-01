@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteRuleProofsLaws
 public import Belay.Sqlite.Model.Query.Exec
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectAlternativesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics

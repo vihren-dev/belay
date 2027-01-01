@@ -6,7 +6,7 @@ import tomllib
 
 import pytest
 
-from tests.test_concept_dag import PUBLIC_CORE
+from tests.test_concept_dag import DOMAIN, PUBLIC_CORE, imports
 from tests.model_finder_imports_test import FINDER_ROOT, compiler_imports, finder_import_problems, is_finder_module
 
 from tools.sync_model_lakefile import model_globs, package_modules
@@ -99,6 +99,11 @@ def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[s
     return reached, external
 
 
+def allowed_dependency(module: str) -> bool:
+    """Allow the standalone domain, the prelude and the model's other named dependencies."""
+    return module.partition(".")[0] in {*ALLOWED_EXTERNAL_IMPORT_ROOTS, DOMAIN} or module in ALLOWED_EXTERNAL_IMPORT_MODULES
+
+
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_source_imports_parses_module_modifiers() -> None:
@@ -137,20 +142,17 @@ def test_model_libraries_have_exact_public_roots() -> None:
 
 
 @pytest.mark.unit
-def test_root_imports_the_core_and_only_the_prelude() -> None:
-    """The model's boundary (ADR 0006): `import Belay.Sqlite.Model` gives every core module, and only them.
+def test_root_imports_only_its_library_and_dependencies() -> None:
+    """`import Belay.Sqlite.Model` gives every model core module and the domain's concept facades.
 
-    Each module of the core library in `lakefile.toml`, except the compiled examples and the
-    finders (`is_finder_module`), is reached from the root, also through the sub-roots that the root
-    imports. The root reaches no example, no finder and no codec module, and no module outside the
-    model except Lean's prelude (`Init`) and the modules of `ALLOWED_EXTERNAL_IMPORT_MODULES`. The test reads the sources only, so it runs with the
-    source checks of each pull request.
+    The import closure excludes examples, finders and the codec. External imports must belong to
+    the domain, Lean's prelude or the named dependencies allowed by `allowed_dependency`.
     """
     reached, external = root_import_closure()
-    outside_prelude = [(module, dependency) for module, dependency in external
-                       if dependency.split(".")[0] not in ALLOWED_EXTERNAL_IMPORT_ROOTS
-                       and dependency not in ALLOWED_EXTERNAL_IMPORT_MODULES]
-    assert not outside_prelude, f"model modules import unexpected dependencies: {outside_prelude}"
+    unexpected = [(module, dependency) for module, dependency in external if not allowed_dependency(dependency)]
+    assert not unexpected, f"model modules import unexpected dependencies: {unexpected}"
+    domain_facades = {DOMAIN + "." + concept for concept in ("Values", "Forms", "Catalog", "Expressions", "Resolution")}
+    assert domain_facades <= {dependency for dependency, public, _ in imports(module_path(ROOT_MODULE).read_text()) if public}
     examples = sorted(module for module in reached if is_example_module(module))
     assert not examples, f"the root imports compiled examples: {examples}"
     codec = sorted(name for name in reached if name == CODEC_LIBRARY or name.startswith(CODEC_LIBRARY + "."))
@@ -165,10 +167,9 @@ def test_root_imports_the_core_and_only_the_prelude() -> None:
 def test_finder_root_gives_each_finder_and_only_core_modules() -> None:
     """`import Belay.Sqlite.Model.Finders` gives each finder of the core library in `lakefile.toml`
     (`is_finder_module`), besides them only core modules, and outside the model only what the root
-    may import. It is a root of the core library, so other packages can import it."""
+    may import, including modules of the domain. It is a root of the core library, so other packages can import it."""
     reached, external = root_import_closure(FINDER_ROOT)
-    assert [dependency for _, dependency in external if dependency.split(".")[0] not in ALLOWED_EXTERNAL_IMPORT_ROOTS
-            and dependency not in ALLOWED_EXTERNAL_IMPORT_MODULES] == []
+    assert [dependency for _, dependency in external if not allowed_dependency(dependency)] == []
     configuration = tomllib.loads((PACKAGE / "lakefile.toml").read_text())
     assert FINDER_ROOT in next(entry for entry in configuration["lean_lib"] if entry["name"] == CORE_LIBRARY)["roots"]
     finders = {module for module in library_modules() if is_finder_module(module)}

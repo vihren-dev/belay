@@ -1,14 +1,14 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
-public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import BelaySqliteDomain.Catalog.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.ExpressionRuns
 public import Belay.Sqlite.Model.Query.Eval.NestedQuery
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Steps.NestedCheck
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Bags.Exec -- shake: keep
 import Belay.Sqlite.Model.Query.Calm.OperandReadiness
 import Belay.Sqlite.Model.Query.Calm.QueryReadiness

@@ -3,12 +3,12 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 
 public section
 

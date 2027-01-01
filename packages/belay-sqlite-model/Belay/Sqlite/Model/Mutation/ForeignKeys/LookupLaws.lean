@@ -3,15 +3,15 @@ module
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Catalog.ParentChildLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
-import Belay.Sqlite.Model.Expressions.InProbeLaws
-import Belay.Sqlite.Model.Expressions.InValueLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
+import BelaySqliteDomain.Expressions.InValueLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentRowLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Resolution.Select.ExpressionResolutionLaws
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import BelaySqliteDomain.Resolution.Select.ExpressionResolutionLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 
 public section

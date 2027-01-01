@@ -4,13 +4,13 @@ public import Belay.Sqlite.Model.Execution.Claims.QueryOutputLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.Output
-public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 public import Belay.Sqlite.Model.Query.Exec
-public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+public import BelaySqliteDomain.Resolution.Select.CorrelatedQueryLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Forms.FormLaws
 import Belay.Sqlite.Model.Query.Calm.SelectResolutionLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.ScanLaws

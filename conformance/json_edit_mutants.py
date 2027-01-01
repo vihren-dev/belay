@@ -5,13 +5,13 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_json_edits`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-EDIT = SQLITE + "Values/Json/Edit.lean"
+EDIT = DOMAIN + "Values/Json/Edit.lean"
 """The edits at a path."""
-BUILD = SQLITE + "Values/Json/Build.lean"
+BUILD = DOMAIN + "Values/Json/Build.lean"
 """The functions that build or edit JSON text."""
-PATCH = SQLITE + "Values/Json/Patch.lean"
+PATCH = DOMAIN + "Values/Json/Patch.lean"
 """The merge patch, the pretty text and the error position."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -8,11 +8,11 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 import Belay.Sqlite.Model.Execution.Claims.ForeignKeyRunLaws
 import Belay.Sqlite.Model.Execution.State.StatementExecutionLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.DropKeyLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Ddl.SchemaLinkLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.DropKeyLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun

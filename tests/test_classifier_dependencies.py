@@ -48,7 +48,7 @@ def test_incomplete_classifier_report(tmp_path: Path) -> None:
     }
     with pytest.raises(ValueError, match="Check its imports and the source paths"):
         check_classifier(report)
-    for module in (EXEC, "Belay.Core.Nondeterminism.Exec"):
+    for module in (EXEC, "BelaySqliteDomain.Exec", "Belay.Core.Nondeterminism.Exec"):
         imports[:] = [module + ".Missing"]
         with pytest.raises(ValueError, match=r"Exec.Missing.*rebuild the report"):
             check_classifier(report)

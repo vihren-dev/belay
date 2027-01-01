@@ -2,11 +2,11 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStepLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-public import Belay.Sqlite.Model.Catalog.DropKeyLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.SchemaLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+public import BelaySqliteDomain.Catalog.DropKeyLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.SchemaLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Ddl.UniqueKeyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStepLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SchemaTriggers

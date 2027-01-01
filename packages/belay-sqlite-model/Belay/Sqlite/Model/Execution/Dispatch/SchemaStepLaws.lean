@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
-import Belay.Sqlite.Model.Catalog.SchemaLaws
+import BelaySqliteDomain.Catalog.SchemaLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
 

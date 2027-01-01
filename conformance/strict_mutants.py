@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_strict`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-STRICT_TYPES = SQLITE + "Catalog/DatabaseData.lean"
+STRICT_TYPES = DOMAIN + "Catalog/DatabaseData.lean"
 """Which values each strict type stores."""
-CATALOG = SQLITE + "Catalog/CatalogData.lean"
+CATALOG = DOMAIN + "Catalog/CatalogData.lean"
 """The affinity of a catalog column."""
 UPSERT_RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
 """The checks of one row of an INSERT with an `OR` algorithm or clauses."""

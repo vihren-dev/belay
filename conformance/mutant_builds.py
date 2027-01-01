@@ -1,9 +1,8 @@
 """Lake builds and classifications of the mutant copies of the model.
 
-`conformance.resolve_mutants.measure` copies the `belay-core`, `belay-sqlite-model` and `verifier-conformance`
-packages, builds the import closure of `VerifierConformance.Classify` in each copy, and runs a
-classification program with the copy. This module runs those commands with the pinned Lean
-toolchain and keeps one built base for each test process.
+`conformance.resolve_mutants.measure` copies the packages needed to build
+`VerifierConformance.Classify` and runs a classification program with the copy. This module
+runs those commands with the pinned Lean toolchain and keeps one built base for each test process.
 """
 
 from functools import cache
@@ -60,7 +59,7 @@ def built_base(repository: Path, lean: Path) -> Path:
     directory = TemporaryDirectory(prefix="resolve-mutants-base-")
     BASE_DIRECTORIES.append(directory)
     base = Path(directory.name)
-    for package in ("belay-core", "belay-sqlite-model", "verifier-conformance"):
+    for package in ("belay-core", "belay-sqlite-domain", "belay-sqlite-model", "verifier-conformance"):
         shutil.copytree(repository / "packages" / package, base / package,
                         ignore=shutil.ignore_patterns(".lake", "build"))
     build(base, lean)

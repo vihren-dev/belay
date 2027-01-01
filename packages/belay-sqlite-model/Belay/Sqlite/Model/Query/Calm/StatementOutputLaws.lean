@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.RowwiseLaws
+public import BelaySqliteDomain.Expressions.RowwiseLaws
 public import Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 public import Belay.Sqlite.Model.Query.Calm.PragmaRun
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
@@ -8,11 +8,11 @@ public import Belay.Sqlite.Model.Query.Eval.ExceptExecutionLaws
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.TwoStateLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Forms.FormLaws
 import Belay.Sqlite.Model.Query.Eval.SourceLaws
-import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
-import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
+import BelaySqliteDomain.Resolution.Ddl.PragmaLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
+import BelaySqliteDomain.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Eval.ExceptExecutionLaws

@@ -6,11 +6,11 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_clock`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 EXECUTION = SQLITE + "Execution/Dispatch/SqlExecution.lean"
 """The clock assignment with which a script runs."""
-FUNCTIONS = SQLITE + "Values/DateTime/Functions.lean"
+FUNCTIONS = DOMAIN + "Values/DateTime/Functions.lean"
 """The date and time functions, which give the time keywords their text."""
 STATEMENT = SQLITE + "Mutation/Writes/LiteralDomain.lean"
 """The cells of INSERT rows at a clock value."""

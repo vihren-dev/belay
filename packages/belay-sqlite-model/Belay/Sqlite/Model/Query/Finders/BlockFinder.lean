@@ -1,9 +1,10 @@
 module
 
+public import Belay.Sqlite.Model.Query.RowOrder
 public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
 public import Belay.Sqlite.Model.Certificates.Exec
 public import Belay.Sqlite.Model.Certificates.FinderProposals
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import Belay.Sqlite.Model.Query.Eval.PossibleSources
 import Belay.Sqlite.Model.Query.Eval.QueryOperations

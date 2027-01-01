@@ -6,9 +6,9 @@ public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Frame.ConnectionShelterLaws
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
-import Belay.Sqlite.Model.Values.Core.ValueLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Resolution.Select.SelectStatementLaws
+import BelaySqliteDomain.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWriteLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics

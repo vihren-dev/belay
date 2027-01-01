@@ -32,7 +32,7 @@ class Declaration(TypedDict):
 
 MODEL = "Belay.Sqlite.Model"
 """The model package prefix, including the root facade."""
-LIBRARIES = (MODEL, "Belay.Core")
+LIBRARIES = (MODEL, "BelaySqliteDomain", "Belay.Core")
 """Engine and shared libraries subject to the same executable proof boundary."""
 COMPILER_SUBSTITUTION_ATTRIBUTE = "csimp"
 """The compiler registration that makes an equality an executable proof under ADR 0036 D4.2."""

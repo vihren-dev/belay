@@ -1,13 +1,13 @@
 module
 
 public import Belay.Sqlite.Model.Bags.Exec -- shake: keep (ADR 0036 D4)
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
 import Belay.Sqlite.Model.Bags.RankLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.InProbeLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
 import all Belay.Sqlite.Model.Query.Eval.PossibleSources
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import all Belay.Sqlite.Model.Query.Eval.QueryOperations

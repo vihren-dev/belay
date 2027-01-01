@@ -18,8 +18,7 @@ from conformance.restriction_examples import EXAMPLES
 
 pytestmark = [pytest.mark.unit]
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = ROOT / "packages/belay-sqlite-model/Belay/Sqlite/Model"
-RESTRICTIONS = MODEL / "Resolution/Scope/Restrictions.lean"
+RESTRICTIONS = ROOT / "packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Scope/Restrictions.lean"
 """The owner of the restriction kinds, their ids and their registry categories."""
 
 

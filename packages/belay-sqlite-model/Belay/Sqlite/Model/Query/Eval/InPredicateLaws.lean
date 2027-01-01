@@ -1,14 +1,14 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.InValueLaws
+public import BelaySqliteDomain.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.SelectJoinRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
-public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
+public import BelaySqliteDomain.Resolution.Select.CorrelatedQueryLaws
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Expressions.InProbeLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Eval.PossibleSources

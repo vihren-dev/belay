@@ -3,7 +3,7 @@
 from conformance.authored_queries import QueryCase
 from conformance.authored_query_sources import TABLES
 from conformance.authored_subqueries import COLUMN_TYPE, SUBQUERY
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 UNCERTAIN_JOIN = QueryCase(
     "source-limit-join-uncertain", TABLES,
@@ -14,19 +14,19 @@ UNCERTAIN_JOIN = QueryCase(
 Joining on the uncertain column makes row survival depend on the LIMIT choice."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "cte_outer_scope_ignored": (SQLITE + "Resolution/Select/SourceExpansion.lean",
+    "cte_outer_scope_ignored": (DOMAIN + "Resolution/Select/SourceExpansion.lean",
         "        | some query => findCommonTable queries name fuel query.parent\n",
         "        | some query => none\n"),
-    "cte_recursion_not_registered": (SQLITE + "Resolution/Select/CommonTables.lean",
+    "cte_recursion_not_registered": (DOMAIN + "Resolution/Select/CommonTables.lean",
         "            recursive := state.recursive ++ [(index, copiedTerms.map Prod.snd)] }\n",
         "            recursive := state.recursive }\n"),
-    "source_sibling_binding": (SQLITE + "Resolution/Select/Subqueries.lean",
+    "source_sibling_binding": (DOMAIN + "Resolution/Select/Subqueries.lean",
         "  let derived := around.sourceIndexes.contains index\n",
         "  let derived := false\n"),
-    "source_affinity_lost": (SQLITE + "Resolution/Select/DerivedColumns.lean",
+    "source_affinity_lost": (DOMAIN + "Resolution/Select/DerivedColumns.lean",
         "    affinities := some (columns.map (·.affinity)),\n",
         "    affinities := some (columns.map (fun _ => none)),\n"),
-    "source_collation_lost": (SQLITE + "Resolution/Select/DerivedColumns.lean",
+    "source_collation_lost": (DOMAIN + "Resolution/Select/DerivedColumns.lean",
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := column.collation },\n",
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := .binary },\n"),
     "source_uncertainty_ignored": (SQLITE + "Query/Eval/PossibleSources.lean",

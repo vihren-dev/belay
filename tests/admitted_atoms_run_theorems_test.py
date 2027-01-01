@@ -43,7 +43,7 @@ example {profile : Profile} {database : Database} :
 
 
 def test_admitted_atoms_run_theorems(tmp_path: Path, lean_sysroot: Path,
-                                     lean_libraries: tuple[Path, Path]) -> None:
+                                     lean_libraries: tuple[Path, Path, Path]) -> None:
     """The Valid helpers retain all-execution formulas and use only standard axioms."""
     output = compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)
     reports = [line for line in output.splitlines() if "depends on axioms" in line]

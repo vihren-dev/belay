@@ -5,17 +5,17 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_date_functions`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-EVALUATION = SQLITE + "Expressions/ExprEval.lean"
+EVALUATION = DOMAIN + "Expressions/ExprEval.lean"
 """The value of an expression at the statement's clock value."""
-FUNCTIONS = SQLITE + "Values/DateTime/Functions.lean"
+FUNCTIONS = DOMAIN + "Values/DateTime/Functions.lean"
 """The values of the six functions."""
-STRFTIME = SQLITE + "Values/DateTime/Formatting.lean"
+STRFTIME = DOMAIN + "Values/DateTime/Formatting.lean"
 """The specifiers of `strftime`."""
-PARSE = SQLITE + "Values/DateTime/Core.lean"
+PARSE = DOMAIN + "Values/DateTime/Core.lean"
 """The text time values."""
-DATE_TIME = SQLITE + "Values/DateTime/Core.lean"
+DATE_TIME = DOMAIN + "Values/DateTime/Core.lean"
 """Numeric time values."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

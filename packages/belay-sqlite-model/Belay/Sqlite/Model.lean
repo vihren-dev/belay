@@ -1,16 +1,16 @@
 module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Bags
-public import Belay.Sqlite.Model.Catalog
+public import BelaySqliteDomain.Catalog
 public import Belay.Sqlite.Model.Certificates
 public import Belay.Sqlite.Model.Exec
 public import Belay.Sqlite.Model.Execution
-public import Belay.Sqlite.Model.Expressions
-public import Belay.Sqlite.Model.Forms
+public import BelaySqliteDomain.Expressions
+public import BelaySqliteDomain.Forms
 public import Belay.Sqlite.Model.Mutation
 public import Belay.Sqlite.Model.Query
-public import Belay.Sqlite.Model.Resolution
-public import Belay.Sqlite.Model.Values
+public import BelaySqliteDomain.Resolution
+public import BelaySqliteDomain.Values
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that

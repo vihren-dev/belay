@@ -107,10 +107,17 @@ def prove_all(terms: list[str], runtime: Path, directory: Path, *, cases: list[d
                                                 cases=cases[start:start + PROOF_BATCH]), starts))
 
 
+def runtime_lean_path(runtime: Path) -> str:
+    """Resolve the runtime's classifier and its model and domain imports for direct Lean calls."""
+    libraries = (".lake/build/lib/lean", "packages/belay-sqlite-model/.lake/build/lib/lean",
+                 "packages/belay-sqlite-domain/.lake/build/lib/lean")
+    return os.pathsep.join(str(runtime / path) for path in libraries)
+
+
 def kernel_check(runtime: Path, destination: Path) -> str:
     """Run the pinned Lean on a proof file over the runtime's modules and audit its axioms."""
     checked = subprocess.run([str(runtime / "lean/bin/lean"), str(destination)],
-                             env={**os.environ, "LEAN_PATH": os.pathsep.join(str(runtime / path) for path in (".lake/build/lib/lean", "packages/belay-sqlite-model/.lake/build/lib/lean"))},
+                             env={**os.environ, "LEAN_PATH": runtime_lean_path(runtime)},
                              capture_output=True, text=True, timeout=KERNEL_TIMEOUT_SECONDS)
     if checked.returncode:
         raise AssertionError(checked.stdout + checked.stderr)

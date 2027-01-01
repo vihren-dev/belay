@@ -69,7 +69,7 @@ def test_guide_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 def test_guide_query_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
     """The guide's "Queries as propositions" over one database (`Belay/Sqlite/Claims/Queries.lean`,
-    `Belay/Sqlite/Claims/QueryLaws.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/Execution/Claims/QueryOutputLaws.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
+    `Belay/Sqlite/Claims/QueryLaws.lean`, `BelaySqliteDomain/Resolution/Scope/Context.lean` and `Model/Execution/Claims/QueryOutputLaws.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
     with `LIMIT 1` and no `ORDER BY` holds for each result, `Empty` of an `EXCEPT` query (ADR 0019,
     D3) holds or fails by `decide`, a query that reads the clock satisfies
     none of the three, and a script that is not one read-only statement is an error at the term."""
@@ -79,7 +79,7 @@ def test_guide_query_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_sql_command_shows_tables(runtime_root: Path, tmp_path: Path) -> None:
-    """`#sql db r"..."` (`Belay/Sqlite/Program/Display.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/{Programs/Claims,Tooling/Counterexamples}/OutputTable.lean`):
+    """`#sql db r"..."` (`Belay/Sqlite/Program/Display.lean`, `BelaySqliteDomain/Resolution/Scope/Context.lean` and `Model/{Programs/Claims,Tooling/Counterexamples}/OutputTable.lean`):
     the guide's table of "A first example", and for each other output its text: the count of
     changed rows, the names of RETURNING columns, an error, a query without rows, NULL, REAL and
     BLOB cells, each result of a query that depends on the row order, the end of a run, and a

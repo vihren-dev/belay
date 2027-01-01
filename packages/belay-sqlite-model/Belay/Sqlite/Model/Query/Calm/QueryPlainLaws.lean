@@ -3,9 +3,9 @@ module
 public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Expressions.StructureLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.StructureLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import all Belay.Sqlite.Model.Query.Eval.QueryOperations

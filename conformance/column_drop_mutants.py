@@ -1,25 +1,25 @@
 """Mutants of ALTER TABLE DROP COLUMN: the checks of SQLite on the column, the schema tests after the edit, the
 rows and the guard of the run (ADR 0019, D4, part 3)."""
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "primary_key_drop_allowed": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "primary_key_drop_allowed": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "            if table.primaryKey.contains index || table.rowidAlias == some index then",
         "            if false then"),
-    "unique_drop_allowed": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "unique_drop_allowed": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "            else if table.inlineUnique.contains index then prepareError",
         "            else if false then prepareError"),
-    "last_column_drop_allowed": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "last_column_drop_allowed": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "            else if table.columns.length ≤ 1 then prepareError",
         "            else if false then prepareError"),
-    "index_reading_column_allowed": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "index_reading_column_allowed": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "    if definition.readsColumn target index then\n      if definition.exactNames",
         "    if false then\n      if definition.exactNames"),
-    "generated_dependency_ignored": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "generated_dependency_ignored": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "(if table.generatedReads index then [.generated] else [])",
         "[]"),
-    "check_dependency_ignored": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
+    "check_dependency_ignored": (DOMAIN + "Resolution/Ddl/ColumnChanges.lean",
         "(if (table.checksAfterDrop index).any (·.condition.readsColumn index) then [.checks] else [])",
         "[]"),
     "drop_loses_rows": (SQLITE + "Mutation/Ddl/CatalogChanges.lean",

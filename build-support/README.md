@@ -23,7 +23,7 @@ runs it in a sandbox and links the output at `build/api-reference`. These
 targets are separate from `conformance` and its closure. See the
 [API reference guide](../docs/development/api-reference.md).
 
-`theoremDependencies` reads the compiled core, model, codec, text, surface and
+`theoremDependencies` reads the compiled core, SQLite domain, model, codec, text, surface and
 conformance libraries. `just theorem-dependencies` writes an offline HTML
 browser and JSON graph at `build/theorem-dependencies`. The
 [dependency guide](../docs/development/theorem-dependencies.md) explains coverage, helper
@@ -55,7 +55,9 @@ repository layout that holds the outputs of the packages it requires. Lake
 replays those outputs and compiles only the package's own modules; the output
 is the package's Lake workspace. `tests.packages` checks that a workspace that
 requires an output compiles nothing. The packages are `corePackage`
-(`packages/belay-core`), `modelPackage`
+(`packages/belay-core`), `domainPackage`
+(`packages/belay-sqlite-domain`: shared SQLite values, syntax, catalog,
+expressions and resolution), `modelPackage`
 (`packages/belay-sqlite-model`: `Belay.Sqlite.Model` and its codec),
 `verifierConformance` (`packages/verifier-conformance`: the test-only conformance
 library and runner), `docTools` (`packages/public-doc-tools`: the documentation

@@ -6,8 +6,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.CatalogValidityLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.InsertProductionLaws

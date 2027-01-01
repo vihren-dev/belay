@@ -33,7 +33,7 @@ AFFINITIES = ["INTEGER", "NUMERIC", "REAL", "TEXT", "BLOB"]
 
 @pytest.mark.parametrize("version", ["3.51.0", "3.46.0"])
 def test_omitted_default_values(version: str, tmp_path: Path,
-        lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+        lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """fullCells evaluates omitted defaults and applies the delivered Value.store conversion,
     for each affinity of `AFFINITIES`.
 
@@ -81,7 +81,7 @@ open Belay.Sqlite.Model Lean
 @pytest.mark.parametrize("version", ["3.51.0", "3.46.0"])
 @pytest.mark.parametrize("negated", [False, True])
 def test_oversized_hex_default_prepare_error(version: str, negated: bool, tmp_path: Path,
-        lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+        lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """fullCells preserves SQLite's prepare error for an oversized hexadecimal default."""
     token = "0x1ffffffffffffffff"
     sql = ("-" if negated else "") + token

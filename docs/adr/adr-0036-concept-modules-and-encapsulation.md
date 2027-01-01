@@ -8,6 +8,17 @@ substitutions. The amendment takes effect on owner approval and merge.
 Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
 adds D2.4 and extends D4 and D5 to the shared Lean package on approval and merge.
 
+Proposed amendment, 2027-01-01. The [SQLite domain](../../packages/belay-sqlite-domain/README.md)
+owns Values, Forms, Catalog, Expressions and Resolution. Their module paths
+start with `BelaySqliteDomain`. Their declarations keep the
+`Belay.Sqlite.Model` namespace. The domain depends only on Lean.
+The shared list helpers in Support sit below both Catalog and Bags.
+Bags still owns the bag operations. Query combines the domain's row
+comparison laws with Bags to decide equality of row bags. The model
+can import individual domain modules. Other packages use the domain root
+or its Exec entry point. The concept graph and executable import checks
+span both packages. The law audit includes both sets of proof modules.
+
 Owner update, 2026-12-19. The declaration comparisons in D6.2 applied to the
 reorganization through Phase 4. The owner retired those checks after the last move.
 The [Phase 4 revision](https://github.com/vihren-dev/belay/tree/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf)

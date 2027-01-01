@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
 public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
 public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws

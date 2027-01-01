@@ -1,8 +1,8 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedCatalogStatementLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowAtomLaws

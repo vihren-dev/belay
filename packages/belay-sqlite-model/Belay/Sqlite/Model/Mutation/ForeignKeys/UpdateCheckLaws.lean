@@ -5,18 +5,18 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentRowLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowCoverageLaws
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
-public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
-import Belay.Sqlite.Model.Catalog.ParentChildLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Resolution.Exec
+import BelaySqliteDomain.Catalog.AddColumnReadLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.CatalogValidityLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.MutationBoundLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineInvariantLaws
 import Belay.Sqlite.Model.Mutation.Writes.UniqueKeyLookupLaws
 import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
-import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
+import BelaySqliteDomain.Resolution.Write.AssignmentLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState

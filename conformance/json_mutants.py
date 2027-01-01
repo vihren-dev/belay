@@ -6,9 +6,9 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_json`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-JSON = SQLITE + "Values/Json/"
+JSON = DOMAIN + "Values/Json/"
 """The JSON functions."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

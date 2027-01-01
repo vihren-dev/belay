@@ -9,7 +9,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Resolution.Write.SingleStatementLaws
+import BelaySqliteDomain.Resolution.Write.SingleStatementLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectAlternativesLaws

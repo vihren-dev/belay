@@ -5,8 +5,8 @@ import tomllib
 
 import pytest
 
-from tests.model_run_imports_test import import_closure
-from tests.test_concept_dag import CORE, PUBLIC_CORE, ROOT, core_problem, imports, tokens
+from tests.model_run_imports_test import import_closure, package_modules as source_modules
+from tests.test_concept_dag import CORE, DOMAIN, PUBLIC_CORE, PUBLIC_DOMAIN, ROOT, core_problem, imports, tokens
 from tools.sync_model_lakefile import package_modules
 
 PACKAGE = ROOT / "packages/belay-core"
@@ -39,6 +39,34 @@ def test_core_package() -> None:
                 exported[module].append(dependency)
     assert set(import_closure(graph, CORE)) == modules
     assert PUBLIC_CORE <= set(import_closure(exported, CORE))
+
+
+def test_domain_package() -> None:
+    """The standalone SQLite domain exposes a complete root and a law-free executable root."""
+    package = ROOT / "packages/belay-sqlite-domain"
+    config = tomllib.loads((package / "lakefile.toml").read_text())
+    assert config["name"] == "belaySqliteDomain"
+    assert not config.get("require"), "Keep package dependencies out of belay-sqlite-domain."
+    library, = config["lean_lib"]
+    assert library["name"] == DOMAIN
+    assert set(library["roots"]) == PUBLIC_DOMAIN
+    assert len(library["roots"]) == len(PUBLIC_DOMAIN)
+    modules = set(source_modules(package))
+    assert library["globs"] == sorted(modules)
+    assert PUBLIC_DOMAIN <= modules
+    graph: dict[str, list[str]] = {}
+    for module in modules:
+        source = (package / (module.replace(".", "/") + ".lean")).read_text()
+        graph[module] = []
+        for dependency, _, _ in imports(source):
+            if dependency.partition(".")[0] == "Init" or dependency == "Lean.Meta.Tactic.Simp.RegisterCommand":
+                continue
+            assert dependency in modules, f"{module} imports {dependency} outside the SQLite domain."
+            graph[module].append(dependency)
+    assert set(import_closure(graph, DOMAIN)) == modules
+    executable = import_closure(graph, DOMAIN + ".Exec")
+    assert {module for module in executable if module.endswith("Laws")} == set()
+    assert DOMAIN not in executable
 
 
 @pytest.mark.parametrize(("consumer", "statement", "error"), [

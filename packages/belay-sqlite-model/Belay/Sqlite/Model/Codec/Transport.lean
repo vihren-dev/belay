@@ -1,9 +1,9 @@
 module
 
-public import Belay.Sqlite.Model.Forms.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Forms.Exec -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep (ADR 0036 D4)
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Values.Exec -- shake: keep (ADR 0036 D4)
 public import Lean.Data.Json.FromToJson.Basic
 public import Lean.Expr
 public import Lean.Level
@@ -20,7 +20,7 @@ set_option doc.verso true
 Decoding constructs data. The kernel checks propositions about those values.
 
 This module uses {module}`Lean.ToExpr` and {module}`Lean.Data.Json.FromToJson.Basic`
-to encode the data defined in {module}`Belay.Sqlite.Model.Values.Core.Names`.
+to encode the data defined in {module}`BelaySqliteDomain.Values.Core.Names`.
 Programs that use the codec can import the executable definitions without the law modules. -/
 
 namespace Belay.Sqlite.Model

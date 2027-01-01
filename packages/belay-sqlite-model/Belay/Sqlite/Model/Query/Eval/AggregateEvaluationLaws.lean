@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+public import BelaySqliteDomain.Values.Exec -- shake: keep
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import all Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 

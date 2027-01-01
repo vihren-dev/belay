@@ -1,11 +1,11 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-public import Belay.Sqlite.Model.Catalog.ParentMapLaws
+public import BelaySqliteDomain.Catalog.AddColumnReadLaws
+public import BelaySqliteDomain.Catalog.ParentMapLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges

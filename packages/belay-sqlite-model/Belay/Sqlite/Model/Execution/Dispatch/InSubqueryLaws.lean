@@ -1,10 +1,10 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-public import Belay.Sqlite.Model.Expressions.InValueLaws
-public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
-public import Belay.Sqlite.Model.Resolution.Select.ExpressionResolutionLaws -- shake: keep (Verso references to comparison affinity)
-import Belay.Sqlite.Model.Expressions.InProbeLaws
+public import BelaySqliteDomain.Expressions.InValueLaws
+public import BelaySqliteDomain.Resolution.Select.CorrelatedQueryLaws
+public import BelaySqliteDomain.Resolution.Select.ExpressionResolutionLaws -- shake: keep (Verso references to comparison affinity)
+import BelaySqliteDomain.Expressions.InProbeLaws
 import Belay.Sqlite.Model.Query.Calm.SelectResolutionLaws
 import Belay.Sqlite.Model.Query.Eval.InPredicateLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws

@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Query.RowOrder
 public import Belay.Sqlite.Model.Query.Calm.NestedReadiness
 public import Belay.Sqlite.Model.Query.Eval.ExpressionRuns
 public import Belay.Sqlite.Model.Query.Eval.NestedExecution

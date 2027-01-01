@@ -1,20 +1,20 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.KeyReadLaws
+public import BelaySqliteDomain.Catalog.KeyReadLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.SqlState
-public import Belay.Sqlite.Model.Expressions.StructureLaws
+public import BelaySqliteDomain.Expressions.StructureLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
-public import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
-import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.IndexSupportLaws
+public import BelaySqliteDomain.Resolution.Write.BackfillLaws
+import BelaySqliteDomain.Catalog.AddColumnLookupLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
-import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
-import Belay.Sqlite.Model.Values.Core.ValueLaws
+import BelaySqliteDomain.Resolution.Write.AssignmentLaws
+import BelaySqliteDomain.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AddColumnPlainStepLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.CatalogChangeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep

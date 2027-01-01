@@ -5,13 +5,13 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_subqueries`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-EVALUATION = SQLITE + "Expressions/ExprEval.lean"
+EVALUATION = DOMAIN + "Expressions/ExprEval.lean"
 """The evaluation of expressions, with `IN` of a subquery and the scalar subquery."""
 SUBQUERIES = SQLITE + "Query/Eval/PossibleSources.lean"
 """The run of a subquery for an outer row."""
-SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
+SCOPE = DOMAIN + "Resolution/Scope/Bindings.lean"
 """The resolution of names over the scopes of a query and the queries around it."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

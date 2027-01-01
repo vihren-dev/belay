@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 
 public section

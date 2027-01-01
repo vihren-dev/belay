@@ -1,5 +1,5 @@
 # Check authored public documentation without adding tools to the conformance runtime.
-{ pkgs, leanToolchain, inventoryTools, docTools, corePackage, modelPackage }:
+{ pkgs, leanToolchain, inventoryTools, docTools, corePackage, domainPackage, modelPackage }:
 pkgs.stdenv.mkDerivation {
   pname = "belay-public-documentation";
   version = "1";
@@ -10,8 +10,9 @@ pkgs.stdenv.mkDerivation {
   buildPhase = ''
     mkdir -p packages
     cp -R ${corePackage} packages/belay-core
+    cp -R ${domainPackage} packages/belay-sqlite-domain
     cp -R ${modelPackage} packages/belay-sqlite-model
-    export LEAN_PATH=${modelPackage}/.lake/build/lib/lean
+    export LEAN_PATH=${modelPackage}/.lake/build/lib/lean:${domainPackage}/.lake/build/lib/lean
     python3 ${inventoryTools}/tools/public_doc_inventory.py --root "$PWD" \
       --lean ${leanToolchain}/bin/lean --tools ${docTools} --output "$PWD/build/public-doc-inventory.json"
   '';

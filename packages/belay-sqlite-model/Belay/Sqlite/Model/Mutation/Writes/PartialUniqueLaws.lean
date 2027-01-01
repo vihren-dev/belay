@@ -3,9 +3,9 @@ module
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Expressions.InProbeLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
 import Belay.Sqlite.Model.Mutation.Writes.UniqueKeyLookupLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain

@@ -57,7 +57,7 @@ def native_prepares(version: str, sql: str, directory: Path) -> bool:
 
 @pytest.mark.parametrize("version", ["3.51.0", "3.46.0"])
 def test_default_preparation_boundary(version: str, tmp_path: Path, lean_sysroot: Path,
-        lean_libraries: tuple[Path, Path]) -> None:
+        lean_libraries: tuple[Path, Path, Path]) -> None:
     """Our constant predicate and ADD resolver preserve native preparation success, for each
     case of `CASES`; one Lean program checks all of them.
 

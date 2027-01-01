@@ -1,8 +1,8 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Catalog.Exec -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Execution.State.SqlState
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep (ADR 0036 D4)
 import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution -- shake: keep (Verso reference to runSqlFrom)
 import Belay.Sqlite.Model.Query.Exec -- shake: keep (ADR 0036 D4)
 

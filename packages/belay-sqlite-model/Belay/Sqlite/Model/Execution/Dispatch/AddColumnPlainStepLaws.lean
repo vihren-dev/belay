@@ -6,8 +6,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
-import Belay.Sqlite.Model.Resolution.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+import BelaySqliteDomain.Resolution.Ddl.AddColumnLaws
+import BelaySqliteDomain.Resolution.Ddl.StatementArmsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.CatalogChangeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.CreateObjectLaws

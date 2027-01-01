@@ -6,7 +6,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
 import Belay.Sqlite.Model.Bags.ChoiceLaws
-import Belay.Sqlite.Model.Expressions.InProbeLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
 import all Belay.Sqlite.Model.Query.Eval.AggregateRulesLaws
 import all Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation

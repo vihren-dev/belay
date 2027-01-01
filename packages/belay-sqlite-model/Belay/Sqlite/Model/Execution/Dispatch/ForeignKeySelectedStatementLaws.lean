@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import BelaySqliteDomain.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatements
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws

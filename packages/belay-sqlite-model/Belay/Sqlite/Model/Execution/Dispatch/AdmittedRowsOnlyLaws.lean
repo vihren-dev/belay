@@ -1,11 +1,11 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.DropShapeLaws
+public import BelaySqliteDomain.Catalog.DropShapeLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws

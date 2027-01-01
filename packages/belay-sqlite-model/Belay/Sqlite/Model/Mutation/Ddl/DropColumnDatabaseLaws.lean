@@ -1,17 +1,17 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.ParentMapLaws
-public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import BelaySqliteDomain.Catalog.ParentMapLaws
+public import BelaySqliteDomain.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
-public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
-import Belay.Sqlite.Model.Catalog.ParentChildLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Resolution.Ddl.ColumnDropShapeLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineForeignKeyLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
+import BelaySqliteDomain.Resolution.Ddl.ColumnDropKeyLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 

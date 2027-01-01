@@ -10,31 +10,28 @@ import pytest
 from tests.model_run_imports_test import import_closure, skipped_token_end
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-"""The repository that contains the maintained Lean packages."""
 PACKAGE_ROOTS: dict[str, str] = {
     "belay-core": "Belay.Core",
+    "belay-sqlite-domain": "BelaySqliteDomain",
     "belay-sqlite-model": "Belay.Sqlite.Model",
     "verifier-conformance": "VerifierConformance",
     "belay": "Belay.Sqlite",
 }
-"""The module trees whose directory edges the test checks."""
 CORE = PACKAGE_ROOTS["belay-core"]
-"""The engine-independent package root."""
 PUBLIC_CORE = frozenset({CORE, CORE + ".Nondeterminism", CORE + ".Nondeterminism.Exec",
                          CORE + ".Effects", CORE + ".Effects.Exec"})
 """Only these shared modules are available across packages."""
+DOMAIN = PACKAGE_ROOTS["belay-sqlite-domain"]
+PUBLIC_DOMAIN = frozenset({DOMAIN, DOMAIN + ".Exec"})
+"""The domain entrypoints available to clients outside the domain and model packages."""
 MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
-"""The only package allowed to depend on internal model modules."""
 PUBLIC_MODEL = frozenset({MODEL, MODEL + ".Exec", MODEL + ".Finders", MODEL + ".Codec"})
 """Stable model entrypoints used by external clients."""
 CONSUMER_TREES: tuple[str, ...] = ("packages", "examples", "tests", "conformance", "skills", "tools")
 """Top-level repository trees scanned for maintained Lean consumer files."""
 SKIPPED_DIRECTORIES: frozenset[str] = frozenset({"build"})
-"""Non-hidden directory names excluded while walking Lean consumer trees."""
 TOKEN: re.Pattern[str] = re.compile(r"(?:«[^»]+»|[\w'!?]+)(?:\.(?:«[^»]+»|[\w'!?]+))*|\S")
-"""One module name, header keyword, or punctuation token."""
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(10)]
-"""All checks use only repository sources."""
 
 
 def tokens(source: str) -> Iterator[str]:
@@ -150,11 +147,14 @@ def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
     problems: list[str] = []
     for path in consumer_sources():
         relative = path.relative_to(ROOT)
+        package = relative.parts[1] if relative.parts[0] == "packages" else ""
         module = ".".join(relative.with_suffix("").parts[2:]) if relative.parts[0] == "packages" else str(relative)
         for dep, public, private in imports(path.read_text()):
-            if (relative.parts[:2] != ("packages", "belay-sqlite-model")
-                    and dep.startswith(MODEL + ".") and dep not in PUBLIC_MODEL):
+            if package != "belay-sqlite-model" and dep.startswith(MODEL + ".") and dep not in PUBLIC_MODEL:
                 problems.append(f"{relative} imports {dep} instead of a public model root")
+            if (package not in {"belay-sqlite-domain", "belay-sqlite-model"}
+                    and dep.startswith(DOMAIN + ".") and dep not in PUBLIC_DOMAIN):
+                problems.append(f"{relative} imports {dep} instead of a public domain root")
             problem = core_problem(relative, dep, public, private) or internal_problem(module, dep, public)
             if problem:
                 problems.append(problem)

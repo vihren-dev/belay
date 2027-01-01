@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedWriteReadinessLaws
@@ -17,7 +17,7 @@ import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 
 import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
 

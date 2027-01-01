@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep (ADR 0036 D4)
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep (ADR 0036 D4)
 
 public section
 

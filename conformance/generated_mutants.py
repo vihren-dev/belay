@@ -5,13 +5,13 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_generated`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 ROW_UPDATE = SQLITE + "Mutation/Writes/RowMutation.lean"
 """The new row of an UPDATE."""
 NATIVE = "verifier-conformance/VerifierConformance/ColumnNative.lean"
 """The `hidden` value that the harness compares with `PRAGMA table_xinfo`."""
-WRITES = SQLITE + "Resolution/Write/Assignments.lean"
+WRITES = DOMAIN + "Resolution/Write/Assignments.lean"
 """The column list of an INSERT."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

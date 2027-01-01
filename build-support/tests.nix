@@ -9,6 +9,8 @@
 }:
 let
   fs = pkgs.lib.fileset;
+  leanSources = package: let path = root + "/packages/${package}"; in
+    fs.difference (fs.fileFilter (file: file.hasExt "lean") path) (fs.maybeMissing (path + "/.lake"));
   sources = import ./sources.nix { inherit (pkgs) lib; inherit root; };
   # The C of the parser library at `parser/` of the surface root: Lake replays the text package
   # there, and its lakefile reaches the C by `../../parser` (ADR 0023, D2).
@@ -61,6 +63,7 @@ let
     ln -s ${surfacePackage} "$out/packages/belay"
     ln -s ${textPackage} "$out/packages/belay-sqlite-text"
     ln -s ${leanPackages."packages/belay-core"} "$out/packages/belay-core"
+    ln -s ${leanPackages."packages/belay-sqlite-domain"} "$out/packages/belay-sqlite-domain"
     ln -s ${modelPackage} "$out/packages/belay-sqlite-model"
     ln -s ${parserSources} "$out/parser"
     # The files of the top-level package, at their paths in the repository: the tests of a
@@ -161,9 +164,8 @@ in {
   surfaceSelect = surfaceSuite "surfaceSelect";
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
-    # The ownership test uses the bare compiler on the model and its core dependency.
-    inputs = map (path: fs.difference (fs.fileFilter (file: file.hasExt "lean") path)
-      (fs.maybeMissing (path + "/.lake"))) [ (root + /packages/belay-core) (root + /packages/belay-sqlite-model) ];
+    # The ownership test uses the bare compiler on the model and its dependencies.
+    inputs = map leanSources [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" ];
     runtime = packageRoot;
   };
   documentation = suite "documentation" {
@@ -186,9 +188,8 @@ in {
   modelExamples = suite "modelExamples" {
     inputs = [ (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "toml") (root + /tests/model))
       (root + /tests/test_concept_dag.py) (root + /tests/model_run_imports_test.py)
-      (root + /tests/model_finder_imports_test.py) ] ++ map (path:
-        fs.difference (fs.fileFilter (file: file.hasExt "lean") path) (fs.maybeMissing (path + "/.lake")))
-        [ (root + /packages/belay-core) (root + /packages/belay-sqlite-model) (root + /packages/verifier-conformance) ];
+      (root + /tests/model_finder_imports_test.py) ]
+      ++ map leanSources [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" "verifier-conformance" ];
     runtime = modelExamplesPackage;
   };
 } // import ./conformance-test-suites.nix {

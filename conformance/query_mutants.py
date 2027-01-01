@@ -8,24 +8,24 @@ cases of `conformance.authored_queries`. A removed prepare error becomes a model
 restriction or lets the query run, so the case no longer agrees.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-OPERATORS = SQLITE + "Expressions/Operations.lean"
+OPERATORS = DOMAIN + "Expressions/Operations.lean"
 """The Expressions level: the comparison operators and the collations."""
 EVALUATION = SQLITE + "Query/Eval/QueryEvaluation.lean"
 """The Expressions and Queries levels: evaluation and the query steps."""
-EXPRESSIONS = SQLITE + "Resolution/Select/Operands.lean"
+EXPRESSIONS = DOMAIN + "Resolution/Select/Operands.lean"
 """The resolution of query expressions."""
-FORMS = SQLITE + "Resolution/Select/FunctionCalls.lean"
+FORMS = DOMAIN + "Resolution/Select/FunctionCalls.lean"
 """The call and condition forms of expression resolution."""
-TABLE_REFERENCES = SQLITE + "Resolution/Select/Sources.lean"
+TABLE_REFERENCES = DOMAIN + "Resolution/Select/Sources.lean"
 """The resolution of the tables of FROM."""
-ORDER_TERMS = SQLITE + "Resolution/Select/QueryBody.lean"
+ORDER_TERMS = DOMAIN + "Resolution/Select/QueryBody.lean"
 """The resolution of the ORDER BY terms of a query."""
 
 RESULTS = SQLITE + "Query/Eval/QueryOutputs.lean"
 """The records, the sort and the window of a query."""
-GROUPING = SQLITE + "Resolution/Select/Aggregates.lean"
+GROUPING = DOMAIN + "Resolution/Select/Aggregates.lean"
 """The aggregates and the grouping terms of a query."""
 
 COMPARISON_SOURCES = {OPERATORS}

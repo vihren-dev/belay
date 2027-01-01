@@ -6,9 +6,9 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowCoverageLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
-import Belay.Sqlite.Model.Catalog.ParentChildLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.DeleteCounterLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.InsertCounterLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateCheckLaws

@@ -3,11 +3,11 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.Coverage
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 import all Belay.Sqlite.Model.Execution.Frame.ScriptRunPositionsLaws
-import all Belay.Sqlite.Model.Resolution.Write.SingleStatementLaws
-import all Belay.Sqlite.Model.Resolution.Write.InsertQueries
+import all BelaySqliteDomain.Resolution.Write.SingleStatementLaws
+import all BelaySqliteDomain.Resolution.Write.InsertQueries
 import all Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
-import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all BelaySqliteDomain.Resolution.Scope.Context
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun

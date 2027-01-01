@@ -4,12 +4,12 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Frame.ConnectionStateLaws
 public import Belay.Sqlite.Model.Execution.State.SqlState
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
 import all Belay.Sqlite.Model.Execution.Claims.BodyConformanceLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyEngineLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
@@ -21,7 +21,7 @@ import all Belay.Sqlite.Model.Execution.Frame.ConnectionStateLaws
 import all Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 
 import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
 

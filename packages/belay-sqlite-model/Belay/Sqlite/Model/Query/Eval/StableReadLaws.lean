@@ -1,17 +1,17 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.ContextLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
-import all Belay.Sqlite.Model.Expressions.StructureLaws
+import all BelaySqliteDomain.Expressions.StructureLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import all Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
-import all Belay.Sqlite.Model.Resolution.Select.QueryBody
-import all Belay.Sqlite.Model.Resolution.Write.StableSelfReads
+import all BelaySqliteDomain.Resolution.Select.QueryBody
+import all BelaySqliteDomain.Resolution.Write.StableSelfReads
 
 public section
 
