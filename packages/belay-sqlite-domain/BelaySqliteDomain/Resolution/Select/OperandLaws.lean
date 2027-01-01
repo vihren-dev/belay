@@ -28,6 +28,10 @@ namespace Belay.Sqlite.Model
 
 variable (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (misuse : Bool)
 
+/-- Finalizing a branch preserves its result. The visit changes only the log. -/
+@[traced_drop] private theorem resolveOperandTraced.finish_drop (written : Syntax.Expr) (step : Traced ValueIssue Operand) :
+    (resolveOperandTraced.finish scope written step).drop = step.drop := by rfl
+
 /-- For every unqualified name: it is the operand of its name when the scope has one column of it,
 and otherwise a model restriction for a rowid name, a text literal for a double-quoted name when
 {lit}`dqs` is on, the integer of an unquoted {lit}`TRUE` or {lit}`FALSE`, or SQLite's error. Proof sketch: unfold the definitions, push the projection through the monad with {lit}`traced_drop`, and split on the cases of the arm. -/
@@ -330,5 +334,18 @@ sides are the same function. Proof sketch: the definition. -/
 theorem resolveOperandTraced_drop (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (misuse : Bool)
     (expression : Syntax.Expr) :
     (resolveOperandTraced dqs scope shapes misuse expression).drop = resolveOperand dqs scope shapes misuse expression := by rfl
+
+/-- For every successful operand resolution the last visit retains the
+original expression, its scope, the actual resolved expression and affinity.
+Proof sketch: split the expression cases and apply the successful visit rule to each arm. -/
+theorem resolveOperandTraced_last (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes)
+    (misuse : Bool) (written : Syntax.Expr) (bound : Operand)
+    (ok : (resolveOperandTraced dqs scope shapes misuse written).drop = .ok bound) :
+    (resolveOperandTraced dqs scope shapes misuse written).log.toList.getLast? =
+      some ⟨[], .operand scope written bound⟩ := by
+  unfold resolveOperandTraced at ok ⊢
+  cases written <;> try exact Traced.last_retain _ _ _ ok
+  rename_i operand
+  cases operand <;> exact Traced.last_retain _ _ _ ok
 
 end Belay.Sqlite.Model

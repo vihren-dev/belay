@@ -21,6 +21,51 @@ trace and the resolved statement agree by construction. -/
 
 namespace Belay.Sqlite.Model
 
+/-- An operation before and after resolution, in the scope that resolved it.
+A query records the actual slot list. It can include calls that only
+{lit}`HAVING` and {lit}`ORDER BY` use. -/
+inductive ResolutionFact where
+  /-- A written operand and its value and affinity before an enclosing rewrite.
+  For example, a unary plus can disappear from the value. -/
+  | operand (scope : Scope) (written : Syntax.Expr) (bound : Operand)
+  /-- Destination positions in input order for VALUES and INSERT SELECT.
+  Omitted column lists use writable positions in table order. -/
+  | insertion (scope : Scope) (table : Identifier) (written : Option (List Identifier)) (positions : List Nat)
+  /-- One query block with its written aggregate slots and completed grouping,
+  comparison and representative decisions. Direct output calls stay in the columns. -/
+  | block (scope : Scope) (written : Syntax.Subquery) (calls : List Syntax.Expr) (bound : Resolved.Query)
+
+/-- One visit in the expanded resolver tree. Use the list position as the visit
+identity. Several visits can have the same path, for example in a copied view. -/
+structure ResolutionVisit where
+  /-- Path in the expanded scope before name diagnostics are moved to a use site. -/
+  path : List Nat
+  /-- The written and resolved operation at this visit. -/
+  fact : ResolutionFact
+
+/-- The order and nesting of resolution visits. Joining two logs or entering a
+child takes constant work. Only a client that reads visits constructs the paths. -/
+inductive VisitLog where
+  /-- No evidence, for example on an immediate refusal. -/
+  | empty
+  /-- One completed operation in the current scope. -/
+  | one (fact : ResolutionFact)
+  /-- The visits of two consecutive steps, in order. -/
+  | append (first second : VisitLog)
+  /-- All visits of a child under the given path. -/
+  | under (path : List Nat) (child : VisitLog)
+
+/-- Collect the visits in order before a given suffix. Carry the path in
+reverse order to share the enclosing path through both branches. -/
+def VisitLog.collect (path : List Nat) (tail : List ResolutionVisit) : VisitLog → List ResolutionVisit
+  | .empty => tail
+  | .one fact => ⟨path.reverse, fact⟩ :: tail
+  | .append left right => left.collect path (right.collect path tail)
+  | .under steps child => child.collect (steps.reverse ++ path) tail
+
+/-- List the visits of a whole resolution in expanded scope order. -/
+def VisitLog.toList (log : VisitLog) : List ResolutionVisit := log.collect [] []
+
 /-- A computation that fails with {lit}`ε` or gives an {lit}`α`, and records name occurrences on
 the way. After a failure the trace holds the occurrences recorded before it. -/
 structure Traced (ε α : Type) where
@@ -28,6 +73,8 @@ structure Traced (ε α : Type) where
   drop : Except ε α
   /-- The occurrences recorded, in the order in which the resolver reached them. -/
   trace : NameTrace
+  /-- Successful visits in resolution order. For an operation without evidence use {name}`VisitLog.empty`. -/
+  log : VisitLog
 
 /-- Prefix the path of an occurrence. -/
 def NameOccurrence.under (prefix_ : List Nat) (occurrence : NameOccurrence) : NameOccurrence :=
@@ -36,18 +83,27 @@ def NameOccurrence.under (prefix_ : List Nat) (occurrence : NameOccurrence) : Na
 namespace Traced
 variable {ε ε' α β : Type}
 
+/-- Record the actual result of a successful operation after its children.
+A failed operation contributes no visit of its own. Its children remain available. -/
+def retain (fact : α → ResolutionFact) (step : Traced ε α) : Traced ε α :=
+  { step with log := match step.drop with
+      | .ok value => .append step.log (.one (fact value))
+      | .error _ => step.log }
+
 /-- A success with no occurrence. -/
-def ok (value : α) : Traced ε α := ⟨.ok value, []⟩
+def ok (value : α) : Traced ε α := ⟨.ok value, [], .empty⟩
 
 /-- A failure with no occurrence. -/
-def error (issue : ε) : Traced ε α := ⟨.error issue, []⟩
+def error (issue : ε) : Traced ε α := ⟨.error issue, [], .empty⟩
 
 /-- Run a computation, then the one that its value selects, keeping both traces; after a failure
 the second does not run. -/
 protected def bind (first : Traced ε α) (next : α → Traced ε β) : Traced ε β :=
   match first.drop with
-  | .error issue => ⟨.error issue, first.trace⟩
-  | .ok value => ⟨(next value).drop, first.trace ++ (next value).trace⟩
+  | .error issue => ⟨.error issue, first.trace, first.log⟩
+  | .ok value =>
+    let rest := next value
+    ⟨rest.drop, first.trace ++ rest.trace, .append first.log rest.log⟩
 
 /-- The traced computations form a monad: {lit}`bind` joins the traces in order, and a failure ends the
 computation with the trace so far. -/
@@ -58,8 +114,10 @@ instance : Monad (Traced ε) where
 /-- Recover from a failure; the trace of the failed computation stays. -/
 protected def tryCatch (first : Traced ε α) (handler : ε → Traced ε α) : Traced ε α :=
   match first.drop with
-  | .error issue => ⟨(handler issue).drop, first.trace ++ (handler issue).trace⟩
-  | .ok value => ⟨.ok value, first.trace⟩
+  | .error issue =>
+    let rest := handler issue
+    ⟨rest.drop, first.trace ++ rest.trace, .append first.log rest.log⟩
+  | .ok value => ⟨.ok value, first.trace, first.log⟩
 
 /-- A traced computation can throw an issue and recover from it; the trace of the failed part stays. -/
 instance : MonadExceptOf ε (Traced ε) where
@@ -67,24 +125,24 @@ instance : MonadExceptOf ε (Traced ε) where
   tryCatch := Traced.tryCatch
 
 /-- A computation without a trace, such as a lookup that decides no name. -/
-def lift (result : Except ε α) : Traced ε α := ⟨result, []⟩
+def lift (result : Except ε α) : Traced ε α := ⟨result, [], .empty⟩
 
 /-- A result without a trace can run inside a traced computation. -/
 instance : MonadLift (Except ε) (Traced ε) := ⟨Traced.lift⟩
 
 /-- Record one occurrence. -/
-def record (occurrence : NameOccurrence) : Traced ε Unit := ⟨.ok (), [occurrence]⟩
+def record (occurrence : NameOccurrence) : Traced ε Unit := ⟨.ok (), [occurrence], .empty⟩
 
 /-- Record several occurrences, in order. -/
-def recordAll (occurrences : NameTrace) : Traced ε Unit := ⟨.ok (), occurrences⟩
+def recordAll (occurrences : NameTrace) : Traced ε Unit := ⟨.ok (), occurrences, .empty⟩
 
 /-- Change the type of the failure; the trace stays. -/
 def mapError (change : ε → ε') (computation : Traced ε α) : Traced ε' α :=
-  ⟨computation.drop.mapError change, computation.trace⟩
+  ⟨computation.drop.mapError change, computation.trace, computation.log⟩
 
 /-- Change the value; the trace stays. -/
 protected def map (change : α → β) (computation : Traced ε α) : Traced ε β :=
-  ⟨computation.drop.map change, computation.trace⟩
+  ⟨computation.drop.map change, computation.trace, computation.log⟩
 
 /-- Failures that carry node paths, so that a computation of a child can be moved below the
 node of its parent. -/
@@ -95,11 +153,13 @@ class Underable (ε : Type) where
 /-- Move a computation below a child node: the paths of its failure and of its occurrences get the
 prefix of the child. -/
 def under [Underable ε] (prefix_ : List Nat) (computation : Traced ε α) : Traced ε α :=
-  ⟨computation.drop.mapError (Underable.under prefix_), computation.trace.map (NameOccurrence.under prefix_)⟩
+  ⟨computation.drop.mapError (Underable.under prefix_), computation.trace.map (NameOccurrence.under prefix_),
+    .under prefix_ computation.log⟩
 
 /-- Move the occurrences below a child node and keep the failure as it is. -/
 def underTrace (prefix_ : List Nat) (computation : Traced ε α) : Traced ε α :=
-  ⟨computation.drop, computation.trace.map (NameOccurrence.under prefix_)⟩
+  ⟨computation.drop, computation.trace.map (NameOccurrence.under prefix_),
+    .under prefix_ computation.log⟩
 
 end Traced
 
@@ -112,16 +172,16 @@ names only when it is the one that fails. -/
 def Traced.keepOnFailure (computation : Traced ε α) : Traced ε α :=
   ⟨computation.drop, match computation.drop with
     | .ok _ => []
-    | .error _ => computation.trace⟩
+    | .error _ => computation.trace, computation.log⟩
 
 /-- Change every occurrence of a computation; the result stays. A resolver moves the occurrences of
 a copy of a query back to the place of the written query this way. -/
 def Traced.mapOccurrences (change : NameOccurrence → NameOccurrence) (computation : Traced ε α) : Traced ε α :=
-  ⟨computation.drop, computation.trace.map change⟩
+  ⟨computation.drop, computation.trace.map change, computation.log⟩
 
 /-- Give each name of the occurrences once ({name}`NameTrace.settled`); the result stays. -/
 def Traced.settle (computation : Traced ε α) : Traced ε α :=
-  ⟨computation.drop, computation.trace.settled⟩
+  ⟨computation.drop, computation.trace.settled, computation.log⟩
 
 /-- Run a traced step on each item in order and collect the values; the first failure ends the run and
 the trace holds the occurrences of the items up to it. This is {lit}`List.mapM` with a traced step. -/

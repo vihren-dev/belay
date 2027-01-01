@@ -165,6 +165,16 @@ def Syntax.Statement.needsDestination : Syntax.Statement → Bool
   | .delete _ _ _ _ _ schema => schema.isSome
   | .select .. | .begin .. | .commit | .rollback => false
 
+/-- Resolve one statement with the same destination check and name diagnostics
+as the ordinary resolver. Keep the visits from this run, even on failure.
+A statement that needs another schema fails before the first visit. -/
+def resolveWithEvidence (context : ResolveContext) (state : ResolveState) (statement : Syntax.Statement) :
+    Traced NodeRestriction (Resolved.Statement × ResolveState) :=
+  if statement.needsDestination then .error ⟨[], .currentSchema⟩
+  else
+    let run := resolveStatementRun context state statement
+    { run with trace := run.trace.withConstraints state.catalog }
+
 /-- Resolve one statement against the state and give the names that the resolver decided: the result
 of {lit}`resolveStatement` and the trace of the run ({name}`resolveStatementRun`) with the
 constraints of the columns from the catalog ({name}`NameTrace.withConstraints`). The trace is also given

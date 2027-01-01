@@ -19,6 +19,7 @@ class Module(TypedDict):
 PACKAGES = {
     "belay-core": "Belay",
     "belay-sqlite-domain": "BelaySqliteDomain",
+    "belay-sqlite": "BelaySqlite",
     "belay-sqlite-model": "Belay",
     "belay-sqlite-text": "Belay",
     "belay": "Belay",

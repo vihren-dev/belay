@@ -36,6 +36,11 @@ let
   };
 in rec {
   inherit leanToolchain sources corePackage domainPackage;
+  sqlitePackage = leanPackage {
+    pname = "belay-sqlite"; directory = "packages/belay-sqlite"; source = sources.sqlite;
+    requires = { "packages/belay-sqlite-domain" = domainPackage; };
+    failOnWarnings = true; targets = [ "BelaySqlite" ];
+  };
   modelPackage = leanPackage {
     pname = "belay-sqlite-model"; directory = "packages/belay-sqlite-model"; source = sources.model;
     failOnWarnings = true;
@@ -59,10 +64,10 @@ in rec {
   };
   apiReference = import ./api-reference-links.nix { inherit pkgs; base = apiReferenceBase; revision = referenceRevision; };
   publicDocumentation = import ./public-documentation.nix {
-    inherit pkgs leanToolchain inventoryTools docTools corePackage domainPackage modelPackage;
+    inherit pkgs leanToolchain inventoryTools docTools corePackage domainPackage modelPackage sqlitePackage;
   };
   theoremDependencies = import ./theorem-dependencies.nix {
-    inherit pkgs leanToolchain dependencyTools corePackage domainPackage modelPackage textPackage
+    inherit pkgs leanToolchain dependencyTools corePackage domainPackage sqlitePackage modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
   };
   unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies
@@ -95,14 +100,12 @@ in rec {
   # The binding of the parser library and the translation of SQL text, below the surface
   # (ADR 0016, D2, amended). Lake compiles the parser's C from `parser/` (ADR 0023).
   textPackage = leanPackage {
-    pname = "belay-sqlite-text";
+    pname = "belay-sqlite-text"; directory = "packages/belay-sqlite-text"; source = sources.text;
     failOnWarnings = true;
-    directory = "packages/belay-sqlite-text";
-    source = sources.text;
     # Lake loads these shared libraries for consumers of the translation program.
     targets = [ "BelaySqliteText" "BelaySqliteText:shared" "parserLibrary:shared" "belay-sqlite-translate" ];
-    requires = modelDependencies // { "packages/belay-sqlite-model" = modelPackage; };
-    sharedRequires = [ "packages/belay-sqlite-model" ];
+    requires = { "packages/belay-sqlite-domain" = domainPackage; };
+    sharedRequires = [ "packages/belay-sqlite-domain" ];
     executables = true;
     extraSources.parser = sources.parser;
     # Lake compiles the parser's C with the Lean toolchain; the build has no other C compiler.
@@ -164,6 +167,7 @@ in rec {
   };
   # The replay suite reconstructs the package layout.
   leanPackages = modelDependencies // {
+    "packages/belay-sqlite" = sqlitePackage;
     "packages/belay-sqlite-model" = modelPackage; "packages/verifier-conformance" = verifierConformance;
     "packages/public-doc-tools" = docTools;
   };

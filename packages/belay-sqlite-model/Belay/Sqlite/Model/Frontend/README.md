@@ -5,8 +5,7 @@ Lean source.
 
 The teams of this division in this tree:
 
-- [Codecs](Codecs/README.md): the code that writes and reads the syntax of the model as data: the
-  JSON codecs and the derived instances.
+- [Statement JSON](../../../../../belay-sqlite-domain/BelaySqliteDomain/Codec/Syntax.lean).
 - [Embedding](Embedding/README.md): the code that elaborates SQL literals and SQL files in Lean:
   tokens, source positions, parameters, provenance and warnings.
 - [Grammar](Grammar/README.md): the code that parses SQL with the grammar of one SQLite release and

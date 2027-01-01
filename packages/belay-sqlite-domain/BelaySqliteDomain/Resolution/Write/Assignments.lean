@@ -169,8 +169,9 @@ def writablePositions (columns : List CatalogColumn) : List Nat :=
 
 /-- The positions of the cells that an INSERT fills: those of its column list, or without a list every
 column that is not generated ({name}`writablePositions`). The column list is at child 1. -/
-def insertPositionsTraced (tableName : Identifier) (columns : List CatalogColumn) (scope : Scope) :
-    Option (List Identifier) → Traced ExprError (List Nat)
+def insertPositionsTraced (tableName : Identifier) (columns : List CatalogColumn) (scope : Scope)
+    (names : Option (List Identifier)) : Traced ExprError (List Nat) :=
+  Traced.retain (.insertion scope tableName names) <| match names with
   | some written => insertPositionsFrom tableName columns scope 0 written
   | none => pure (writablePositions columns)
 
@@ -301,8 +302,10 @@ and, when the stage works, those of the stages after it. -/
 def Traced.stage (catalog : Catalog) (path : List Nat) (step : Traced ValueIssue α)
     (next : α → TracedResolution) : TracedResolution :=
   match step.drop with
-  | .error issue => ⟨issueResolution catalog path issue, step.trace.map (NameOccurrence.under path)⟩
-  | .ok value => ⟨(next value).drop, step.trace.map (NameOccurrence.under path) ++ (next value).trace⟩
+  | .error issue => ⟨issueResolution catalog path issue, step.trace.map (NameOccurrence.under path),
+      .under path step.log⟩
+  | .ok value => ⟨(next value).drop, step.trace.map (NameOccurrence.under path) ++ (next value).trace,
+      .append (.under path step.log) (next value).log⟩
 
 /-- The occurrence of the table that a write names, at child 0 of the statement. The table is a
 source of kind {name}`SourceKind.baseTable` or {name}`SourceKind.storedView` with its catalog
@@ -332,7 +335,7 @@ def Traced.withTarget (catalog : Catalog) (owner : SchemaId) (table : Identifier
       if table.sameName Catalog.sequenceName then Traced.lift (restrict [0] .systemTable)
       else found position entry
     | none => if (catalog.findView table).isSome then viewCase else missingCase
-  ⟨rest.drop, writeTargetOccurrence catalog owner table refusesSystem :: rest.trace⟩
+  ⟨rest.drop, writeTargetOccurrence catalog owner table refusesSystem :: rest.trace, rest.log⟩
 
 /-! The catalog follows statement resolution while the trace keeps the recorded names. -/
 
@@ -340,6 +343,6 @@ def Traced.withTarget (catalog : Catalog) (owner : SchemaId) (table : Identifier
 ({name}`ResolveState.withCatalog`) with the trace of the resolution. -/
 def ResolveState.withCatalogTraced (state : ResolveState) (result : TracedResolution) :
     Traced NodeRestriction (Resolved.Statement × ResolveState) :=
-  ⟨state.withCatalog result.drop, result.trace⟩
+  ⟨state.withCatalog result.drop, result.trace, result.log⟩
 
 end Belay.Sqlite.Model

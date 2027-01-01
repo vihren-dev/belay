@@ -22,6 +22,44 @@ variable {ε ε' α β : Type}
 
 attribute [traced_drop] Traced.bind Traced.tryCatch
 
+/-- For every step and evidence function, recording the result preserves success and failure.
+The projection ignores the visit list by definition. -/
+@[traced_drop] theorem drop_retain (fact : α → ResolutionFact) (step : Traced ε α) :
+    (retain fact step).drop = step.drop := by rfl
+
+/-- For every step and evidence function, recording the result preserves the
+entire name trace. The definition updates only visits. -/
+theorem trace_retain (fact : α → ResolutionFact) (step : Traced ε α) :
+    (retain fact step).trace = step.trace := by rfl
+
+/-- For every path, log and suffix, collection adds the suffix after the visits.
+Proof sketch: induct over the log. At an append, use associativity. -/
+theorem collect_suffix (log : VisitLog) (path : List Nat) (tail : List ResolutionVisit) :
+    log.collect path tail = log.collect path [] ++ tail := by
+  induction log generalizing path tail with
+  | empty | one => simp [VisitLog.collect]
+  | under _ _ ih => exact ih _ _
+  | append left right ih jh =>
+    simp only [VisitLog.collect]
+    rw [ih path (right.collect path tail), jh path tail, ih path (right.collect path []), List.append_assoc]
+
+/-- On every successful step the last visit records the supplied function
+of the actual result. Proof sketch: substitute success into the new field. -/
+theorem visits_retain_ok (fact : α → ResolutionFact) (step : Traced ε α) (value : α)
+    (ok : step.drop = .ok value) :
+    (retain fact step).log.toList = step.log.toList ++ [⟨[], fact value⟩] := by
+  simp only [retain, ok, VisitLog.toList, VisitLog.collect, List.reverse_nil]
+  exact collect_suffix _ _ _
+
+/-- For every successful recorded step, the last visit is at the root and
+contains exactly the evidence for the result. Proof sketch: take the last
+entry of the list in {name}`visits_retain_ok`. -/
+theorem last_retain (fact : α → ResolutionFact) (step : Traced ε α) (value : α)
+    (ok : (retain fact step).drop = .ok value) :
+    (retain fact step).log.toList.getLast? = some ⟨[], fact value⟩ := by
+  rw [drop_retain] at ok
+  simp [visits_retain_ok fact step value ok]
+
 /-- For every value: the projection of a success is the success. Proof sketch: both sides are equal by definition. -/
 @[traced_drop] theorem drop_ok (value : α) : (Traced.ok value : Traced ε α).drop = .ok value := by rfl
 /-- For every issue: the projection of a failure is the failure. Proof sketch: both sides are equal by definition. -/

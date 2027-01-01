@@ -44,7 +44,7 @@ private def sourceIsAliased (source : Syntax.TableReference) (expected : Bool) :
 five tables of the catalog as candidates. -/
 private def missingTable : Bool :=
   (match traced (table (name! "z")) with
-    | ⟨.error (.noSuchTable missing), [occurrence]⟩ =>
+    | ⟨.error (.noSuchTable missing), [occurrence], _⟩ =>
       missing == name! "z" && occurrence.path == [1, 0] && missingObjects 5 occurrence.result
     | _ => false)
 
@@ -73,11 +73,11 @@ private def listsOnlyCommonColumn : NameResult → Bool
 have as candidates. -/
 private def usingMissing : Bool :=
   (match traced (table (name! "t")) [usingJoin [] (name! "r") [name! "zz"]] with
-    | ⟨.error _, trace⟩ =>
+    | ⟨.error _, trace, _⟩ =>
       (match trace.getLast? with
         | some last => last.path == [2, 0, 3, 0] && listsOnlyCommonColumn last.result
         | none => false)
-    | ⟨.ok _, _⟩ => false)
+    | ⟨.ok _, _, _⟩ => false)
 
 #guard usingMissing
 

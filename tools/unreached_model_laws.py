@@ -11,7 +11,7 @@ MODEL = "Belay.Sqlite.Model"
 MODEL_PACKAGE = "belay-sqlite-model"
 DOMAIN = "BelaySqliteDomain"
 DOMAIN_PACKAGE = "belay-sqlite-domain"
-LAW_PACKAGES = {MODEL_PACKAGE, DOMAIN_PACKAGE}
+LAW_PACKAGES = {MODEL_PACKAGE, DOMAIN_PACKAGE, "belay-sqlite"}
 """The packages whose authored laws the audit counts."""
 # Modules with this suffix contain example consumers.
 EXAMPLE_MODULE_SUFFIX = "Examples"
@@ -27,7 +27,7 @@ def is_example_module(module: str) -> bool:
 
 def is_law_module(module: str) -> bool:
     """Find modules that can own model laws after the domain split."""
-    return any(module == root or module.startswith(root + ".") for root in (MODEL, DOMAIN))
+    return any(module == root or module.startswith(root + ".") for root in (MODEL, DOMAIN, "BelaySqlite"))
 
 
 class Module(TypedDict):

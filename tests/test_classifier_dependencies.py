@@ -146,7 +146,9 @@ def test_runtime_classifier_dependencies_satisfy_d42(runtime_root: Path) -> None
     """The selected Nix dependency report meets the compiled D4.2 classifier boundary."""
     report_path = runtime_root / "theorem-dependencies/dependencies.json"
     assert report_path.is_file(), f"Missing compiled theorem dependency report: {report_path}"
-    check_classifier(cast(dict[str, object], json.loads(report_path.read_text())))
+    report = cast(dict[str, object], json.loads(report_path.read_text()))
+    assert "BelaySqlite.Exec" in {m["name"] for m in cast(list[Module], report["modules"])}
+    check_classifier(report)
 
 
 @pytest.mark.integration

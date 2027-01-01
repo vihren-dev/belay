@@ -16,7 +16,8 @@ data and selected Lean source text. You can copy that file to another computer
 and use it without a server or a network connection.
 
 The Nix target builds the selected packages with the pinned Lean compiler. It
-includes every Lean source in the library trees of the shared core, SQLite domain, model and codec, text
+includes every Lean source in the library trees of the shared core, SQLite domain,
+preparation library, model and codec, text
 translation, surface API, and conformance library. Selection includes example
 modules in those trees and modules that umbrella imports do not reach. A
 selected source without its compiled artifact makes the command fail.

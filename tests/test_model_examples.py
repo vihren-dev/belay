@@ -77,7 +77,7 @@ def test_unlisted_example(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("dependency", [
     "Belay.Core.Nondeterminism.Laws", MODEL + "Bags.Exec", MODEL + "Bags.WindowResultsLaws", "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
-    DOMAIN + ".Expressions.Operations", DOMAIN + ".Catalog.CatalogData", DOMAIN + ".Forms.Syntax", DOMAIN + ".Resolution.Scope.Scope",
+    DOMAIN + ".Expressions.Operations", DOMAIN + ".Catalog.CatalogData", DOMAIN + ".Forms.Resolved", DOMAIN + ".Resolution.Scope.Scope",
     MODEL + "Query.Eval.QueryRun", MODEL + "Query.Finders.TieFinder",
     MODEL + "Mutation.Writes.LiteralDomain", MODEL + "Execution.Dispatch.StepSemantics", MODEL + "Execution.Exec",
     MODEL + "Certificates.Exec", DOMAIN + ".Values.Core.Names",

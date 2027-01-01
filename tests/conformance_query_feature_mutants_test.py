@@ -82,9 +82,8 @@ def test_every_possible_result_mutant_changes_a_verdict(runtime_root: Path) -> N
 
 
 def test_every_parameter_mutant_changes_a_verdict(runtime_root: Path) -> None:
-    """The authored cases of parameters (ADR 0019, slice 1) notice every changed rule of the model
-    (`conformance.parameter_mutants`): a parameter with an affinity, `ORDER BY ?` as a column
-    number, and a `LIMIT ?` that accepts a real with a fraction."""
+    """The parameter cases detect interpreting `ORDER BY ?` as a column number
+    and accepting a fractional real for `LIMIT ?`."""
     measure_set(runtime_root, [authored_parameters], [(parameter_mutants.MUTANTS, parameter_mutants.TARGETS)])
 
 

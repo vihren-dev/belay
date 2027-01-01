@@ -1,0 +1,12 @@
+name = "belaySqlite"
+version = "0.1.0"
+defaultTargets = ["BelaySqlite"]
+
+[[require]]
+name = "belaySqliteDomain"
+path = "../belay-sqlite-domain"
+
+[[lean_lib]]
+name = "BelaySqlite"
+roots = ["BelaySqlite", "BelaySqlite.Exec", "BelaySqlite.Laws"]
+globs = ["BelaySqlite", "BelaySqlite.+"]

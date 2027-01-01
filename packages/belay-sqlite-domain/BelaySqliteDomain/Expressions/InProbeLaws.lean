@@ -77,6 +77,22 @@ one-based position, defaulting to NULL. Proof sketch: unfold parameter lookup. -
 theorem parameterValue_eq (parameters : List Value) (number : Nat) :
     parameterValue parameters number = boundValue (parameters.getD (number - 1) .null) := by rfl
 
+/-- For every list of supplied values and every one-based slot above its length,
+{name}`parameterValue` returns NULL. Proof sketch: the lookup misses and the
+default cell stays NULL when read. -/
+theorem parameterValue_missing (values : List Value) (n : Nat) (missing : values.length < n) :
+    parameterValue values n = .null := by
+  simp [parameterValue_eq, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_none (show values.length ≤ n - 1 by omega), boundValue]
+
+/-- For every list, if the slot at a zero-based index contains REAL bits that encode
+NaN, {name}`parameterValue` reads NULL at the corresponding one-based number.
+Proof sketch: use the given lookup, then the NaN branch of {name}`boundValue`. -/
+theorem parameterValue_nan (values : List Value) (i : Nat) (bits : UInt64)
+    (present : values[i]? = some (.real bits)) (nan : (Float.ofBits bits).isNaN = true) :
+    parameterValue values (i + 1) = .null := by
+  simp [parameterValue_eq, List.getD_eq_getElem?_getD, present, boundValue, nan]
+
 /-- The resolved condition {lit}`c = ?n` of a column: the column at a position compared with
 parameter {lit}`n` under the affinity and the collation of the column. -/
 def equalsParameter (cell : CatalogColumn) (position index : Nat) : Resolved.Expr :=

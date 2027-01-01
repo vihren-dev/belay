@@ -508,8 +508,8 @@ those of the statement already. -/
 def Traced.sourceStage (catalog : Catalog) (step : Traced SourceIssue α) (next : α → TracedResolution) :
     TracedResolution :=
   match step.drop with
-  | .error (.noSuchTable name) => ⟨prepareError catalog (.noSuchTable name), step.trace⟩
-  | .error (.value issue) => ⟨issueResolution catalog [] issue, step.trace⟩
-  | .ok value => ⟨(next value).drop, step.trace ++ (next value).trace⟩
+  | .error (.noSuchTable name) => ⟨prepareError catalog (.noSuchTable name), step.trace, step.log⟩
+  | .error (.value issue) => ⟨issueResolution catalog [] issue, step.trace, step.log⟩
+  | .ok value => ⟨(next value).drop, step.trace ++ (next value).trace, .append step.log (next value).log⟩
 
 end Belay.Sqlite.Model

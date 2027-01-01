@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "belaySqliteDomain",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../belay-sqlite-domain",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "belaySqlite",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

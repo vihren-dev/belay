@@ -23,7 +23,7 @@ namespace Belay.Sqlite.Model
 /-- A computation that may fail, run so that its failure is a value: the outcome is the
 computation's {lit}`Except` and the trace stays, also after a failure. -/
 def Traced.attempt {ε ε' α : Type} (computation : Traced ε α) : Traced ε' (Except ε α) :=
-  ⟨.ok computation.drop, computation.trace⟩
+  ⟨.ok computation.drop, computation.trace, computation.log⟩
 
 /-! A raising SELECT must have a single unambiguous evaluation order. -/
 
@@ -135,7 +135,7 @@ def raiseMessagePaths : Syntax.Expr → List (List Nat)
 /-- The outcome of a traced computation changed as a whole, with the trace kept. -/
 def Traced.mapResult {ε ε' α β : Type} (change : Except ε α → Except ε' β) (computation : Traced ε α) :
     Traced ε' β :=
-  ⟨change computation.drop, computation.trace⟩
+  ⟨change computation.drop, computation.trace, computation.log⟩
 
 /-- The occurrence moved from the column that resolves a message to the place of the message in the written
 column: {lit}`paths` are the places of the messages ({name}`raiseMessagePaths`). -/
