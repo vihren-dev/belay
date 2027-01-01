@@ -4,11 +4,11 @@ Each mutant is one text change in a copy of the model, which `conformance.resolv
 builds and runs against its target cases of `conformance.authored_add_references`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The step of ADD COLUMN, which refuses a populated table."""
-ADD_COLUMN = SQLITE + "Resolution/Ddl/ColumnChanges.lean"
+ADD_COLUMN = DOMAIN + "Resolution/Ddl/ColumnChanges.lean"
 """The resolver of ADD COLUMN, which decides when the statement refuses a populated table."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -14,14 +14,13 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kern
               pytest.mark.requires_lean, pytest.mark.requires_native("translation-program", "sqlite3")]
 
 
-def test_laws_kernel(runtime_root: Path) -> None:
+def test_laws_kernel(runtime_root: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Compile the production proofs and audit the axioms of all four theorems."""
     model = Path(__file__).resolve().parents[1] / "packages/belay-sqlite-model/Belay/Sqlite/Model"
     source = model / "Execution/Claims/BodyConformanceLaws.lean"
-    libraries = (".lake/build/lib/lean", "packages/belay-sqlite-model/.lake/build/lib/lean")
     checked = subprocess.run(
         [str(runtime_root / "lean/bin/lean"), str(source)],
-        env={**os.environ, "LEAN_PATH": os.pathsep.join(str(runtime_root / path) for path in libraries)},
+        env={**os.environ, "LEAN_PATH": os.pathsep.join(map(str, lean_libraries))},
         capture_output=True, text=True, timeout=30,
     )
     assert checked.returncode == 0, checked.stdout + checked.stderr

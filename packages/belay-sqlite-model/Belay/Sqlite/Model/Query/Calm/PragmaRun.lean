@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import BelaySqliteDomain.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
 import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 

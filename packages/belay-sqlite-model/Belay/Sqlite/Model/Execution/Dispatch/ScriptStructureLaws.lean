@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.State.SqlState
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Frame.ConnectionStateLaws

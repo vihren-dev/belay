@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.Output
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep (ADR 0036 D4)
 import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution -- shake: keep (Verso reference to runSqlFrom)
 import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution -- shake: keep (Verso reference to scriptClock)

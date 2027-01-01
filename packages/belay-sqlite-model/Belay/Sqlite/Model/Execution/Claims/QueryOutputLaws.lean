@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Bags.Exec
 public import Belay.Sqlite.Model.Execution.State.Output
-public import Belay.Sqlite.Model.Resolution.Exec
+public import BelaySqliteDomain.Resolution.Exec
 import Belay.Sqlite.Model.Bags.ArrangeLaws
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws

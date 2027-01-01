@@ -124,7 +124,7 @@ alias inside a grouping term, and grouped SUM with a window. See
 [supported subset](../semantic-subset.md). Rule coverage must retain those branches;
 it does not add SQL syntax or turn an unsupported observation into successful rows.
 
-[resolved-forms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/Resolved.lean
+[resolved-forms]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Forms/Resolved.lean
 [joined-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SourceLaws.lean
 [join-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryRulesLaws.lean
 [join-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectJoinRulesLaws.lean
@@ -137,8 +137,8 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [compound-ready-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectOverflowLaws.lean
 [overflow-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectOverflowLaws.lean
 [overflow-execution]: ../../packages/belay/Belay/Sqlite/Claims/SelectResults.lean
-[expr-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvaluationLaws.lean
-[context-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
+[expr-laws]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Expressions/EvaluationLaws.lean
+[context-laws]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Expressions/ContextLaws.lean
 [group-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/GroupPartitionLaws.lean
 [group-row]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryOperations.lean
 [ungrouped-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/AggregateRulesLaws.lean
@@ -155,12 +155,12 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [compound-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CompoundExecution.lean
 [subqueries]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleSources.lean
 [output-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputCasesLaws.lean
-[row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/Comparison.lean
+[row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/RowOrder.lean
 [possible-on]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/NestedDispatch.lean
 [choices]: ../../packages/belay/Belay/Sqlite/Claims/ExecutionBranches.lean
 [run]: ../../packages/belay/Belay/Sqlite/Program/Monad.lean
-[query-body]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryBody.lean
-[query-terms-values-scalar]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/Values.lean
-[query-terms-resolution-select]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/Aggregates.lean
-[database-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/IndexSupportLaws.lean
+[query-body]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Select/QueryBody.lean
+[query-terms-values-scalar]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Values/Scalar/Values.lean
+[query-terms-resolution-select]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Select/Aggregates.lean
+[database-lookup]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/IndexSupportLaws.lean
 [subquery-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectSubqueryRulesLaws.lean

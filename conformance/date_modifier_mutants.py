@@ -5,13 +5,13 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_date_modifiers`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-ARITHMETIC = SQLITE + "Values/DateTime/Functions.lean"
+ARITHMETIC = DOMAIN + "Values/DateTime/Functions.lean"
 """Amounts of time units."""
-FUNCTIONS = SQLITE + "Values/DateTime/Functions.lean"
+FUNCTIONS = DOMAIN + "Values/DateTime/Functions.lean"
 """The modifier loop of the functions."""
-MODIFIER = SQLITE + "Values/DateTime/Functions.lean"
+MODIFIER = DOMAIN + "Values/DateTime/Functions.lean"
 """The keyword modifiers."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

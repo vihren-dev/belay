@@ -48,7 +48,7 @@ example {keys : List UniqueKey} {table : Table} (unique : table.KeysUnique keys)
 
 
 def test_query_output_and_unique_lookup_contracts(tmp_path: Path, lean_sysroot: Path,
-                                                lean_libraries: tuple[Path, Path]) -> None:
+                                                lean_libraries: tuple[Path, Path, Path]) -> None:
     """The model contracts for S4 outcomes 2 and 6 elaborate exactly as stated and print checked axioms."""
     output = compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)
     assert len([line for line in output.splitlines() if "depends on axioms" in line]) == 4, output

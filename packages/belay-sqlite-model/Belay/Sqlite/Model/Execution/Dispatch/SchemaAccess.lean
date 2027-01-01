@@ -2,8 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
-import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
-import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+import BelaySqliteDomain.Catalog.Exec -- shake: keep
+import BelaySqliteDomain.Resolution.Exec -- shake: keep
 
 public section
 

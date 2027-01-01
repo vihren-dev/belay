@@ -1,15 +1,15 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import BelaySqliteDomain.Catalog.AddColumnReadLaws
+public import BelaySqliteDomain.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.ParentMapLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.ParentMapLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.FrameLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics

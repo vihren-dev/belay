@@ -1,5 +1,6 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Query.RowOrder
 public import Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 public import Belay.Sqlite.Model.Query.Calm.NestedReadiness
 public import Belay.Sqlite.Model.Query.Calm.OperandReadiness

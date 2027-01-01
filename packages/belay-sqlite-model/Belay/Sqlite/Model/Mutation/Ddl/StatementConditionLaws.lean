@@ -1,16 +1,16 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.DropKeyLaws
-public import Belay.Sqlite.Model.Catalog.Exec
-public import Belay.Sqlite.Model.Catalog.KeyReadLaws
-public import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Catalog.DropKeyLaws
+public import BelaySqliteDomain.Catalog.Exec
+public import BelaySqliteDomain.Catalog.KeyReadLaws
+public import BelaySqliteDomain.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-public import Belay.Sqlite.Model.Resolution.Exec
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Catalog.IndexSupportLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+public import BelaySqliteDomain.Resolution.Exec
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
+import BelaySqliteDomain.Catalog.IndexSupportLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws

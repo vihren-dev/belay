@@ -13,8 +13,8 @@ public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
 public import Belay.Sqlite.Model.Query.Steps.NestedLaws
 public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Expressions.StructureLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.StructureLaws
 import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Eval.CompoundExecution

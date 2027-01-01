@@ -4,9 +4,9 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
-import Belay.Sqlite.Model.Catalog.ParentChildLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState

@@ -3,11 +3,11 @@ module
 public import Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
-public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoLaws
-public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
-import Belay.Sqlite.Model.Forms.FormLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
-import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
+public import BelaySqliteDomain.Resolution.Ddl.TableInfoLaws
+public import BelaySqliteDomain.Resolution.Select.CorrelatedQueryLaws
+import BelaySqliteDomain.Forms.FormLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
+import BelaySqliteDomain.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Eval.InPredicateLaws

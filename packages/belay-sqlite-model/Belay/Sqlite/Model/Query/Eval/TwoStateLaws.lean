@@ -1,7 +1,7 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.ContextLaws
-public import Belay.Sqlite.Model.Expressions.RowwiseLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.RowwiseLaws
 public import Belay.Sqlite.Model.Query.Eval.CompoundExecution
 public import Belay.Sqlite.Model.Query.Eval.ExceptExecutionLaws
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
@@ -9,10 +9,10 @@ public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundExecution
 import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws

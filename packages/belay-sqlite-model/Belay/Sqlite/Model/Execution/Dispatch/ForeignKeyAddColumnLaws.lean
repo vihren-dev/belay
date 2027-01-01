@@ -1,7 +1,7 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import BelaySqliteDomain.Catalog.AddColumnReadLaws
+public import BelaySqliteDomain.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws

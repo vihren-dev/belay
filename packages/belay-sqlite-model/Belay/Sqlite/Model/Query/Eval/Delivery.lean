@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+public import BelaySqliteDomain.Values.Exec -- shake: keep
 
 public section
 

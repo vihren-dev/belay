@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.State.Connection
 import Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
-import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import all Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics

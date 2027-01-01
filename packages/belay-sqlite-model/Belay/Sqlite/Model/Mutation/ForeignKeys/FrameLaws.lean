@@ -1,10 +1,10 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Exec
+public import BelaySqliteDomain.Catalog.Exec
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
-import Belay.Sqlite.Model.Catalog.ParentMapLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.ParentMapLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 
 public section

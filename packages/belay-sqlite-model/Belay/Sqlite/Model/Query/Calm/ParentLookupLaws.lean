@@ -1,10 +1,10 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.ParentMapLaws
+public import BelaySqliteDomain.Catalog.ParentMapLaws
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
-import Belay.Sqlite.Model.Catalog.ParentChildLaws -- shake: keep (Verso reference to Catalog.parentLink_children)
-import Belay.Sqlite.Model.Expressions.InProbeLaws
-import Belay.Sqlite.Model.Expressions.RowwiseLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws -- shake: keep (Verso reference to Catalog.parentLink_children)
+import BelaySqliteDomain.Expressions.InProbeLaws
+import BelaySqliteDomain.Expressions.RowwiseLaws
 import all Belay.Sqlite.Model.Query.Calm.RowChecks
 
 public section

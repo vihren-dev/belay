@@ -3,14 +3,14 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.IndexSupportLaws
-import Belay.Sqlite.Model.Catalog.KeyReadLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.IndexSupportLaws
+import BelaySqliteDomain.Catalog.KeyReadLaws
 import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
-import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import BelaySqliteDomain.Resolution.Ddl.CreateIndexLaws
+import BelaySqliteDomain.Resolution.Ddl.SchemaObjectLaws
+import BelaySqliteDomain.Resolution.Ddl.StatementArmsLaws
+import BelaySqliteDomain.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 import all Belay.Sqlite.Model.Execution.Claims.SelectOutputShapeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectAlternativesLaws

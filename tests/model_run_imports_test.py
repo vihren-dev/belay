@@ -91,6 +91,9 @@ def test_classifier_excludes_laws_in_all_concepts() -> None:
     core = "Belay.Core.Nondeterminism.Exec"
     law = "Belay.Core.Nondeterminism.Laws"
     assert run_law_problems({CLASSIFY: [entry], entry: [core], core: [law]}) == [f"{law} imported by {core}"]
+    domain = "BelaySqliteDomain.Exec"
+    law = "BelaySqliteDomain.Values.ComparisonLaws"
+    assert run_law_problems({CLASSIFY: [entry], entry: [domain], domain: [law]}) == [f"{law} imported by {domain}"]
     bags = MODEL + "Bags.BagLaws"
     harness = "VerifierConformance.RunPassLaws"
     imports = {CLASSIFY: [entry, harness], entry: [bags], "Other": [MODEL + "Query.OtherLaws"]}
@@ -118,7 +121,10 @@ def test_conformance_run_imports_no_new_law_module(runtime_root: Path, lean_sysr
     conformance = ROOT / "packages/verifier-conformance"
     core = runtime_root / "packages/belay-core"
     require_file(core / ".lake/build/lib/lean/Belay/Core.olean")
-    files = {**package_modules(core), **package_modules(model), **package_modules(conformance)}
+    domain = runtime_root / "packages/belay-sqlite-domain"
+    require_file(domain / ".lake/build/lib/lean/BelaySqliteDomain.olean")
+    files = {**package_modules(core), **package_modules(domain), **package_modules(model), **package_modules(conformance)}
+    assert "BelaySqliteDomain.Exec" in files, f"Missing domain sources in {domain}."
     assert "Belay.Core.Nondeterminism.Exec" in files, f"Missing shared sources in {core}."
     assert CLASSIFY in files and MODEL + "Exec" in files, (
         f"the sources are missing in {model} or {conformance}; check `--runtime-root`")

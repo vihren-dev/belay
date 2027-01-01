@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import BelaySqliteDomain.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.CompoundExecution
 public import Belay.Sqlite.Model.Query.Eval.NestedQuery
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation

@@ -37,7 +37,7 @@ example {database : Database} (unique : database.KeysUnique) {position : Nat} {t
 """ + "".join(f"#print axioms {name}\n" for name in THEOREMS)
 
 
-def test_keys_unique_theorems(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+def test_keys_unique_theorems(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Each theorem of keys unique compiles with its formula and uses only propext, choice and quotients."""
     output = compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)
     reports = [line for line in output.splitlines() if "depends on axioms" in line]

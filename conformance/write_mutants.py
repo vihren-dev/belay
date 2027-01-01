@@ -8,9 +8,9 @@ mutant is one text change in a copy of the model, which
 
 OUTPUTS = "belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/OutputSemantics.lean"
 """The outputs of statements, with the RETURNING rows."""
-RETURNING = "belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/Assignments.lean"
+RETURNING = "belay-sqlite-domain/BelaySqliteDomain/Resolution/Write/Assignments.lean"
 """The resolution of RETURNING columns."""
-CELLS = "belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/RowWrites.lean"
+CELLS = "belay-sqlite-domain/BelaySqliteDomain/Resolution/Write/RowWrites.lean"
 """The constant values of INSERT rows."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

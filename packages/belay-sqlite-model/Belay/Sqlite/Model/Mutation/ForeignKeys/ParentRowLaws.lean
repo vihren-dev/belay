@@ -5,15 +5,15 @@ public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 public import Belay.Sqlite.Model.Query.Exec
-public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Catalog.ParentChildLaws
-import Belay.Sqlite.Model.Catalog.ParentMapLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+public import BelaySqliteDomain.Resolution.Exec
+import BelaySqliteDomain.Catalog.KeyReadLaws
+import BelaySqliteDomain.Catalog.ParentChildLaws
+import BelaySqliteDomain.Catalog.ParentMapLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Writes.UniqueKeyLookupLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Resolution.Write.ParentLaws
+import BelaySqliteDomain.Resolution.Write.ParentLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 import all Belay.Sqlite.Model.Mutation.Writes.UpsertExecution

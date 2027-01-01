@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Query.Calm.PragmaRun
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import all Belay.Sqlite.Model.Query.Calm.PragmaRun
 import all Belay.Sqlite.Model.Query.Calm.RowChecks

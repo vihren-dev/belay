@@ -1,0 +1,51 @@
+module -- shake: keep-all
+
+public import BelaySqliteDomain.Resolution.Ddl.ColumnChanges
+public import BelaySqliteDomain.Resolution.Ddl.DefinitionResolution
+public import BelaySqliteDomain.Resolution.Ddl.Drops
+public import BelaySqliteDomain.Resolution.Ddl.Pragma
+public import BelaySqliteDomain.Resolution.Ddl.PrivateAlter
+public import BelaySqliteDomain.Resolution.Ddl.PragmaRows
+public import BelaySqliteDomain.Resolution.Ddl.RenameDispatch
+public import BelaySqliteDomain.Resolution.Ddl.RenameEdits
+public import BelaySqliteDomain.Resolution.Ddl.Rewrite
+public import BelaySqliteDomain.Resolution.Ddl.StatementResolve
+public import BelaySqliteDomain.Resolution.Ddl.TableDefinitions
+public import BelaySqliteDomain.Resolution.Scope.Bindings
+public import BelaySqliteDomain.Resolution.Scope.Context
+public import BelaySqliteDomain.Resolution.Scope.Errors
+public import BelaySqliteDomain.Resolution.Scope.Messages
+public import BelaySqliteDomain.Resolution.Scope.NameTrace
+public import BelaySqliteDomain.Resolution.Scope.Ownership
+public import BelaySqliteDomain.Resolution.Scope.ReadEnvironment
+public import BelaySqliteDomain.Resolution.Scope.Restrictions
+public import BelaySqliteDomain.Resolution.Scope.Traced
+public import BelaySqliteDomain.Resolution.Select.Aggregates
+public import BelaySqliteDomain.Resolution.Select.CommonTables
+public import BelaySqliteDomain.Resolution.Select.CompoundQueries
+public import BelaySqliteDomain.Resolution.Select.DerivedColumns
+public import BelaySqliteDomain.Resolution.Select.FunctionCalls
+public import BelaySqliteDomain.Resolution.Select.Functions
+public import BelaySqliteDomain.Resolution.Select.JoinUsing
+public import BelaySqliteDomain.Resolution.Select.Operands
+public import BelaySqliteDomain.Resolution.Select.QueryAffinity
+public import BelaySqliteDomain.Resolution.Select.QueryBody
+public import BelaySqliteDomain.Resolution.Select.ResultColumns
+public import BelaySqliteDomain.Resolution.Select.SchemaRead
+public import BelaySqliteDomain.Resolution.Select.SelectResolution
+public import BelaySqliteDomain.Resolution.Select.SourceExpansion
+public import BelaySqliteDomain.Resolution.Select.Sources
+public import BelaySqliteDomain.Resolution.Select.Subqueries
+public import BelaySqliteDomain.Resolution.Select.SyntaxExpressions
+public import BelaySqliteDomain.Resolution.Write.Assignments
+public import BelaySqliteDomain.Resolution.Write.ConflictPolicy
+public import BelaySqliteDomain.Resolution.Write.ForeignKeyPlan
+public import BelaySqliteDomain.Resolution.Write.InsertQueries
+public import BelaySqliteDomain.Resolution.Write.ResolveTriggers
+public import BelaySqliteDomain.Resolution.Write.RowWrites
+public import BelaySqliteDomain.Resolution.Write.StableSelfReads
+public import BelaySqliteDomain.Resolution.Write.TriggerClosure
+public import BelaySqliteDomain.Resolution.Write.TriggerDefinitions
+public import BelaySqliteDomain.Resolution.Write.TriggerProgram
+
+/-! Preparation resolves names, records diagnostics and selects write policies before a statement runs. -/

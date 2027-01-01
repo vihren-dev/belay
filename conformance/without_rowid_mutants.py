@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_without_rowid`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 QUERY_EVAL = SQLITE + "Query/Eval/QueryEvaluation.lean"
 """The scan order of a table."""
-TABLE_OPTIONS = SQLITE + "Resolution/Ddl/TableDefinitions.lean"
+TABLE_OPTIONS = DOMAIN + "Resolution/Ddl/TableDefinitions.lean"
 """The catalog rules of the table options, such as `WITHOUT ROWID`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

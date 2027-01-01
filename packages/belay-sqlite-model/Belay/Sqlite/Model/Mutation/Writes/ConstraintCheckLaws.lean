@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain

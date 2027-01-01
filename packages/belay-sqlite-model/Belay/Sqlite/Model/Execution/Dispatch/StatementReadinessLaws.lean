@@ -2,8 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.State.SqlState
-public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Resolution.Write.ParentLaws
+public import BelaySqliteDomain.Resolution.Exec
+import BelaySqliteDomain.Resolution.Write.ParentLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.State.SqlState

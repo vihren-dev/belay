@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Frame.SchemaTablePathLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.CreateObjectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics

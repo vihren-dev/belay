@@ -14,9 +14,9 @@ public import Belay.Sqlite.Model.Query.Steps.ExpressionLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
-import Belay.Sqlite.Model.Expressions.StructureLaws
-import Belay.Sqlite.Model.Forms.FormLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import BelaySqliteDomain.Expressions.StructureLaws
+import BelaySqliteDomain.Forms.FormLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import all Belay.Sqlite.Model.Query.Calm.PragmaRun
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness

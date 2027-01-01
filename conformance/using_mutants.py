@@ -6,16 +6,16 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_using`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
+SCOPE = DOMAIN + "Resolution/Scope/Bindings.lean"
 """The names in scope, with the merged columns."""
-SCOPE_NAMES = SQLITE + "Resolution/Scope/Bindings.lean"
+SCOPE_NAMES = DOMAIN + "Resolution/Scope/Bindings.lean"
 """The resolution of names over the scope."""
-MERGED_LEFT = SQLITE + "Resolution/Select/JoinUsing.lean"
+MERGED_LEFT = DOMAIN + "Resolution/Select/JoinUsing.lean"
 """The left side of the generated condition."""
-JOIN_USING = SQLITE + "Resolution/Select/JoinUsing.lean"
-JOIN_MERGE = SQLITE + "Resolution/Select/JoinUsing.lean"
+JOIN_USING = DOMAIN + "Resolution/Select/JoinUsing.lean"
+JOIN_MERGE = DOMAIN + "Resolution/Select/JoinUsing.lean"
 """The merged names and the generated condition of USING and NATURAL joins."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

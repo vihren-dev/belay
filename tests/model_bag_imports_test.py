@@ -1,4 +1,4 @@
-"""The files of the model's bag module import each other, shared ND facades and Lean's prelude.
+"""The files of the model's bag module use other bags, ND, shared list helpers and the prelude.
 
 The module `Belay.Sqlite.Model.Bags` gives the meaning of query results as bags, without SQLite
 values or syntax. So it must not depend on the rest of the model, and the rest of the model can use
@@ -26,6 +26,8 @@ ND_PARTS = ("Belay", "Core", "Nondeterminism")
 """The shared ND facade and its Exec entry point are available to bags."""
 ND_FACADES = (ND_PARTS, (*ND_PARTS, "Exec"))
 """Exact paths, excluding private modules under the same prefix."""
+LIST_HELPERS = (("BelaySqliteDomain", "Support", "Sort"), ("BelaySqliteDomain", "Support", "Map"))
+"""Only these two list modules can enter Bags. Check their own dependencies as well."""
 PRELUDE = "Init"
 """Lean's prelude is available to every module."""
 DEPS_DEADLINE_SECONDS = 30
@@ -62,11 +64,11 @@ def import_problems(printed: str, search_roots: Sequence[Path],
     return problems
 
 
-def printed_imports(path: Path, package: Path, library: Path, lean_sysroot: Path) -> str:
+def printed_imports(path: Path, package: Path, library: Path, lean_sysroot: Path, *extra: Path) -> str:
     """The compiled files of the imports of the file `path`, one on each line, as the pinned
-    compiler prints them (`lean --deps`) with the model's library `library` as its search path."""
+    compiler prints them (`lean --deps`) with the given library search path."""
     result = run_command([str(lean_sysroot / "bin/lean"), "--deps", str(path)], cwd=package,
-                         timeout=DEPS_DEADLINE_SECONDS, environment={**os.environ, "LEAN_PATH": str(library)})
+                         timeout=DEPS_DEADLINE_SECONDS, environment={**os.environ, "LEAN_PATH": os.pathsep.join(map(str, (library, *extra)))})
     assert result.returncode == 0, result.diagnostic()
     return result.stdout
 
@@ -108,20 +110,26 @@ def test_bags_can_import_only_the_two_nd_facades_from_core() -> None:
 @pytest.mark.integration
 @pytest.mark.kernel
 @pytest.mark.requires_lean("compiler")
-def test_bag_files_import_only_bags_shared_nd_and_the_prelude(runtime_root: Path, lean_sysroot: Path) -> None:
-    """Check direct imports of installed bag sources against exact ND facades, bags and Init."""
+def test_bag_files_import_only_bags_shared_nd_list_helpers_and_the_prelude(runtime_root: Path, lean_sysroot: Path) -> None:
+    """Check installed bag imports and require each shared list helper to depend only on Init."""
     package = runtime_root / "packages/belay-sqlite-model"
     library = package / ".lake/build/lib/lean"
     require_file(library / "Belay/Sqlite/Model.olean")
     core = runtime_root / "packages/belay-core/.lake/build/lib/lean"
-    search_roots = (library.resolve(), core.resolve(), (lean_sysroot / "lib/lean").resolve())
+    domain = runtime_root / "packages/belay-sqlite-domain"
+    helpers = domain / ".lake/build/lib/lean"
+    search_roots = (library.resolve(), core.resolve(), helpers.resolve(), (lean_sysroot / "lib/lean").resolve())
     sources = runtime_root / BAG_SOURCES
     files = sorted(sources.rglob("*.lean"))
     assert files, (f"the bag module has no files in {sources}; check that the runtime root contains the "
                    "built model package with its sources (`--runtime-root`)")
     problems: list[str] = []
+    for parts in LIST_HELPERS:
+        source = domain.joinpath(*parts).with_suffix(".lean")
+        printed = printed_imports(source, domain, helpers, lean_sysroot)
+        problems += [f"{source.name}: {problem}" for problem in import_problems(printed, search_roots, ())]
     for path in files:
-        printed = printed_imports(path, package, library, lean_sysroot)
+        printed = printed_imports(path, package, library, lean_sysroot, helpers)
         problems += [f"{path.relative_to(sources)}: {problem}"
-                     for problem in import_problems(printed, search_roots, (BAG_PARTS,), ND_FACADES)]
+                     for problem in import_problems(printed, search_roots, (BAG_PARTS,), ND_FACADES + LIST_HELPERS)]
     assert problems == [], f"invalid imports of the bag module: {problems}"

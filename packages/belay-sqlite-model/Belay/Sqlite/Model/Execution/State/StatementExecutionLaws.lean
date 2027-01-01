@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 public import Belay.Sqlite.Model.Execution.State.SqlState
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Values.Core.ValueLaws
+public import BelaySqliteDomain.Resolution.Exec
+import BelaySqliteDomain.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution

@@ -1,10 +1,10 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.DropKeyLaws
+public import BelaySqliteDomain.Catalog.DropKeyLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.KeyReadLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Writes.UniqueKeyLookupLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 

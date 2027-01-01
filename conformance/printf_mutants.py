@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_printf`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-NUMBERS = SQLITE + "Values/Scalar/Printf.lean"
+NUMBERS = DOMAIN + "Values/Scalar/Printf.lean"
 """The number fields of printf."""
-TEXT = SQLITE + "Values/Scalar/Printf.lean"
+TEXT = DOMAIN + "Values/Scalar/Printf.lean"
 """The text fields of printf."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -5,9 +5,9 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_numeric_functions`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-NUMERIC = SQLITE + "Values/Scalar/Arithmetic.lean"
+NUMERIC = DOMAIN + "Values/Scalar/Arithmetic.lean"
 """The numeric functions."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

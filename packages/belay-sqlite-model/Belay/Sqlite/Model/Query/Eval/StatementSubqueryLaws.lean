@@ -1,16 +1,16 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.ContextLaws
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Resolution.Select.CorrelatedQueryLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import all Belay.Sqlite.Model.Query.Eval.NestedQuery
 import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws

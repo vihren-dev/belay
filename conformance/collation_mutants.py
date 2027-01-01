@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_collations`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-COMPARISON = SQLITE + "Expressions/Operations.lean"
+COMPARISON = DOMAIN + "Expressions/Operations.lean"
 """The comparison operators."""
-COLLATIONS = SQLITE + "Resolution/Select/FunctionCalls.lean"
+COLLATIONS = DOMAIN + "Resolution/Select/FunctionCalls.lean"
 """The collation that resolution decides for a comparison."""
 LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
 """The key equality of the execution semantics."""

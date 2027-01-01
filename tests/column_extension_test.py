@@ -45,6 +45,6 @@ example (table : Table) (column : CatalogColumn) (value : Value)
 
 
 def test_value_extension_preserves_old_rows(tmp_path: Path, lean_sysroot: Path,
-        lean_libraries: tuple[Path, Path]) -> None:
+        lean_libraries: tuple[Path, Path, Path]) -> None:
     """Table.appendColumns applies affinity and its kernel proofs preserve rows and both projections."""
     compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)

@@ -3,12 +3,12 @@ module
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
+import BelaySqliteDomain.Resolution.Ddl.ColumnDropKeyLaws
+import BelaySqliteDomain.Resolution.Ddl.ColumnDropShapeLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain

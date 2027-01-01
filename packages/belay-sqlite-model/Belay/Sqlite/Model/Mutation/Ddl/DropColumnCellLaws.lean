@@ -1,14 +1,14 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.TableMutationLaws
+public import BelaySqliteDomain.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
-public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Resolution.Ddl.ColumnDropShapeLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.ContextLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
+import BelaySqliteDomain.Resolution.Ddl.ColumnDropKeyLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 

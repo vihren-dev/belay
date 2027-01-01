@@ -2,9 +2,9 @@ module
 
 import all Belay.Sqlite.Model.Query.Steps.BlockCertainty
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Expressions.InProbeLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
+import BelaySqliteDomain.Forms.FormLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
@@ -16,14 +16,14 @@ import Belay.Sqlite.Model.Query.Exec
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 import all Belay.Sqlite.Model.Query.Eval.Production
 
-import Belay.Sqlite.Model.Expressions.StructureLaws
+import BelaySqliteDomain.Expressions.StructureLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
 import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import all Belay.Sqlite.Model.Query.Eval.PossibleSources
-import all Belay.Sqlite.Model.Expressions.Operations
+import all BelaySqliteDomain.Expressions.Operations
 
 public section
 

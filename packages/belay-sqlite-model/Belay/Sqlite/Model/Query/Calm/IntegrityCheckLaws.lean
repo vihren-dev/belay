@@ -2,11 +2,11 @@ module
 
 public import Belay.Sqlite.Model.Query.Calm.PragmaRun
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
-import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.InProbeLaws
+import BelaySqliteDomain.Catalog.KeyReadLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
-import Belay.Sqlite.Model.Resolution.Ddl.KeyLaws
+import BelaySqliteDomain.Resolution.Ddl.KeyLaws
 import all Belay.Sqlite.Model.Query.Calm.PragmaRun
 import all Belay.Sqlite.Model.Query.Calm.RowChecks
 

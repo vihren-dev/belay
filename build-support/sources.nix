@@ -18,6 +18,7 @@ let
   };
 in {
   core = package (root + /packages/belay-core);
+  domain = package (root + /packages/belay-sqlite-domain);
   model = fs.toSource {
     root = root + /packages/belay-sqlite-model;
     fileset = fs.unions [

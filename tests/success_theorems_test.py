@@ -53,7 +53,8 @@ def test_success_contracts_have_checked_proofs(runtime_root: Path, tmp_path: Pat
     """The success quantifiers, exact model-result wrapper and default-query equivalence compile
     against built surface modules, with no unchecked evaluation axiom."""
     libraries = (runtime_root / "packages/belay/.lake/build/lib/lean",
-                 runtime_root / "packages/belay-sqlite-model/.lake/build/lib/lean")
+                 runtime_root / "packages/belay-sqlite-model/.lake/build/lib/lean",
+                 runtime_root / "packages/belay-sqlite-domain/.lake/build/lib/lean")
     output = compile_checks(CHECKS, tmp_path, runtime_root / "lean", libraries,
                             setup=module_setup(runtime_root, tmp_path))
     assert len([line for line in output.splitlines() if "depends on axioms" in line]) == 8, output

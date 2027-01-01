@@ -1,7 +1,8 @@
 # Checked Lean API reference
 
 The reference documents the shared core at
-`packages/belay-core/Belay/Core.lean` and the model at
+`packages/belay-core/Belay/Core.lean`, the shared SQLite domain at
+`packages/belay-sqlite-domain/BelaySqliteDomain.lean` and the model at
 `packages/belay-sqlite-model/Belay/Sqlite/Model.lean`. Lean checks Verso names,
 terms and computed assertions when it compiles declarations with
 `set_option doc.verso true`. The generated HTML includes declaration

@@ -17,6 +17,9 @@ from conformance.model_check import compiled_many
 from conformance.native_replay import prepare
 from conformance.sql_text import runtime_translator
 
+MODEL_SOURCES = Path("packages/belay-sqlite-model/Belay/Sqlite/Model")
+DOMAIN_SOURCES = Path("packages/belay-sqlite-domain/BelaySqliteDomain")
+
 
 def retained_case(path: Path) -> dict[str, Json]:
     """The version 4 fixtures predate clocks and stop on error, as checked by test_native_model."""
@@ -47,8 +50,9 @@ def workload(runtime: Path, generated: Path) -> tuple[list[dict[str, Json]], dic
 
 def constructors(declaration: str) -> list[str]:
     """Derive constructor denominators from the measured source, including future model additions."""
-    owners = {"Statement": "Resolution/Scope/Context.lean", "ExecutionError": "Query/Calm/QueryReadiness.lean"}
-    source = (Path("packages/belay-sqlite-model/Belay/Sqlite/Model") / owners[declaration]).read_text()
+    owners = {"Statement": DOMAIN_SOURCES / "Resolution/Scope/Context.lean",
+              "ExecutionError": MODEL_SOURCES / "Query/Calm/QueryReadiness.lean"}
+    source = owners[declaration].read_text()
     body = source.split(f"inductive {declaration} where\n", 1)[1].split("  deriving", 1)[0]
     names = re.findall(r"^  \| (\w+)", body, re.MULTILINE)
     if not names:
@@ -155,7 +159,8 @@ def main() -> None:
     result = {"cases": len(cases), "workloadCounts": workload_counts,
               "corpusVersion": 3, "corpusSha256": load(Path("conformance/corpus-v3"))[0]["casesSha256"],
               "sourceSha256": {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
-                  for path in [*sorted(Path("packages/belay-sqlite-model/Belay/Sqlite/Model").rglob("*.lean")), Path(__file__),
+                  for path in [*sorted(MODEL_SOURCES.rglob("*.lean")), *sorted(DOMAIN_SOURCES.rglob("*.lean")),
+                      DOMAIN_SOURCES.with_suffix(".lean"), Path(__file__),
                       Path("conformance/instrument_model.py"), Path("conformance/measure_native.py"),
                       Path("conformance/native_trace.py"), Path("conformance/native_connection.py")]},
               "casesSha256": hashlib.sha256(payload.encode()).hexdigest(),

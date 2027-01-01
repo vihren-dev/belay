@@ -10,7 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from conformance.case_format import Json
-from conformance.model_check import compiled_many
+from conformance.model_check import compiled_many, runtime_lean_path
 
 MUTANTS = {
     "update_ignored": ("StepSemantics", "LiteralData.updated context table assignments filter", "table"),
@@ -22,8 +22,9 @@ MUTANTS = {
 }
 
 
-SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
-    "Values/Scalar/Values", "Query/Calm/RowChecks", "Mutation/Writes/LiteralDomain",
+SHADOWED = ("packages/belay-sqlite-domain/BelaySqliteDomain/Values/Scalar/Values.lean",
+            *(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
+    "Query/Calm/RowChecks", "Mutation/Writes/LiteralDomain",
     "Execution/State/SqlState", "Execution/Dispatch/WriteExecution", "Execution/Dispatch/StepSemantics",
     "Execution/Dispatch/ScriptExecution", "Execution/State/Connection", "Execution/Dispatch/SqlExecution",
     "Execution/State/Output", "Execution/Dispatch/OutputSemantics")),
@@ -115,7 +116,7 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
         lean = Path(directory) / "Mutants.lean"
         lean.write_text(source)
         result = subprocess.run([str(runtime / "lean/bin/lean"), str(lean)],
-            env={**os.environ, "LEAN_PATH": os.pathsep.join(str(runtime / path) for path in (".lake/build/lib/lean", "packages/belay-sqlite-model/.lake/build/lib/lean"))},
+            env={**os.environ, "LEAN_PATH": runtime_lean_path(runtime)},
             capture_output=True, text=True, timeout=120)
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)

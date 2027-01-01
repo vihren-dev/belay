@@ -1,7 +1,7 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Query.Eval.QueryOperations
 
 public section

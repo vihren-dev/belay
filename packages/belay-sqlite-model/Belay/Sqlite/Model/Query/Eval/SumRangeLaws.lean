@@ -1,10 +1,10 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
-import Belay.Sqlite.Model.Expressions.RowwiseLaws
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import BelaySqliteDomain.Expressions.RowwiseLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Eval.AggregateEvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation

@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
-public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+public import BelaySqliteDomain.Resolution.Select.CorrelatedQueryLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Eval.PossibleSources
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import all Belay.Sqlite.Model.Query.Eval.QueryOperations

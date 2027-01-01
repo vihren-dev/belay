@@ -35,10 +35,10 @@ Required coverage includes `Syntax.Statement.renameTable`, `renameColumn`, `drop
 and `insertSelect`; retain resolved `rewrite`/`dropColumn`/`insertSelect`, transactions, settings,
 prepare errors and write rules. The old prototype has not validated these additions.
 Reuse the projection `resolveStatementRun` → `resolveStatementTraced` →
-`resolveStatement` in [Resolution/Ddl/StatementResolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementResolve.lean)
-and `resolveStatementTraced_fst`/`statement_arms` in [Resolution/Ddl/StatementArmsLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementArmsLaws.lean); preserve name traces and registrations.
+`resolveStatement` in [Resolution/Ddl/StatementResolve.lean](../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/StatementResolve.lean)
+and `resolveStatementTraced_fst`/`statement_arms` in [Resolution/Ddl/StatementArmsLaws.lean](../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/StatementArmsLaws.lean); preserve name traces and registrations.
 To preserve PR #292, the executable [Execution/State/Connection.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/Connection.lean)
-imports [Resolution/Exec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Exec.lean).
+imports [Resolution/Exec.lean](../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Exec.lean).
 That module exports the statement resolver and keeps the dispatch equations out of the executable closure.
 Proof clients import equations explicitly; certificate placement must keep them out of executable/mutant dependencies.
 
@@ -88,9 +88,9 @@ These reused families are not all edit targets. Retain their independent premise
 
 | Existing owner | Reused declarations |
 | --- | --- |
-| [Resolution/Ddl/DefinitionStatementLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DefinitionStatementLaws.lean) | `resolveCreateTable_applyCatalog`, `resolveCreateIndex_applyCatalog`, `resolveAddColumn_applyCatalog` (moved from `ResolveStateSpec`) |
+| [Resolution/Ddl/DefinitionStatementLaws.lean](../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/DefinitionStatementLaws.lean) | `resolveCreateTable_applyCatalog`, `resolveCreateIndex_applyCatalog`, `resolveAddColumn_applyCatalog` (moved from `ResolveStateSpec`) |
 | [Mutation/Ddl/RenameLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/RenameLaws.lean) | `RenameOutcome`, `resolveRenameTable_outcome`, `resolveRenameColumn_outcome`, `RenameOutcome.applyCatalog`, `RenameOutcome.valid`; reuse these existing certificates. |
-| [Resolution/Ddl/DdlOutcomeLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DdlOutcomeLaws.lean) | `DropOutcome`, `resolveDropColumn_outcome`, `DropOutcome.applyCatalog`, `DropOutcome.valid`; retain the prepare-error branch and successful-drop droppable/output-supported evidence. |
+| [Resolution/Ddl/DdlOutcomeLaws.lean](../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/DdlOutcomeLaws.lean) | `DropOutcome`, `resolveDropColumn_outcome`, `DropOutcome.applyCatalog`, `DropOutcome.valid`; retain the prepare-error branch and successful-drop droppable/output-supported evidence. |
 | [Resolution/Ddl/DropLaws.lean][drop-spec] | `resolveDropTable_applyCatalog`, `resolveDropIndex_applyCatalog`, `resolveDropView_applyCatalog` |
 | [Resolution/Ddl/SchemaObjectLaws.lean][trigger-spec]; [Resolution/Ddl/SchemaObjectLaws.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
 | [Resolution/Write/ResolutionLaws.lean][write-spec] and [Resolution/Write/ResolutionLaws.lean][common-table-write]; [Resolution/Select/SelectStatementLaws.lean][select-resolution] | `resolveInsert_same`, `resolveUpdate_same`, `resolveDelete_same`, `resolveCommonTableWrite_same`; new `resolveInsertQuery_form`/`resolveInsertQuery_same` use success of `resolveInsertQueryTraced(...).drop`; `resolveSelect_same` retains its existing role. |
@@ -165,13 +165,13 @@ Use the specification's checks; this inventory creates no checker or CI snapshot
 Keep unique witness coverage until clients/regressions supply it; retire redundant
 witnesses after final Nix acceptance and record retirement in the existing status.
 
-[state-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/TracedLaws.lean
+[state-spec]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Scope/TracedLaws.lean
 [statement-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementFactsLaws.lean
 [statement-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/ResolveStatementValidLaws.lean
 [forms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
-[resolve-state]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/ResolutionLaws.lean
+[resolve-state]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Write/ResolutionLaws.lean
 [statement-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
-[control-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/StatementControlLaws.lean
+[control-laws]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Scope/StatementControlLaws.lean
 [applied-schema-ddl]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementFactsLaws.lean
 [fold]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunAppendLaws.lean
 [script-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptTraceLaws.lean
@@ -181,24 +181,24 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [condition-examples-schema-ddl]: ../../tests/model/Schema/Ddl/AdmittedRunsConditionExamples.lean
 [condition-examples-programs-scripts]: ../../tests/model/Programs/Scripts/AdmittedRunsConditionExamples.lean
 [script-applied]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunPredicateLaws.lean
-[drop-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropLaws.lean
-[trigger-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/SchemaObjectLaws.lean
-[view-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/SchemaObjectLaws.lean
-[common-table-write]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/ResolutionLaws.lean
-[write-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/ResolutionLaws.lean
-[select-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectStatementLaws.lean
-[create-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateTableLaws.lean
-[create-index]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateIndexLaws.lean
-[create-trigger]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/SchemaObjectLaws.lean
-[create-view]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/SchemaObjectLaws.lean
-[add-column]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/AddColumnLaws.lean
-[drop-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropLaws.lean
-[pragma-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/PragmaLaws.lean
+[drop-spec]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/DropLaws.lean
+[trigger-spec]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/SchemaObjectLaws.lean
+[view-spec]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/SchemaObjectLaws.lean
+[common-table-write]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Write/ResolutionLaws.lean
+[write-spec]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Write/ResolutionLaws.lean
+[select-resolution]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Select/SelectStatementLaws.lean
+[create-table]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/CreateTableLaws.lean
+[create-index]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/CreateIndexLaws.lean
+[create-trigger]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/SchemaObjectLaws.lean
+[create-view]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/SchemaObjectLaws.lean
+[add-column]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/AddColumnLaws.lean
+[drop-valid]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/DropLaws.lean
+[pragma-cases]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Resolution/Ddl/PragmaLaws.lean
 [pragma-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
-[self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/InProbeLaws.lean
+[self-lookup]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Expressions/InProbeLaws.lean
 [cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/AdmittedCellLaws.lean
-[add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredCellLaws.lean
-[table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/IndexSupportLaws.lean
+[add-valid]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/StoredCellLaws.lean
+[table-source]: ../../packages/belay-sqlite-domain/BelaySqliteDomain/Catalog/IndexSupportLaws.lean
 [values]: ../../packages/belay/Belay/Sqlite/Program/Script.lean
 [script]: ../../packages/belay/Belay/Sqlite/Program/Script.lean
 [display]: ../../packages/belay/Belay/Sqlite/Program/Display.lean

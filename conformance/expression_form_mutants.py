@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_expression_forms`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-EXPRESSIONS = SQLITE + "Resolution/Select/Operands.lean"
+EXPRESSIONS = DOMAIN + "Resolution/Select/Operands.lean"
 """The resolution of query expressions, with the forms of slice 2."""
-SCALAR = SQLITE + "Expressions/Operations.lean"
+SCALAR = DOMAIN + "Expressions/Operations.lean"
 """The scalar functions, with the operator ||."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

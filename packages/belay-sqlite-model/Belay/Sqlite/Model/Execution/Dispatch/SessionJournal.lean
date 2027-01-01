@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaAccess
-import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+import BelaySqliteDomain.Catalog.Exec -- shake: keep
 import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
 
 public section

@@ -7,8 +7,8 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentRowLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.DeleteCounterLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.InsertCounterLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ReplaceSelectionLaws

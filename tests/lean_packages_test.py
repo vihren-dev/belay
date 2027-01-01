@@ -29,7 +29,7 @@ MODEL_PACKAGE = "belaySqliteModel"
 """The producer whose native facets text and surface builds consume; other packages supply binaries."""
 
 
-NATIVE_PRODUCERS = ("belayCore", MODEL_PACKAGE)
+NATIVE_PRODUCERS = ("belayCore", "belaySqliteDomain", MODEL_PACKAGE)
 """Packages with explicit module inventories whose shared libraries must replay."""
 
 
@@ -102,8 +102,11 @@ open Belay.Sqlite.Model
   | .error _ => true
 ''')
     model_artifact = runtime_root / "packages/belay-sqlite-model"
-    library = model_artifact / ".lake/build/lib/lean"
-    environment = {**os.environ, "LEAN_PATH": str(library), "LEAN_SRC_PATH": str(model_artifact)}
+    domain_artifact = runtime_root / "packages/belay-sqlite-domain"
+    packages = (model_artifact, domain_artifact)
+    environment = {**os.environ,
+                   "LEAN_PATH": os.pathsep.join(str(path / ".lake/build/lib/lean") for path in packages),
+                   "LEAN_SRC_PATH": os.pathsep.join(map(str, packages))}
     result = run_command([str(runtime_root / "lean/bin/lean"), str(source)], cwd=tmp_path,
                          environment=environment, timeout=30)
     assert result.returncode == 0, result.diagnostic()

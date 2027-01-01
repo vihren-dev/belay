@@ -7,11 +7,11 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_json_functions`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-FUNCTIONS = SQLITE + "Values/Json/Functions.lean"
+FUNCTIONS = DOMAIN + "Values/Json/Functions.lean"
 """`json_type`, `json_array_length` and `json`."""
-VALID = SQLITE + "Values/Json/Paths.lean"
+VALID = DOMAIN + "Values/Json/Paths.lean"
 """`json_valid`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

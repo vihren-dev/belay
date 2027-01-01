@@ -5,9 +5,9 @@ public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.FrameLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.ParentSchemaLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyEngineLaws

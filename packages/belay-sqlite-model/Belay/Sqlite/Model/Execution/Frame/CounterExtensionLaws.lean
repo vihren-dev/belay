@@ -9,10 +9,10 @@ public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateMutationLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import BelaySqliteDomain.Resolution.Scope.StatementControlLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import all Belay.Sqlite.Model.Execution.Dispatch.SqlRunLaws

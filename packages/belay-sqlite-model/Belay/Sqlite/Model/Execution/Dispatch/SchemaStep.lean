@@ -1,15 +1,15 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import BelaySqliteDomain.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaTriggers
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.Prepared
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Execution.State.SqlState
-public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+public import BelaySqliteDomain.Forms.Exec -- shake: keep
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics

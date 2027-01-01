@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalInvariantLaws

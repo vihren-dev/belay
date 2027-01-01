@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Query.Eval.NestedQuery
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
-public import Belay.Sqlite.Model.Resolution.Exec
+public import BelaySqliteDomain.Resolution.Exec
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Eval.ExpressionRuns
 import all Belay.Sqlite.Model.Query.Eval.NestedDispatch

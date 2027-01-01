@@ -93,7 +93,7 @@ def test_imported_public_module_is_discovered_from_compiler_closure(tmp_path: Pa
     assert "importedItem" in {row["name"] for row in rows(report, "authored")}
 
 
-def test_default_entries_cover_public_model_roots(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_entries_cover_public_library_roots(monkeypatch: pytest.MonkeyPatch) -> None:
     """The default inventory includes every public root, even those outside the core."""
     seen: list[list[str]] = []
 
@@ -105,7 +105,8 @@ def test_default_entries_cover_public_model_roots(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(public_doc_inventory, "inventory", record)
     monkeypatch.setattr("sys.argv", ["inventory", "--lean", "l", "--tools", "t", "--output", "c.json"])
     assert public_doc_inventory.main() == 0
-    assert seen == [["Belay.Core", "Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
+    assert seen == [["Belay.Core", "BelaySqliteDomain", "BelaySqliteDomain.Exec",
+                     "Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
                      "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Codec"]]
 
 

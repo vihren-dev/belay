@@ -4,9 +4,7 @@ The bag operations and the block relation give the permitted query results. The 
 connect these results to the evaluator and its executable checks. The audit includes the
 classification of SUM overflow and the laws of listable results. Their proofs must not depend on `sorryAx`, on
 native evaluation (`Lean.ofReduceBool`) or on another axiom outside `ALLOWED_AXIOMS`. The kernel
-test prints the axioms of each theorem of `AUDITED_THEOREMS` against the built model package and
-checks each report by the name of its theorem. The unit tests check
-that the audit rejects a forbidden axiom and a missing report.
+test checks the report for each named theorem in the compiled model.
 """
 
 from collections.abc import Sequence
@@ -192,8 +190,10 @@ def test_bag_theorems_use_only_the_allowed_axioms(runtime_root: Path, lean_sysro
     library = runtime_root / "packages/belay-sqlite-model/.lake/build/lib/lean"
     require_file(library / "Belay/Core/Nondeterminism.olean")
     require_file(library / "Belay/Sqlite/Model.olean")
+    domain = runtime_root / "packages/belay-sqlite-domain/.lake/build/lib/lean"
+    require_file(domain / "BelaySqliteDomain.olean")
     result = run_command([str(lean_sysroot / "bin/lean"), str(source)], cwd=tmp_path,
                          timeout=COMPILE_DEADLINE_SECONDS,
-                         environment={**os.environ, "LEAN_PATH": str(library)})
+                         environment={**os.environ, "LEAN_PATH": os.pathsep.join(map(str, (library, domain)))})
     assert result.returncode == 0, result.diagnostic()
     assert axiom_problems(result.stdout, AUDITED_THEOREMS) == [], result.stdout

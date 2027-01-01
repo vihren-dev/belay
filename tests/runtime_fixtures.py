@@ -96,8 +96,8 @@ def lean_sysroot(runtime_root: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def lean_libraries(runtime_root: Path) -> tuple[Path, Path]:
-    """Require the runtime's own library folder and the model's, in import precedence order. The
+def lean_libraries(runtime_root: Path) -> tuple[Path, Path, Path]:
+    """Require the runtime's own library folder, the model's and the domain's, in import precedence order. The
     runtime's folder holds the conformance runner's modules in the conformance runtime. In the
     repository, the same folder holds the build of the top-level package `belay`, so the check
     requires the runner's module and not only the folder."""
@@ -105,7 +105,9 @@ def lean_libraries(runtime_root: Path) -> tuple[Path, Path]:
     model = runtime_root / "packages/belay-sqlite-model/.lake/build/lib/lean"
     require_file(application / "ConformanceRunner.olean")
     require_file(model / "Belay/Sqlite/Model.olean")
-    return application, model
+    domain = runtime_root / "packages/belay-sqlite-domain/.lake/build/lib/lean"
+    require_file(domain / "BelaySqliteDomain.olean")
+    return application, model, domain
 
 
 @pytest.fixture(autouse=True)

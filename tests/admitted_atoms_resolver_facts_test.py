@@ -120,7 +120,7 @@ example (limits : Limits) (catalog : Catalog) (valid : catalog.Valid limits) (po
 """ + "".join(f"#print axioms {name}\n" for name in THEOREMS)
 
 
-def test_admitted_atoms_resolver_facts(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+def test_admitted_atoms_resolver_facts(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Each resolver fact of part 1 compiles with its formula and uses only propext, choice and
     quotients."""
     output = compile_checks(CHECKS, tmp_path, lean_sysroot, lean_libraries)

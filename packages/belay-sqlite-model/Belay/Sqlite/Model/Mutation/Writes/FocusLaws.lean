@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
-import Belay.Sqlite.Model.Catalog.SchemaLaws
+import BelaySqliteDomain.Catalog.SchemaLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 import all Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws

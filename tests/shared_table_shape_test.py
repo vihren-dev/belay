@@ -7,6 +7,7 @@ and values (`Codec.lean`).
 """
 
 import json
+from collections.abc import Sequence
 import os
 from pathlib import Path
 
@@ -91,7 +92,7 @@ GOLDEN: list[Json] = [
                             {"blob": {"bytes": [0, 255]}}]}]
 
 
-def compile_checks(source: str, directory: Path, sysroot: Path, libraries: tuple[Path, Path],
+def compile_checks(source: str, directory: Path, sysroot: Path, libraries: Sequence[Path],
                    setup: Path | None = None) -> str:
     """Compile fresh theorem or codec checks, with module setup for split surface packages."""
     path = directory / "ShapeChecks.lean"
@@ -105,12 +106,12 @@ def compile_checks(source: str, directory: Path, sysroot: Path, libraries: tuple
     return result.stdout
 
 
-def test_whole_shape_conformance(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+def test_whole_shape_conformance(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Model Conforms rejects ten catalog changes and three row lists that do not match the catalog."""
     compile_checks(SHAPE_CHECKS, tmp_path, lean_sysroot, lean_libraries)
 
 
-def test_row_codec_golden(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+def test_row_codec_golden(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Our codec preserves every row, rowid and typed cell, and refuses a byte above 255."""
     invalid = [{"rowid": 0, "values": [{"blob": {"bytes": [256]}}]}, {"rowid": 0}, {"values": []}]
     invalid_terms = ", ".join(lean_string(json.dumps(record)) for record in invalid)

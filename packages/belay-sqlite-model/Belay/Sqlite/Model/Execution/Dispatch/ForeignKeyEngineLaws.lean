@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
 import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineInvariantLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution

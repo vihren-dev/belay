@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kern
               pytest.mark.requires_lean]
 
 
-def test_production_trace(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+def test_production_trace(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Snapshots preserve writes, commits, rollbacks, failure positions and stop-on-error."""
     proof = tmp_path / "TraceChecks.lean"
     proof.write_text('''import VerifierConformance
@@ -69,7 +69,7 @@ theorem prepare_error_halts : trace (bindValues [.begin, .prepareError (.noSuchT
         assert forbidden not in result.stdout, result.stdout
 
 
-def test_statement_outputs(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path]) -> None:
+def test_statement_outputs(tmp_path: Path, lean_sysroot: Path, lean_libraries: tuple[Path, Path, Path]) -> None:
     """Native groups allow tie permutations and cuts while rejecting corrupted outputs."""
     proof = tmp_path / "OutputChecks.lean"
     proof.write_text('''import VerifierConformance.Outputs

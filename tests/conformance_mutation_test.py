@@ -51,7 +51,8 @@ def test_model_mutation(runtime_root: Path, tmp_path: Path) -> None:
         '#eval if decide (classifyHaltingCase mutantCase = .disagree (some 1)) then "MUTANT_DISAGREES" else "MUTANT_SURVIVED"\n'
         "#print axioms detected\n")
     checked = subprocess.run([str(runtime_root / "lean/bin/lean"), str(proof)],
-        env={**os.environ, "LEAN_PATH": os.pathsep.join(str(runtime_root / path) for path in (".lake/build/lib/lean", "packages/belay-sqlite-model/.lake/build/lib/lean"))},
+        env={**os.environ, "LEAN_PATH": os.pathsep.join(str(runtime_root / path) for path in (".lake/build/lib/lean", "packages/belay-sqlite-model/.lake/build/lib/lean",
+            "packages/belay-sqlite-domain/.lake/build/lib/lean"))},
         capture_output=True, text=True, timeout=30)
     assert checked.returncode == 0, checked.stdout + checked.stderr
     assert '"MUTANT_DISAGREES"' in checked.stdout, checked.stdout

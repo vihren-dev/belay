@@ -7,13 +7,13 @@ mutant is one logical fault in a copy of the model, which
 gives an aggregate over zero rows no row (`empty_aggregate_no_row`).
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 from conformance.mutation_edits import Guard, Mutation, MutationGroup
 
 FUNCTIONS = SQLITE + "Query/Eval/QueryOperations.lean"
 """The source rows of a query, joined from the one row with no cells."""
-QUERIES = SQLITE + "Resolution/Select/ResultColumns.lean"
-QUERY_BODY = SQLITE + "Resolution/Select/QueryBody.lean"
+QUERIES = DOMAIN + "Resolution/Select/ResultColumns.lean"
+QUERY_BODY = DOMAIN + "Resolution/Select/QueryBody.lean"
 """The resolution of a SELECT."""
 
 MUTANTS: dict[str, Mutation] = {
@@ -27,7 +27,7 @@ MUTANTS: dict[str, Mutation] = {
     "fromless_star_accepted": MutationGroup((
         (QUERIES, "  | .star => if !(scope.inner.any (·.namesVisible)) then throw (.prepare .noTablesSpecified) else",
          "  | .star => if false then throw (.prepare .noTablesSpecified) else"),
-        (SQLITE + "Resolution/Select/CompoundQueries.lean",
+        (DOMAIN + "Resolution/Select/CompoundQueries.lean",
          "    | .star => if !(scope.inner.any (·.namesVisible)) then some (.prepare .noTablesSpecified) else none",
          "    | .star => if false then some (.prepare .noTablesSpecified) else none"),
     )),

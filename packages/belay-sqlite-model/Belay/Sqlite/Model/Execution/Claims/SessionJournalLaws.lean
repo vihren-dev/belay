@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.SessionStep
-import Belay.Sqlite.Model.Catalog.SchemaLaws
+import BelaySqliteDomain.Catalog.SchemaLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SessionJournal
 import all Belay.Sqlite.Model.Execution.Dispatch.SessionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.SystemStep

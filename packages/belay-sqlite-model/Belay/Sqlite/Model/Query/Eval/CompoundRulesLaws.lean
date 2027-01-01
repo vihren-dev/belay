@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 public import Belay.Sqlite.Model.Query.Eval.QueryOperations
 public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundExecution
 import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 import all Belay.Sqlite.Model.Query.Eval.PossibleSources

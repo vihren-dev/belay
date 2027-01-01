@@ -20,18 +20,27 @@ let
   };
   # One Nix derivation for each Lean package under packages/ (ADR 0010 section 7).
   leanPackage = arguments: import ./lean-package.nix ({ inherit pkgs leanToolchain; } // arguments);
-in rec {
-  inherit leanToolchain sources;
   corePackage = leanPackage {
     pname = "belay-core"; directory = "packages/belay-core"; source = sources.core;
     failOnWarnings = true;
     targets = [ "Belay.Core" "Belay.Core:shared" ];
   };
+  domainPackage = leanPackage {
+    pname = "belay-sqlite-domain"; directory = "packages/belay-sqlite-domain"; source = sources.domain;
+    failOnWarnings = true;
+    targets = [ "BelaySqliteDomain" "BelaySqliteDomain:shared" ];
+  };
+  modelDependencies = {
+    "packages/belay-core" = corePackage;
+    "packages/belay-sqlite-domain" = domainPackage;
+  };
+in rec {
+  inherit leanToolchain sources corePackage domainPackage;
   modelPackage = leanPackage {
     pname = "belay-sqlite-model"; directory = "packages/belay-sqlite-model"; source = sources.model;
     failOnWarnings = true;
-    requires."packages/belay-core" = corePackage;
-    sharedRequires = [ "packages/belay-core" ];
+    requires = modelDependencies;
+    sharedRequires = builtins.attrNames modelDependencies;
     # Bare Lean resolves the first Belay directory on LEAN_PATH, even for imported core modules.
     postInstall = ''
       ln -s ${corePackage}/.lake/build/lib/lean/Belay/Core{,.*} "$out/.lake/build/lib/lean/Belay/"
@@ -40,20 +49,24 @@ in rec {
                 "Belay.Sqlite.Model:shared" "Belay.Sqlite.Model.Codec:shared" ];
   };
   modelExamplesPackage = import ./model-examples.nix {
-    inherit leanPackage sources corePackage modelPackage verifierConformance;
+    inherit leanPackage sources modelDependencies modelPackage verifierConformance;
   };
   sqlite3534 = native.sqlite3534;
   docGen4 = import ./doc-gen4.nix { inherit pkgs leanToolchain; };
   apiReferenceCore = import ./api-reference-core.nix { inherit pkgs leanToolchain docGen4; };
-  apiReferenceBase = import ./api-reference.nix { inherit pkgs leanToolchain docGen4 corePackage modelPackage; core = apiReferenceCore; };
+  apiReferenceBase = import ./api-reference.nix {
+    inherit pkgs leanToolchain docGen4 corePackage domainPackage modelPackage; core = apiReferenceCore;
+  };
   apiReference = import ./api-reference-links.nix { inherit pkgs; base = apiReferenceBase; revision = referenceRevision; };
-  publicDocumentation = import ./public-documentation.nix { inherit pkgs leanToolchain inventoryTools docTools corePackage modelPackage; };
+  publicDocumentation = import ./public-documentation.nix {
+    inherit pkgs leanToolchain inventoryTools docTools corePackage domainPackage modelPackage;
+  };
   theoremDependencies = import ./theorem-dependencies.nix {
-    inherit pkgs leanToolchain dependencyTools corePackage modelPackage textPackage
+    inherit pkgs leanToolchain dependencyTools corePackage domainPackage modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
   };
   unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies
-    leanToolchain dependencyTools modelExamplesPackage corePackage modelPackage verifierConformance; };
+    leanToolchain dependencyTools modelExamplesPackage corePackage domainPackage modelPackage verifierConformance; };
   conformanceNative = import ./conformance-native.nix { inherit pkgs; };
   conformanceDocs = import ./conformance-docs.nix {
     inherit pkgs; inherit (conformanceNative) fixture upstream;
@@ -88,8 +101,7 @@ in rec {
     source = sources.text;
     # Lake loads these shared libraries for consumers of the translation program.
     targets = [ "BelaySqliteText" "BelaySqliteText:shared" "parserLibrary:shared" "belay-sqlite-translate" ];
-    requires."packages/belay-core" = corePackage;
-    requires."packages/belay-sqlite-model" = modelPackage;
+    requires = modelDependencies // { "packages/belay-sqlite-model" = modelPackage; };
     sharedRequires = [ "packages/belay-sqlite-model" ];
     executables = true;
     extraSources.parser = sources.parser;
@@ -120,10 +132,11 @@ in rec {
     # The SQL-file checker is the only executable (ADR 0017, S7); it is not part of the conformance runtime.
     targets = [ "Belay" "Belay:shared" "belay-sql-check" ];
     executables = true;
-    requires."packages/belay-core" = corePackage;
-    requires."packages/belay-sqlite-model" = modelPackage;
-    requires."packages/belay-sqlite-text" = textPackage;
-    requires."packages/belay/.lake/packages/plausible" = plausiblePackage;
+    requires = modelDependencies // {
+      "packages/belay-sqlite-model" = modelPackage;
+      "packages/belay-sqlite-text" = textPackage;
+      "packages/belay/.lake/packages/plausible" = plausiblePackage;
+    };
     sharedRequires = [ "packages/belay-sqlite-model" "packages/belay-sqlite-text"
       "packages/belay/.lake/packages/plausible" ];
     extraSources.parser = sources.parser;
@@ -137,7 +150,7 @@ in rec {
     '';
   });
   nativeImport = import ./native-import.nix {
-    inherit pkgs root leanPackage sources corePackage modelPackage textPackage surfacePackage plausiblePackage;
+    inherit pkgs root leanPackage sources modelDependencies modelPackage textPackage surfacePackage plausiblePackage;
   };
   # The in-process SQLite parser library of the harness and the surface; tests.parserLibrary checks it.
   parserLibrary = import ./parser-library.nix { inherit pkgs leanToolchain root; };
@@ -146,13 +159,11 @@ in rec {
     directory = "packages/verifier-conformance";
     source = sources.verifierConformance;
     targets = [ "VerifierConformance" "conformance-runner" ];
-    requires."packages/belay-core" = corePackage;
-    requires."packages/belay-sqlite-model" = modelPackage;
+    requires = modelDependencies // { "packages/belay-sqlite-model" = modelPackage; };
     executables = true;
   };
   # The replay suite reconstructs the package layout.
-  leanPackages = {
-    "packages/belay-core" = corePackage;
+  leanPackages = modelDependencies // {
     "packages/belay-sqlite-model" = modelPackage; "packages/verifier-conformance" = verifierConformance;
     "packages/public-doc-tools" = docTools;
   };
@@ -175,25 +186,10 @@ in rec {
     ln -s ${conformanceRuntime}/.lake "$out/.lake"
     mkdir -p "$out/packages"
     ln -s ${corePackage} "$out/packages/belay-core"
+    ln -s ${domainPackage} "$out/packages/belay-sqlite-domain"
     ln -s ${modelPackage} "$out/packages/belay-sqlite-model"
   '';
-  # The runner built against an instrumented copy of the model's sources, which compiles here.
-  conformanceCoverage = (leanPackage {
-    pname = "belay-conformance-coverage";
-    directory = "packages/verifier-conformance";
-    source = sources.verifierConformance;
-    targets = [ "conformance-runner" ];
-    requires."packages/belay-core" = corePackage;
-    requires."packages/belay-sqlite-model" = sources.model;
-    executables = true;
-  }).overrideAttrs (old: {
-    postPatch = ''
-      ${pkgs.python3}/bin/python3 ${../conformance/instrument_model.py} ../..
-    '';
-    installPhase = ''
-      mkdir -p "$out/.lake/build/bin"
-      cp .lake/build/bin/conformance-runner "$out/.lake/build/bin/"
-      cp ../../coverage-sites.json "$out/"
-    '';
-  });
+  conformanceCoverage = import ./conformance-coverage.nix {
+    inherit pkgs leanPackage sources modelDependencies;
+  };
 }

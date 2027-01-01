@@ -57,10 +57,11 @@ a compile error where it is not handled.
 **R6. Model boundary.** The SQLite model is meant for every use of it, so it
 must not depend on one of its users. The model does not import the surface
 (`packages/belay`) or the conformance runner (`packages/verifier-conformance`).
+The shared SQLite domain depends only on the Lean distribution.
 A lemma that is only about the model belongs in the model, not in a user's
 file. Model docstrings speak about SQLite, not about the data of one use, such
 as "approved", "candidate" or "proof" data.
-*Applies to:* `packages/belay-sqlite-model/Belay/Sqlite/Model/*.lean`, `packages/belay/**/*.lean`, `packages/verifier-conformance/**/*.lean`.
+*Applies to:* `packages/belay-sqlite-domain/**/*.lean`, `packages/belay-sqlite-model/Belay/Sqlite/Model/**/*.lean`, `packages/belay/**/*.lean`, `packages/verifier-conformance/**/*.lean`.
 
 **R7. SQLite rule or model restriction.** A SQLite rule is a check that SQLite
 itself makes, for example "no two columns with the same name". A model
@@ -70,7 +71,7 @@ check, a supported-subset check, or `step` says which of the two it is. A model
 restriction must never appear in `step` as a modeled failure: then the model
 would predict an error where SQLite succeeds. It belongs in the supported-subset
 check instead.
-*Applies to:* `packages/belay-sqlite-model/Belay/Sqlite/Model/*.lean`, `belay/sqlite/*.py`.
+*Applies to:* `packages/belay-sqlite-domain/**/*.lean`, `packages/belay-sqlite-model/Belay/Sqlite/Model/**/*.lean`, `belay/sqlite/*.py`.
 
 **R9. Docstrings.** Each new class, structure, function and module has a
 docstring that gives the reason for the object. Text follows "Writing style" in

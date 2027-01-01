@@ -6,9 +6,9 @@ import all Belay.Sqlite.Model.Execution.Dispatch.SystemStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import all Belay.Sqlite.Model.Execution.State.System
 
-import Belay.Sqlite.Model.Catalog.SchemaLaws
+import BelaySqliteDomain.Catalog.SchemaLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Expressions.StructureLaws
+import BelaySqliteDomain.Expressions.StructureLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
@@ -16,7 +16,7 @@ import all Belay.Sqlite.Model.Execution.State.SqlState
 import all Belay.Sqlite.Model.Mutation.Writes.RowMutation
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
-import all Belay.Sqlite.Model.Expressions.ExprEval
+import all BelaySqliteDomain.Expressions.ExprEval
 
 import Belay.Sqlite.Model.Mutation.Writes.InsertProductionLaws
 import all Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys

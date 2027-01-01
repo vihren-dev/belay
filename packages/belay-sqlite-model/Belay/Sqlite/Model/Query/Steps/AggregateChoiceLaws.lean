@@ -6,7 +6,7 @@ public import Belay.Sqlite.Model.Query.Steps.ExtremumLaws
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.ChoiceLaws
 import Belay.Sqlite.Model.Certificates.DecisionLaws
-import Belay.Sqlite.Model.Values.Json.FunctionLaws
+import BelaySqliteDomain.Values.Json.FunctionLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Eval.AggregateEvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation

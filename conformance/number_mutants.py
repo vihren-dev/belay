@@ -6,17 +6,17 @@ mutant is one text change in a copy of the model, which
 cases of `conformance.authored_numbers`, together with the query cases of slice 1.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-ARITHMETIC = SQLITE + "Values/Scalar/Arithmetic.lean"
+ARITHMETIC = DOMAIN + "Values/Scalar/Arithmetic.lean"
 """Arithmetic and CAST of values."""
 SUMMATION = SQLITE + "Query/Eval/QueryEvaluation.lean"
 """SUM and AVG."""
-NUMBER_TEXT = SQLITE + "Values/Scalar/NumericText.lean"
+NUMBER_TEXT = DOMAIN + "Values/Scalar/NumericText.lean"
 """The parse of text to numbers."""
-VALUES = SQLITE + "Expressions/ExprEval.lean"
+VALUES = DOMAIN + "Expressions/ExprEval.lean"
 """The value and fault of an expression over one row."""
-CALLS = SQLITE + "Resolution/Select/FunctionCalls.lean"
+CALLS = DOMAIN + "Resolution/Select/FunctionCalls.lean"
 """The catalog checks of a call: the number of arguments of each function (ADR 0015)."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

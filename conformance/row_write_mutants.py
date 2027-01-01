@@ -5,17 +5,17 @@ one text change in a copy of the model, which `conformance.resolve_mutants.measu
 builds and runs against its target case of `conformance.authored_row_writes`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 ROW_UPDATE = SQLITE + "Mutation/Writes/RowMutation.lean"
 """The execution of UPDATE."""
-STORE = SQLITE + "Values/Scalar/Arithmetic.lean"
+STORE = DOMAIN + "Values/Scalar/Arithmetic.lean"
 """Store-time affinity."""
-REAL_READ = SQLITE + "Values/Core/Operators.lean"
+REAL_READ = DOMAIN + "Values/Core/Operators.lean"
 """The read of a value of a REAL column."""
-ROWS = SQLITE + "Resolution/Write/RowWrites.lean"
+ROWS = DOMAIN + "Resolution/Write/RowWrites.lean"
 """The rows of INSERT, which store each value."""
-UPDATES = SQLITE + "Resolution/Write/RowWrites.lean"
+UPDATES = DOMAIN + "Resolution/Write/RowWrites.lean"
 """The resolution of UPDATE, which stores each constant value."""
 EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The checked write of INSERT and UPDATE."""

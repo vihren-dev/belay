@@ -5,7 +5,7 @@ import tomllib
 
 import pytest
 
-from tests.test_concept_dag import PUBLIC_CORE, imports
+from tests.test_concept_dag import DOMAIN, PUBLIC_CORE, PUBLIC_DOMAIN, imports
 
 ROOT: Path = Path(__file__).resolve().parents[1]
 MODEL: str = "Belay.Sqlite.Model."
@@ -13,7 +13,7 @@ CONFORMANCE: str = "VerifierConformance."
 ALLOWED_EXTERNAL_PREFIXES: tuple[str, ...] = ("Init.",)
 """Standard Lean prelude module prefixes that example modules may import directly."""
 PUBLIC_ROOTS: frozenset[str] = frozenset({
-    *PUBLIC_CORE, "Belay.Sqlite.Model", MODEL + "Exec", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"
+    *PUBLIC_CORE, *PUBLIC_DOMAIN, "Belay.Sqlite.Model", MODEL + "Exec", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"
 })
 """Production library entry points that examples may import."""
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(5)]
@@ -59,7 +59,7 @@ def check_package(package: Path, production: set[str]) -> None:
 
 def test_model_examples() -> None:
     """The example library builds every example and imports only siblings and allowed libraries."""
-    production = {module for name in ("belay-core", "belay-sqlite-model", "verifier-conformance")
+    production = {module for name in ("belay-core", "belay-sqlite-domain", "belay-sqlite-model", "verifier-conformance")
                   for module in modules(ROOT / "packages" / name)}
     assert not (remaining := sorted(filter(is_production_example, production))), (
         f"Move these production examples to tests/model: {remaining}"
@@ -77,12 +77,12 @@ def test_unlisted_example(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("dependency", [
     "Belay.Core.Nondeterminism.Laws", MODEL + "Bags.Exec", MODEL + "Bags.WindowResultsLaws", "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
-    MODEL + "Expressions.Operations", MODEL + "Catalog.CatalogData", MODEL + "Forms.Syntax", MODEL + "Resolution.Scope.Scope",
+    DOMAIN + ".Expressions.Operations", DOMAIN + ".Catalog.CatalogData", DOMAIN + ".Forms.Syntax", DOMAIN + ".Resolution.Scope.Scope",
     MODEL + "Query.Eval.QueryRun", MODEL + "Query.Finders.TieFinder",
     MODEL + "Mutation.Writes.LiteralDomain", MODEL + "Execution.Dispatch.StepSemantics", MODEL + "Execution.Exec",
-    MODEL + "Certificates.Exec", MODEL + "Values.Core.Names",
-    MODEL + "OldExamples", MODEL + "Values.Json.ExampleSupport", MODEL + "Queries.Fixtures.Helper",
-    CONFORMANCE + "Schema.Dispatch.QueryOutputs", MODEL + "Values.Json.Resolution",
+    MODEL + "Certificates.Exec", DOMAIN + ".Values.Core.Names",
+    MODEL + "OldExamples", DOMAIN + ".Values.Json.ExampleSupport", MODEL + "Queries.Fixtures.Helper",
+    CONFORMANCE + "Schema.Dispatch.QueryOutputs", DOMAIN + ".Values.Json.Resolution",
 ])
 def test_forbidden_import(tmp_path: Path, dependency: str) -> None:
     """`check_package` names the example and its forbidden import, including a concept leaf."""

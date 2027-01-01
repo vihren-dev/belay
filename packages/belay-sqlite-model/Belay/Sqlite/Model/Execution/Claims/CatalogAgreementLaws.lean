@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
 public import Belay.Sqlite.Model.Execution.Frame.ConnectionStateLaws
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.SqlState
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRunAppendLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptStructureLaws

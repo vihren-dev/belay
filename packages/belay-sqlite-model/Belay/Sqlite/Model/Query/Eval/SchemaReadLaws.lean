@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Query.Eval.SchemaRead
-import Belay.Sqlite.Model.Catalog.SchemaLaws
+import BelaySqliteDomain.Catalog.SchemaLaws
 import all Belay.Sqlite.Model.Query.Eval.SchemaRead
 
 public section

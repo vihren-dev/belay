@@ -3,14 +3,14 @@ module
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertSuccessLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
-import all Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
-import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import all BelaySqliteDomain.Resolution.Write.AssignmentLaws
+import BelaySqliteDomain.Resolution.Write.BackfillLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
-import all Belay.Sqlite.Model.Resolution.Write.RowWrites
+import all BelaySqliteDomain.Resolution.Write.RowWrites
 import all Belay.Sqlite.Model.Mutation.Writes.RowMutation
 import all Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 

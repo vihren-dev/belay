@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Query.Eval.CompoundExecution
-import Belay.Sqlite.Model.Expressions.InProbeLaws
+import BelaySqliteDomain.Expressions.InProbeLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundExecution
 
 public section

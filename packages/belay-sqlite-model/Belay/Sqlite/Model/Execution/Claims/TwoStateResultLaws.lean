@@ -3,13 +3,13 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Frame.RunStates
-public import Belay.Sqlite.Model.Expressions.ContextLaws
-public import Belay.Sqlite.Model.Expressions.RowwiseLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.RowwiseLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.ExceptExecutionLaws
 public import Belay.Sqlite.Model.Query.Eval.TwoStateLaws
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Query.Calm.StatementOutputLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.ScanLaws

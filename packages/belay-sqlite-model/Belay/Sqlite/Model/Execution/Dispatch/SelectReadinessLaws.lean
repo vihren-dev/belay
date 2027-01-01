@@ -3,12 +3,12 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws
-public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import BelaySqliteDomain.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Expressions.EvaluationLaws -- shake: keep (Verso reference to plain_quiet)
-import Belay.Sqlite.Model.Expressions.StructureLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws -- shake: keep (Verso reference to plain_quiet)
+import BelaySqliteDomain.Expressions.StructureLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
@@ -17,7 +17,7 @@ import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SourceLaws
 import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import Belay.Sqlite.Model.Query.Steps.ListingAgreementLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 import all Belay.Sqlite.Model.Execution.Claims.SelectExecutionLaws

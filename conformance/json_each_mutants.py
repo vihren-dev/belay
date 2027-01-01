@@ -6,13 +6,13 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_json_each`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-EACH = SQLITE + "Values/Json/Functions.lean"
+EACH = DOMAIN + "Values/Json/Functions.lean"
 """The rows of `json_each`."""
 FUNCTIONS = SQLITE + "Query/Eval/QueryOperations.lean"
 """The `json_each` sources of a query."""
-SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
+SCOPE = DOMAIN + "Resolution/Scope/Bindings.lean"
 """The names in scope."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

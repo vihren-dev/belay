@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain

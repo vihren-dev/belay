@@ -4,9 +4,9 @@ public import Belay.Sqlite.Model.Execution.Dispatch.CreateSchemaSuccessLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Query.Exec
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.CatalogChangeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep

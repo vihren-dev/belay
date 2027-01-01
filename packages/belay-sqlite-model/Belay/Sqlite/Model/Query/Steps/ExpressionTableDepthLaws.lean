@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Query.Eval.NestedExecution
 public import Belay.Sqlite.Model.Query.Eval.NestedQuery
 public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.ExpressionRuns
 import all Belay.Sqlite.Model.Query.Eval.NestedExecution
 import all Belay.Sqlite.Model.Query.Eval.NestedQuery

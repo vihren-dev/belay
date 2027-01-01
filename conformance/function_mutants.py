@@ -5,13 +5,13 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_text_functions`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-SCALAR = SQLITE + "Expressions/Operations.lean"
+SCALAR = DOMAIN + "Expressions/Operations.lean"
 """The values of the scalar functions."""
-TEXT = SQLITE + "Values/Scalar/Text.lean"
+TEXT = DOMAIN + "Values/Scalar/Text.lean"
 """The text functions."""
-PATTERN = SQLITE + "Values/Scalar/Text.lean"
+PATTERN = DOMAIN + "Values/Scalar/Text.lean"
 """The pattern dialects of LIKE and GLOB."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

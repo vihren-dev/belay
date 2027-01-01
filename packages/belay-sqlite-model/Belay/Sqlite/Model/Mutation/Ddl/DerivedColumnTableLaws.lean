@@ -1,19 +1,19 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Exec
+public import BelaySqliteDomain.Catalog.Exec
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Catalog.IndexSupportLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
-import Belay.Sqlite.Model.Expressions.ContextLaws
-import Belay.Sqlite.Model.Expressions.StructureLaws -- shake: keep (Verso reference to Expr.ContextFree)
+import BelaySqliteDomain.Catalog.AddColumnLookupLaws
+import BelaySqliteDomain.Catalog.CatalogLookupLaws
+import BelaySqliteDomain.Catalog.DropShapeLaws
+import BelaySqliteDomain.Catalog.IndexSupportLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
+import BelaySqliteDomain.Expressions.ContextLaws
+import BelaySqliteDomain.Expressions.StructureLaws -- shake: keep (Verso reference to Expr.ContextFree)
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
-import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import BelaySqliteDomain.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Writes.RowMutation
 

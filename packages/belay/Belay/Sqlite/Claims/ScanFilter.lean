@@ -122,9 +122,10 @@ private def argsOrder : Resolved.Arguments → Resolved.Arguments → Ordering
   | .cons a as, .cons b bs => (exprOrder a b).then (argsOrder as bs)
 end
 
-attribute [-instance] instOrdComparison instOrdAffinity instOrdCollation instOrdArithmeticOperator
-  instOrdJsonFunction instOrdTimeKeyword instOrdCounterKind instOrdDateFunction instOrdTrimSide
-  instOrdScalarFunction instOrdValue
+-- Lean adds the project suffix for instances derived on types from the SQLite domain.
+attribute [-instance] instOrdComparison_belay instOrdAffinity_belay instOrdCollation_belay instOrdArithmeticOperator_belay
+  instOrdJsonFunction_belay instOrdTimeKeyword_belay instOrdCounterKind_belay instOrdDateFunction_belay instOrdTrimSide_belay
+  instOrdScalarFunction_belay instOrdValue_belay
 open Model Resolved
 
 /-- A WHERE test keeps its sign and the bindings of its statement when scans compose. -/
@@ -138,7 +139,7 @@ structure FilterAtom where
   deriving DecidableEq
 
 local instance : Ord Resolved.Expr := ⟨exprOrder⟩
-local instance : Ord Value := instOrdValue
+local instance : Ord Value := instOrdValue_belay
 deriving instance Ord for FilterAtom
 
 /-- Whether this signed test accepts the row. The complement applies after SQL truth conversion. -/

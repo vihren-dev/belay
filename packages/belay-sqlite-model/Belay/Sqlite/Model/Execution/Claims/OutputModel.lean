@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Bags.Exec
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.Output
-public import Belay.Sqlite.Model.Resolution.Exec
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep (ADR 0036 D4)
+public import BelaySqliteDomain.Resolution.Exec
+public import BelaySqliteDomain.Values.Exec -- shake: keep (ADR 0036 D4)
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import all Belay.Sqlite.Model.Execution.State.Connection

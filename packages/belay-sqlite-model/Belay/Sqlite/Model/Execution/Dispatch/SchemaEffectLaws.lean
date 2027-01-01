@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaWriteLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
+import BelaySqliteDomain.Resolution.Ddl.SchemaLinkLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SchemaWriteLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics

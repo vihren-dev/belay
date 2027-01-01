@@ -1,12 +1,12 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import BelaySqliteDomain.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
-public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+public import BelaySqliteDomain.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
 import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyRunLaws

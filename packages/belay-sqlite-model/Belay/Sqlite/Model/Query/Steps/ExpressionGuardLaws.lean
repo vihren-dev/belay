@@ -12,8 +12,8 @@ public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
 import Belay.Sqlite.Model.Bags.ArrangeLaws
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
-import Belay.Sqlite.Model.Forms.FormLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import BelaySqliteDomain.Forms.FormLaws
+import BelaySqliteDomain.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundExecution
 import all Belay.Sqlite.Model.Query.Eval.ExpressionRuns
 import all Belay.Sqlite.Model.Query.Eval.NestedExecution

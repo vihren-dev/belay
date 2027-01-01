@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws

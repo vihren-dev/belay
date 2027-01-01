@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.unreached_model_laws import MODEL, MODEL_PACKAGE, Declaration, Dependencies, Law, Module, audit
+from tools.unreached_model_laws import DOMAIN, DOMAIN_PACKAGE, MODEL, MODEL_PACKAGE, Declaration, Dependencies, Law, Module, audit
 
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(10)]
 
@@ -39,6 +39,7 @@ def write(path: Path, modules: list[Module], declarations: list[Declaration]) ->
     (MODEL_PACKAGE, MODEL + ".BagExamples", "theorem"),
     (MODEL_PACKAGE, MODEL + ".ExampleSupport", "theorem"),
     (MODEL_PACKAGE, MODEL + ".Exec", "definition"),
+    (DOMAIN_PACKAGE, DOMAIN + ".Exec", "definition"),
 ])
 def test_compiled_consumers(tmp_path: Path, package: str, owner: str, kind: str) -> None:
     """Each root reaches two laws across a type edge and a body edge, including a cycle."""
@@ -75,16 +76,17 @@ def test_registrations(tmp_path: Path) -> None:
                                 "totalCodeLines": 9, "unreachedCodeLines": 1, "namedOnlyInTestsOrDocs": 0}
 
 
-def test_private_theorem(tmp_path: Path) -> None:
-    """The audit counts and reports a source-written private theorem with an internal kernel name."""
-    law = decl("_private.Belay.Sqlite.Model.0.hidden")
+@pytest.mark.parametrize(("owner", "package"), [(MODEL, MODEL_PACKAGE), (DOMAIN, DOMAIN_PACKAGE)])
+def test_private_theorem(tmp_path: Path, owner: str, package: str) -> None:
+    """The audit counts a source-written private theorem in either SQLite library by its kernel identity."""
+    law = decl(f"_private.{owner}.0.hidden", owner=owner)
     law.update(internal=True, private=True, displayName="hidden")
-    path = write(tmp_path / "deps", [module(source="private theorem hidden := trivial")], [law])
+    path = write(tmp_path / "deps", [module(owner, package, "private theorem hidden := trivial")], [law])
     report = audit([path], set())
     assert report["counts"] == {"totalModelTheorems": 1, "reached": 0, "unreached": 1,
                                 "totalCodeLines": 1, "unreachedCodeLines": 1, "namedOnlyInTestsOrDocs": 0}
     assert report["unreached"] == [
-        Law(name=law["name"], displayName="hidden", module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False)]
+        Law(name=law["name"], displayName="hidden", module=owner, codeLines=1, namedOnlyInTestsOrDocs=False)]
 
 
 def test_cli_diagnostics(tmp_path: Path) -> None:

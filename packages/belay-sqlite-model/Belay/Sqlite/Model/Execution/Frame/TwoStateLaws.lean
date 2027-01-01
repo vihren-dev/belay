@@ -5,13 +5,13 @@ public import Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Query.Exec
-public import Belay.Sqlite.Model.Resolution.Exec
-public import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
+public import BelaySqliteDomain.Resolution.Exec
+public import BelaySqliteDomain.Resolution.Select.SelectStatementLaws
 import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
 import Belay.Sqlite.Model.Query.Steps.ListingAgreementLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import BelaySqliteDomain.Resolution.Ddl.StatementArmsLaws
+import BelaySqliteDomain.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution

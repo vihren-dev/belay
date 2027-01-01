@@ -1,10 +1,10 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyEngineLaws
-public import Belay.Sqlite.Model.Catalog.DropKeyLaws
+public import BelaySqliteDomain.Catalog.DropKeyLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaTriggerLaws
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
 import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeyLaws

@@ -1,9 +1,9 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
-public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+public import BelaySqliteDomain.Catalog.Exec -- shake: keep
+public import BelaySqliteDomain.Expressions.Exec -- shake: keep
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Values.Exec -- shake: keep
 
 public section
 

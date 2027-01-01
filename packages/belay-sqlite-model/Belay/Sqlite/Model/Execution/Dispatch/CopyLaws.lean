@@ -5,10 +5,10 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Writes.CopyInsertLaws
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Expressions.StructureLaws
-import Belay.Sqlite.Model.Forms.FormLaws
+import BelaySqliteDomain.Catalog.StoredCellLaws
+import BelaySqliteDomain.Expressions.EvaluationLaws
+import BelaySqliteDomain.Expressions.StructureLaws
+import BelaySqliteDomain.Forms.FormLaws
 import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws

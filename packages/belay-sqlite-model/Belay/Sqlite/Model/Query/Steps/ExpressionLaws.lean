@@ -20,7 +20,7 @@ public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
 import Belay.Sqlite.Model.Bags.ArrangeLaws
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.ChoiceLaws
-import Belay.Sqlite.Model.Expressions.StructureLaws
+import BelaySqliteDomain.Expressions.StructureLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundExecution
 import all Belay.Sqlite.Model.Query.Eval.ExpressionRuns
 import all Belay.Sqlite.Model.Query.Eval.NestedExecution

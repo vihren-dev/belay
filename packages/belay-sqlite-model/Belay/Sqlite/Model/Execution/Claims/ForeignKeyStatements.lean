@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import BelaySqliteDomain.Resolution.Exec -- shake: keep
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyDdlConditions

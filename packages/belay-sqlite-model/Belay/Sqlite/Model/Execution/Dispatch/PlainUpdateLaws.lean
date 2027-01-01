@@ -8,7 +8,7 @@ public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Execution.State.SqlState
 public import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import BelaySqliteDomain.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectAlternativesLaws

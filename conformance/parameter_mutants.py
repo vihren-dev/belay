@@ -8,11 +8,11 @@ from the count of earlier parameters, and one number for `:a` and `@a`) change t
 measurement copies only the model and the conformance runner, so they are not in this table.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-OPERANDS = SQLITE + "Resolution/Select/Operands.lean"
+OPERANDS = DOMAIN + "Resolution/Select/Operands.lean"
 """The resolution of the operands of an expression, with their affinities."""
-TERMS = SQLITE + "Resolution/Select/Aggregates.lean"
+TERMS = DOMAIN + "Resolution/Select/Aggregates.lean"
 """The result column that an `ORDER BY` or `GROUP BY` term names."""
 WINDOW = SQLITE + "Query/Eval/QueryOperations.lean"
 """The integer that SQLite reads from a bound `LIMIT` or `OFFSET` value."""
