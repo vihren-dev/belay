@@ -187,86 +187,90 @@ explicit collation is {lit}`x = +c`, as SQLite's parser reads it; {lit}`x BETWEE
 outside a trigger's statements is {name}`ExprError.raiseOutsideTrigger`. -/
 def resolveOperandTraced (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (misuse : Bool)
     (written : Syntax.Expr) : Traced ValueIssue Operand :=
-  Traced.retain (.operand scope written) <| match written with
-  | .identifier name quote => identifierTraced dqs scope name quote
-  | .qualified source column schema => qualifiedTraced scope source column schema
-  | .compare operator left right => do
+  match written with
+  | .identifier name quote => finish <| identifierTraced dqs scope name quote
+  | .qualified source column schema => finish <| qualifiedTraced scope source column schema
+  | .compare operator left right => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse left).under [1]
     let b ← (resolveOperandTraced dqs scope shapes misuse right).under [2]
     compareTraced scope operator left right a b
-  | .collate operand name => do
+  | .collate operand name => finish <| do
     let resolved ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     if (Collation.named? name).isNone then throw (.restriction [] .unknownCollation) else pure resolved
-  | .and left right => do
+  | .and left right => finish <| do
     let a ← Traced.condition [0] (resolveOperandTraced dqs scope shapes misuse left)
     let b ← Traced.condition [1] (resolveOperandTraced dqs scope shapes misuse right)
     pure (.and a b, none)
-  | .or left right => do
+  | .or left right => finish <| do
     let a ← Traced.condition [0] (resolveOperandTraced dqs scope shapes misuse left)
     let b ← Traced.condition [1] (resolveOperandTraced dqs scope shapes misuse right)
     pure (.or a b, none)
-  | .not operand => do
+  | .not operand => finish <| do
     let a ← Traced.condition [0] (resolveOperandTraced dqs scope shapes misuse operand)
     pure (.not a, none)
-  | .isNull operand negated => do
+  | .isNull operand negated => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     pure (.isNull a.1 negated, none)
-  | .arithmetic operator left right => do
+  | .arithmetic operator left right => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse left).under [1]
     let b ← (resolveOperandTraced dqs scope shapes misuse right).under [2]
     pure (.arithmetic operator a.1 b.1, none)
-  | .cast operand typeName => do
+  | .cast operand typeName => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     let affinity := affinityOf (some typeName)
     pure (.cast affinity a.1, some affinity)
-  | .numeric text => Traced.lift ((queryNumeric text false).map fun value => (.literal value, none))
-  | .negate (.numeric text) => Traced.lift ((queryNumeric text true).map fun value => (.literal value, none))
-  | .negate operand => do
+  | .numeric text => finish <| Traced.lift ((queryNumeric text false).map fun value => (.literal value, none))
+  | .negate (.numeric text) => finish <| Traced.lift ((queryNumeric text true).map fun value => (.literal value, none))
+  | .negate operand => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     pure (.arithmetic .subtract (.literal (.integer 0)) a.1, none)
-  | .positive operand => do
+  | .positive operand => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     pure (a.1, none)
-  | .call name arguments => do
+  | .call name arguments => finish <| do
     let resolved ← resolveArgumentsTraced dqs scope shapes misuse 0 arguments
     if aggregateCall (.call name arguments) && resolved.readsUnder shapes shapes.outer then
       throw (.restriction [] .outerAggregate)
     match misuse, (Syntax.Expr.call name arguments).indexIn shapes.aggregates with
     | false, some index => pure (.aggregateValue index, none)
     | _, _ => Traced.lift (callOperand scope misuse name arguments resolved)
-  | call@(.callStar name) => match misuse, call.indexIn shapes.aggregates with
+  | call@(.callStar name) => finish <| match misuse, call.indexIn shapes.aggregates with
     | false, some index => pure (.aggregateValue index, none)
     | _, _ => throw (if aggregateCall call then aggregateIssue misuse name else starCallIssue name)
-  | .null => pure (.literal .null, none)
-  | .string bytes => pure (.literal (.text bytes), none)
-  | .blob bytes => pure (.literal (.blob bytes), none)
-  | .currentTime keyword => pure (.now (timeKeywordNamed keyword), none)
-  | .parameter number => pure (.parameter number, none)
-  | .exists index => match shapes.find index with
+  | .null => finish <| pure (.literal .null, none)
+  | .string bytes => finish <| pure (.literal (.text bytes), none)
+  | .blob bytes => finish <| pure (.literal (.blob bytes), none)
+  | .currentTime keyword => finish <| pure (.now (timeKeywordNamed keyword), none)
+  | .parameter number => finish <| pure (.parameter number, none)
+  | .exists index => finish <| match shapes.find index with
     | some _ => pure (.exists index, none)
     | none => throw (.restriction [] .subqueryHere)
-  | .subquery index => Traced.lift ((shapes.column index).map fun shape => (.subquery index, shape.affinity))
-  | .inList operand values negated => do
+  | .subquery index => finish <| Traced.lift ((shapes.column index).map fun shape => (.subquery index, shape.affinity))
+  | .inList operand values negated => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     let resolved ← resolveArgumentsTraced dqs scope shapes misuse 0 values
     inListTraced scope shapes operand values negated a resolved
-  | .between operand low high negated => do
+  | .between operand low high negated => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     let l ← (resolveOperandTraced dqs scope shapes misuse low).under [1]
     let h ← (resolveOperandTraced dqs scope shapes misuse high).under [2]
     betweenTraced scope operand low high negated a l h
-  | .caseOf operands hasBase => do
+  | .caseOf operands hasBase => finish <| do
     let arguments ← resolveCaseTraced dqs scope shapes misuse hasBase none 0 operands
     pure (.scalar .iif arguments, none)
-  | .concatenate left right => do
+  | .concatenate left right => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse left).under [0]
     let b ← (resolveOperandTraced dqs scope shapes misuse right).under [1]
     pure (.scalar .pipes (.cons a.1 (.cons b.1 .nil)), none)
-  | .raise .. => throw (.prepare .raiseOutsideTrigger)
-  | .inQuery operand index negated => do
+  | .raise .. => finish <| throw (.prepare .raiseOutsideTrigger)
+  | .inQuery operand index negated => finish <| do
     let a ← (resolveOperandTraced dqs scope shapes misuse operand).under [0]
     let shape ← Traced.lift (shapes.column index)
     inQueryTraced scope operand index negated a shape
+where
+  /-- Record each successful operand after its children. Keeping the match outermost
+  lets Lean select the branch before reducing the recursive computation. -/
+  finish (step : Traced ValueIssue Operand) := Traced.retain (.operand scope written) step
 
 /-- Resolve the arguments of a call in written order ({name}`resolveOperandTraced`), from
 argument {lit}`index`; the issue and the occurrences of argument {lit}`k` are at {lit}`[1, k]`. -/

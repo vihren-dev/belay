@@ -56,7 +56,7 @@ In separate Lean environments built by Nix, all 887 implementation and
 858 implementation bodies and 561 proof bodies match as kernel terms.
 An unchanged body may call a changed dependency. These figures measure
 direct reuse. They do not measure semantic equivalence to P1. The axiom
-check for the new package and its imported domain covers 9,893 kernel
+check for the new package and its imported domain covers 9,894 kernel
 theorems including generated proofs. It finds only `Quot.sound`,
 `Classical.choice` and `propext`.
 
@@ -69,3 +69,25 @@ includes the standalone Lean consumer. After review, the domain's explicit
 Lake module list gained the row order module that the import graph already
 included. No Lean definition changed in that correction. The PR records
 the final verification of the package list and broader build checks.
+
+## Operand reduction
+
+The first full run on `7fa77e32` exposed a regression in Lean reduction.
+Checking a tied scalar row exceeded the default heartbeat limit. The
+table-rebuild proofs also exhausted memory. GitHub reproduced the
+scalar failure. The operand resolver wrapped the recursive match in
+`Traced.retain`. Even a client projecting only the resolution result
+could pay for reducing this expression.
+
+The resolver now matches on the syntax first. Each branch calls the same
+local `finish` function to record the visit. The projection lemma and
+`resolveOperandTraced_last` check the result and final visit, including
+the nested pattern for negated numeric literals. No test statement,
+timeout, heartbeat limit or production capability changed.
+
+For change `pzlntlmn`, the Nix package, model example, documentation,
+proof dependency and unreached-law checks passed. The 64 restriction
+answers, paths and traces and the S0 comparison rows match the first
+run. The standalone audit now includes the private projection lemma.
+The full suite includes the original expression completeness, table
+rebuild and session preservation examples.
