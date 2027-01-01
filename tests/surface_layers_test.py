@@ -1,7 +1,7 @@
 """The layer rules of the surface and the text package below it (ADR 0016, D2, amended), read
 from the import lines of every Lean package and from the Nix build.
-1. Only the optional native reader depends on the surface. Other packages
-   do not require or import the reader.
+1. Only the optional native reader and migration proofs depend on the surface.
+   Other packages cannot require or import either.
 2. Only the surface may require the text package or import its modules.
 3. The surface imports only its own modules, the text package's, domain and model roots, Plausible,
    `Init`, `Std` and `Lean`, and the checker also Lake. The text package imports only its own
@@ -28,7 +28,8 @@ SURFACE = PACKAGES / "belay"
 NATIVE = PACKAGES / "belay-sqlite-native"
 TEXT = PACKAGES / "belay-sqlite-text"
 DOMAIN = PACKAGES / "belay-sqlite-domain"
-ALLOWED_DEPENDENTS = {NATIVE: {NATIVE}, SURFACE: {SURFACE, NATIVE}, TEXT: {TEXT, SURFACE}}
+MIGRATION = PACKAGES / "belay-sqlite-migration"
+ALLOWED_DEPENDENTS = {NATIVE: {NATIVE}, MIGRATION: {MIGRATION}, SURFACE: {SURFACE, NATIVE, MIGRATION}, TEXT: {TEXT, SURFACE}}
 """A package can import itself. Only the next layer up can depend on it directly."""
 SQLITE_ROOTS = {root for package in (DOMAIN, PACKAGES / "belay-sqlite-model")
                 for library in tomllib.loads((package / "lakefile.toml").read_text())["lean_lib"]
@@ -105,16 +106,16 @@ def test_the_surface_and_the_text_package_have_modules() -> None:
             "Belay.Sqlite.Model.Codec", "BelaySqliteDomain", "BelaySqliteDomain.Exec", *TEXT_ROOTS} <= SQLITE_ROOTS
 
 
-@pytest.mark.parametrize("upper", [NATIVE, SURFACE, TEXT], ids=["native", "surface", "text"])
+@pytest.mark.parametrize("upper", [NATIVE, SURFACE, TEXT, MIGRATION], ids=["native", "surface", "text", "migration"])
 def test_no_lower_package_imports_or_requires_an_upper_one(upper: Path) -> None:
-    """The native reader sits above the surface. Only the surface may require the text package."""
+    """Keep clients above the surface even when optional migration sources are absent."""
     names = modules(upper)
     allowed = ALLOWED_DEPENDENTS[upper]
     pattern = re.compile(r"\.\./" + re.escape(upper.name) + r"(?![-\w])")
     found = []
     for package in sorted(path for path in PACKAGES.iterdir() if path.is_dir() and path not in allowed):
         found += [f"{path.relative_to(ROOT)}: {name}" for path in lean_files(package)
-                  for name in imports(path) if name in names]
+                  for name in imports(path) if name in names or (upper == MIGRATION and name.partition(".")[0] == "SqliteMigration")]
         found += [str(path.relative_to(ROOT)) for path in package.glob("lakefile.*") if pattern.search(path.read_text())]
     assert found == []
 

@@ -27,7 +27,7 @@ PUBLIC_DOMAIN = frozenset(DOMAIN + suffix for suffix in ("", ".Exec", ".Forms.Sy
 MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
 SQLITE = PACKAGE_ROOTS["belay-sqlite"]
 PUBLIC_SQLITE = frozenset({SQLITE, SQLITE + ".Exec", SQLITE + ".Laws"})
-"""The entry points for preparation and its laws."""
+"""The entry points for statement preparation, execution and their laws."""
 BOUNDARIES = (
     (MODEL, {MODEL, MODEL + ".Exec", MODEL + ".Finders", MODEL + ".Codec"}, {"belay-sqlite-model"}),
     (DOMAIN, PUBLIC_DOMAIN, {"belay-sqlite-domain", "belay-sqlite-model"}),

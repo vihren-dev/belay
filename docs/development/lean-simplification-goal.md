@@ -448,3 +448,14 @@ to 132,158 code lines. Packages rise from 97,065 to 97,507, tests from
 33,966 to 33,967, and other files stay at 684. These 443 additional lines
 include the new interface and its proofs. The reference evaluator remains
 in use. P2 retires no capability and makes no new capability claim.
+
+## 2027-01-02 · SQLite execution and state
+
+[Execution and state](../../plans/20270101-sqlite-execution.status.md)
+adds an independent single-connection interpreter and the temporary
+comparison proofs. Against P2 at `95f37aa7`, the Nix count with scc 3.7.0
+rises from 132,158 to 132,975 code lines. Packages rise from 97,507 to
+98,247, tests from 33,967 to 34,044 and other files stay at 684.
+The 817 additional lines include the disposable bridge. The reference
+retains its scope and remains the public execution path. No baseline
+capability is retired or added.

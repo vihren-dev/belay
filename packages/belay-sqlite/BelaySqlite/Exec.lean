@@ -1,5 +1,3 @@
-module -- shake: keep-all
+import BelaySqlite.Execution
 
-public import BelaySqlite.Prepare.Statement
-
-/-! SQLite preparation without the proof modules or SQL parser. -/
+/-! Prepare and execute one SQLite statement without the law modules or parser. -/

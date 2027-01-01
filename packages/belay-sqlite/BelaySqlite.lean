@@ -1,6 +1,4 @@
-module -- shake: keep-all
+import BelaySqlite.Exec
+import BelaySqlite.Laws
 
-public import BelaySqlite.Exec
-public import BelaySqlite.Laws
-
-/-! SQLite preparation and its laws. -/
+/-! Prepare, execute and reason about SQLite statements. -/

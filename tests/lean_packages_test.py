@@ -114,7 +114,7 @@ open Belay.Sqlite.Model
 
 
 def test_installed_preparation_consumer(runtime_root: Path, tmp_path: Path) -> None:
-    """Check P2 with only the installed syntax codec and preparation library.
+    """Check preparation with only the installed engine, domain and Foundations packages.
 
     The same handle must reject surplus bindings and refresh on profile change.
     Without double-quoted strings the name error must win, even with LIMIT zero.
@@ -127,7 +127,7 @@ import BelaySqliteDomain.Codec.Syntax
 
 open BelaySqlite Belay.Sqlite.Model
 
--- Use only the published libraries. No parser, evaluator or tactic plugin.
+-- Use only the published libraries. No parser, reference evaluator or tactic plugin.
 example (p : Prepared) (ctx : ResolveContext) (state : ResolveState) :
     p.refresh ctx state = prepare ctx state p.written := p.refresh_eq ctx state
 
@@ -156,8 +156,20 @@ def checkRequest : Bool := Id.run do
 #guard checkRequest
 ''')
     libraries = [runtime_root / "packages" / name / ".lake/build/lib/lean"
-                 for name in ("belay-sqlite", "belay-sqlite-domain")]
+                 for name in ("belay-sqlite", "belay-sqlite-domain", "belay-foundations")]
     environment = {**os.environ, "LEAN_PATH": os.pathsep.join(map(str, libraries))}
     result = run_command([str(runtime_root / "lean/bin/lean"), str(source)], cwd=tmp_path,
+                         environment=environment, timeout=30)
+    assert result.returncode == 0, result.diagnostic()
+
+
+def test_execution_consumer(runtime_root: Path, tmp_path: Path) -> None:
+    """Replay the transaction workload and check mixed choices with installed libraries."""
+    source = Path(__file__).parent / "sqlite/Execution.lean"
+    libraries = [runtime_root / "packages" / name / ".lake/build/lib/lean"
+                 for name in ("belay-sqlite", "belay-sqlite-domain", "belay-foundations")]
+    environment = {**os.environ, "LEAN_PATH": os.pathsep.join(map(str, libraries))}
+    result = run_command([str(runtime_root / "lean/bin/lean"), "-DwarningAsError=true",
+                          "-DmaxHeartbeats=100000", str(source)], cwd=tmp_path,
                          environment=environment, timeout=30)
     assert result.returncode == 0, result.diagnostic()

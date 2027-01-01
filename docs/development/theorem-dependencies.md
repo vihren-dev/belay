@@ -17,13 +17,14 @@ and use it without a server or a network connection.
 
 The Nix target builds the selected packages with the pinned Lean compiler. It
 includes every Lean source in the library trees of the shared core, SQLite domain,
-preparation library, model and codec, text
+preparation and execution library, model and codec, text
 translation, surface API, and conformance library. Selection includes example
 modules in those trees and modules that umbrella imports do not reach. A
 selected source without its compiled artifact makes the command fail.
 
 Executable entry points, build tools, and separate test and experiment trees
-are excluded from this default selection. Referenced third-party declarations
+are excluded from this default selection, including the optional migration
+comparisons. References into the pinned Foundations and Plausible packages
 appear as boundary nodes. Their proof bodies are outside the selected scope.
 
 The output directory contains:

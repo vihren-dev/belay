@@ -58,14 +58,24 @@ is the package's Lake workspace. `tests.packages` checks that a workspace that
 requires an output compiles nothing. The packages are `corePackage`
 (`packages/belay-core`), `domainPackage`
 (`packages/belay-sqlite-domain`: shared SQLite values, syntax, catalog,
-expressions, resolution and optional codecs), `sqlitePackage`
-(`packages/belay-sqlite`: statement preparation and its laws), `modelPackage`
+expressions, resolution and optional codecs), `foundationsPackage`
+(the pinned Foundations v2 library), `sqlitePackage`
+(`packages/belay-sqlite`: statement preparation, execution and laws), `modelPackage`
 (`packages/belay-sqlite-model`: `Belay.Sqlite.Model` and its codec),
 `verifierConformance` (`packages/verifier-conformance`: the test-only conformance
 library and runner), `docTools` (`packages/public-doc-tools`: the documentation
 inventory), `textPackage` (`packages/belay-sqlite-text`: the parser library's binding and
 the translation of SQL text to domain syntax) and `surfacePackage`
 (`packages/belay`: the surface, which requires the text package).
+
+For development, `lake build BelaySqlite` in `packages/belay-sqlite` fetches
+[Foundations v2](https://github.com/vihren-dev/belay/tree/1cf1ad162eed4ef49b0aa795ff3049a580f5e115/packages/belay-foundations)
+at the revision in the package's Lake manifest. [sqlite.nix](sqlite.nix) verifies
+the package subtree, builds it once and points Lake at the sibling output.
+The installed engine can then replay its dependencies without Git or a network.
+Only `tests.migration` compiles the optional comparison sources under
+`packages/belay-sqlite-migration` against both engines.
+
 The text build uses only the domain package and the parser sources.
 It can translate SQL before the model builds.
 The harness sends SQL text to the text package's translation program

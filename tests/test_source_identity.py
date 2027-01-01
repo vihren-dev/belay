@@ -165,7 +165,7 @@ def test_unselected_file_invariance(identity_tree: tuple[Path, dict[str, str]], 
 
 def test_model_change_reaches_the_conformance_runtime(
         identity_tree: tuple[Path, dict[str, str]]) -> None:
-    """Only domain edits reach both SQLite builds. Preparation stays outside the reference runtime."""
+    """Only domain edits reach both SQLite builds. Neither engine depends on migration proofs."""
     root, _ = identity_tree
     def derivations() -> dict[str, str]:
         """Evaluate the production dependency graph with a private source root, without building it."""
@@ -178,6 +178,10 @@ def test_model_change_reaches_the_conformance_runtime(
         assert result.returncode == 0, result.diagnostic()
         return json.loads(result.stdout)
     before = derivations()
+    migration = root / "packages/belay-sqlite-migration/SqliteMigration/Interaction.lean"
+    migration.parent.mkdir(parents=True)
+    migration.write_text("-- optional comparison\n")
+    assert derivations() == before
     reference = {"modelPackage", "conformanceRuntime"}
     for source, affected in (
         ("verifier-conformance/ConformanceRunner.lean", {"conformanceRuntime"}),

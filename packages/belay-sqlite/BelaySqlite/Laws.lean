@@ -1,6 +1,4 @@
-module -- shake: keep-all
+import BelaySqlite.Prepare.BindingLaws
+import BelaySqlite.Meaning
 
-public import BelaySqlite.Prepare.BindingLaws
-public import BelaySqlite.Prepare.StatementLaws
-
-/-! Proofs about preparation, bindings and reuse. -/
+/-! Preparation, publication, replay and the relational interpretation. -/

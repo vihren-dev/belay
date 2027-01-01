@@ -1,10 +1,74 @@
-# Prepare SQLite statements
+# Prepare and execute SQLite statements
 
-Use `BelaySqlite` to resolve a written statement, inspect the decisions
-that resolution made, and reuse the result with new values. The package
-requires only the [SQLite domain](../belay-sqlite-domain/README.md).
+Use `BelaySqlite` for checked preparation, transaction control and setting
+changes. It uses the [SQLite domain](../belay-sqlite-domain/README.md) and
+[Foundations v2](https://github.com/vihren-dev/belay/tree/1cf1ad162eed4ef49b0aa795ff3049a580f5e115/packages/belay-foundations).
 Use [the text frontend](../belay-sqlite-text/README.md) to translate SQL.
-Use [the existing model](../belay-sqlite-model/README.md) to run SQL.
+The [reference engine](../belay-sqlite-model/README.md) still runs the
+public predictor. The standalone engine never calls it.
+
+## Execute a request
+
+Start with an empty database. Each control here has a single outcome,
+so the schedules can choose the first alternative at every site.
+
+```lean
+import BelaySqlite
+
+open BelaySqlite Belay.Sqlite.Model BelayFoundations.Exec
+
+def initialSession : Session :=
+  { connection := { database := {}, counters := .newConnection } }
+
+def first : World Public := fun _ => 0
+
+def beginTransaction := step .pinned ⟨.begin .plain, []⟩ initialSession
+
+#eval match replay (world first first) beginTransaction with
+  | .value (result, next) => some (result.reply, next.index, next.connection.snapshot.isSome)
+  | .gap _ => none
+```
+
+This returns a completion with zero changes, index 1 and an open transaction.
+Reuse the returned session for the next statement. A second BEGIN returns
+error 1 and advances to index 2 with the same snapshot. A ROLLBACK restores
+the saved database. The counters and host position survive it.
+
+Use `step` for a fresh call and `resumePrepared` for a saved handle. Both
+check the syntax, bindings and live environment. The statement index selects
+the time from the supplied clock. A missing required clock or an unknown
+counter read stops the branch. To start with unknown counters, omit
+`counters`. Set the initial connection flags to the settings of your host.
+
+The built-in rules handle BEGIN, COMMIT, ROLLBACK and resolved assignments
+to foreign keys or recursive triggers. Other ready statements give a gap
+unless you pass an `Evaluate` extension. This callback sees checked values,
+the handle and the live frame. It returns an effect program. Publication
+pairs each reply with its own successor, including retained changes from a
+failed statement. A modeled preparation error also returns a reply.
+Call `prepare` for the complete prediction and diagnostic trace before a
+restriction. At the connection boundary a gap has no reply or successor.
+
+## Interpret the same program
+
+* `replay (world visible hidden) program` follows one path. Each decision
+  has a finite bound and an address. The same address and bound give the
+  same answer on repeated reads of the same kind.
+* `allowed program visible` describes all permitted ends. A public read uses
+  the visible schedule. Each hidden choice ranges over its own domain.
+  Bind a hidden answer once to share it. Give fresh choices distinct
+  addresses for independent replay. Keep a commitment across statements
+  in the visible schedule or bind it around the whole client.
+* `admits` observes a reply and session, or a gap. Use `admitsWith` for a
+  supplied extension. A gap can coexist with a supported alternative.
+
+`capture` creates an in-memory receipt indexed by the input, schedules
+visible to the caller and implementation. Its `check` method rejects a
+missing, reordered, extra, inconsistent or out-of-range answer. The raw
+list by itself carries no input identity. There is no serialized receipt
+format. `check_capture` proves replay of every authentic receipt.
+`replay_allowed` proves inclusion. It does not imply that one sample
+exhausts the relation or that a choice policy covers every SQLite plan.
 
 ## Check a request
 
