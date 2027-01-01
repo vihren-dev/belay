@@ -107,8 +107,9 @@ def awaitCompiled (work : Unit → α) : CoreM α := do
   return task.get
 
 /-- The roots of the modules whose compiled code the checker runs without looking into it: Lean's
-own modules and the modules of this repository's packages. -/
-def trustedModuleRoots : Array Name := #[`Init, `Std, `Lean, `Belay]
+own modules and the modules of this repository's packages. The domain owns the generated
+constructor indices of SQLite syntax, even though their names start with {lit}`Belay`. -/
+def trustedModuleRoots : Array Name := #[`Init, `Std, `Lean, `Belay, `BelaySqliteDomain]
 
 /-- Why compiled code of the constant can differ from its definition: an {lit}`implemented_by` or
 {lit}`extern` implementation, an {lit}`unsafe` constant, or an opaque constant, which is how Lean

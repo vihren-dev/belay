@@ -18,3 +18,6 @@ The original 159 modules have three dependencies into Bags. The shared
 declaration namespaces differ from the new physical module root. Check
 downstream Lake imports, Nix source selection, proof tooling and native
 linking as well as Lean imports. See ADR 36 and the P1 status record.
+
+**DONE** for P1. The [status record](20270101-sqlite-domain.status.md)
+identifies the retained adapter, checker change and verification evidence.

@@ -21,8 +21,8 @@ def defaultSearchHints : TermElabM (Array (TSyntax `term)) :=
   return #[← `(rfl), ← `(⟨_, _, _, rfl⟩)]
 
 /-- Definitions from these module roots give library propositions their structure.
-Keep their heads visible so the query and program routes can recognize them. -/
-private def libraryModuleRoots : List Name := [`Init, `Lean, `Std, `Belay]
+Keep domain and model heads visible so the query and program routes can recognize them. -/
+private def libraryModuleRoots : List Name := [`Init, `Lean, `Std, `Belay, `BelaySqliteDomain]
 
 /-- The tactic that opens a claim to the form of the search: a fresh triple with the assertion {lit}`ifOk`
 becomes its check of the program at the initial context. First unfold names of claims from the user's

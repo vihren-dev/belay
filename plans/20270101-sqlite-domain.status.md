@@ -89,3 +89,31 @@ docstrings. The changes do not modify any Lean terms.
 The rebuilt Nix documentation inventory still covers all 8,448 entries.
 The declaration comparison and refusal replay gave byte-identical reports.
 The standalone example and the model adapter checks passed again.
+
+## Checker integration · 2027-01-01
+
+The first full run exposed a consumer that uses the defining module
+instead of the declaration namespace. The checker treated generated
+constructor indices for `Syntax.RaiseKind` and `Value` as client code.
+Its check for alternative implementations then refused to compile a
+screen. This made the search miss counterexamples, including a NOCASE
+comparison. The old surface failed three checks locally. The Linux CI
+run also failed two checks on real schemas.
+
+Screen and Proof now recognize the domain as a library root alongside
+`Belay`. As before, the checker assumes those module roots belong to
+the library. The check on client implementations, proof exclusions and
+kernel certification are unchanged. A second read-only review checked
+these boundaries. The existing `surfaceChecks` (32) and
+`surfaceSchemaChecks` (5) suites passed, including the negative control
+for an application with a replacement implementation.
+
+The reruns used the original time limits. All 126 host Nix checks, the
+nine package checks and the 153 frozen corpus checks passed. The PR
+baseline and scheduled checks passed. The locked verdict report is
+byte-identical to the P1 baseline. All 7,926 cases match, with 5,887
+agreements, 2,039 unsupported cases and the same 36 recorded tie witnesses.
+No scope has switched to a new evaluator.
+
+**DONE** for the P1 extraction and checker integration. The full combined
+run and GitHub checks gate review readiness.
