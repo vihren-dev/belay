@@ -91,3 +91,12 @@ answers, paths and traces and the S0 comparison rows match the first
 run. The standalone audit now includes the private projection lemma.
 The full suite includes the original expression completeness, table
 rebuild and session preservation examples.
+
+## Parameter affinity
+
+Change `qowkyxup` retires the optional `parameter_affinity` text substitution.
+The branch now records a visit, so the old source fragment no longer
+matches. The theorem `resolveOperand_arm_parameter` still proves the
+absence of affinity for every parameter number. The authored
+`parameter-no-affinity` case still compares integer, text and real
+bindings with literals. The source checks include the guard inventory.
