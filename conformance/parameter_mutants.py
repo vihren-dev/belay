@@ -5,11 +5,11 @@ The optional audit checks two changes to parameter handling. The
 parameter affinity directly.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 TERMS = DOMAIN + "Resolution/Select/Aggregates.lean"
 """The result column that an `ORDER BY` or `GROUP BY` term names."""
-WINDOW = SQLITE + "Query/Eval/QueryOperations.lean"
+WINDOW = DOMAIN + "Read/QueryOperations.lean"
 """The integer that SQLite reads from a bound `LIMIT` or `OFFSET` value."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -5,9 +5,9 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_distinct_having`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-RESULTS = SQLITE + "Query/Eval/QueryOutputs.lean"
+RESULTS = DOMAIN + "Read/QueryOutputs.lean"
 """The records of a query, with its groups, HAVING and DISTINCT."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -6,9 +6,9 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_right`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-QUERY_JOINS = SQLITE + "Query/Eval/QueryOperations.lean"
+QUERY_JOINS = DOMAIN + "Read/QueryOperations.lean"
 """The rows of joins."""
 
 ADDED = ("    | .right | .full => (unmatchedRight context left join candidates).map\n"

@@ -3,7 +3,7 @@
 from conformance.authored_queries import QueryCase
 from conformance.authored_query_sources import TABLES
 from conformance.authored_subqueries import COLUMN_TYPE, SUBQUERY
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 UNCERTAIN_JOIN = QueryCase(
     "source-limit-join-uncertain", TABLES,
@@ -29,7 +29,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
     "source_collation_lost": (DOMAIN + "Resolution/Select/DerivedColumns.lean",
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := column.collation },\n",
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := .binary },\n"),
-    "source_uncertainty_ignored": (SQLITE + "Query/Eval/PossibleSources.lean",
+    "source_uncertainty_ignored": (DOMAIN + "Read/Context.lean",
         "        sourceCertain := fixed && bound.windowCertain context source.rows bound.limit true && kept,\n",
         "        sourceCertain := true,\n"),
 }

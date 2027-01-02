@@ -6,11 +6,11 @@ mutant is one text change in a copy of the model, which
 cases of `conformance.authored_numbers`, together with the query cases of slice 1.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 ARITHMETIC = DOMAIN + "Values/Scalar/Arithmetic.lean"
 """Arithmetic and CAST of values."""
-SUMMATION = SQLITE + "Query/Eval/QueryEvaluation.lean"
+SUMMATION = DOMAIN + "Read/QueryEvaluation.lean"
 """SUM and AVG."""
 NUMBER_TEXT = DOMAIN + "Values/Scalar/NumericText.lean"
 """The parse of text to numbers."""

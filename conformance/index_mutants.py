@@ -5,9 +5,9 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_indexes`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-ROW_CHECKS = SQLITE + "Query/Calm/RowChecks.lean"
+ROW_CHECKS = DOMAIN + "Read/RowChecks.lean"
 """The key equality of the execution semantics."""
 EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The execution of CREATE INDEX."""

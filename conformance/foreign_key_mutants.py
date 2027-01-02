@@ -5,9 +5,9 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_foreign_keys`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-MATCH = SQLITE + "Query/Calm/RowChecks.lean"
+MATCH = DOMAIN + "Read/RowChecks.lean"
 """How a child row finds its parent row."""
 ROWS = SQLITE + "Mutation/ForeignKeys/ForeignKeyRows.lean"
 """The rows of a write that checks foreign keys, with the actions."""

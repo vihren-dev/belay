@@ -1,5 +1,7 @@
 module
 
+public import BelaySqliteDomain.Read.Bounds
+
 public import BelaySqliteDomain.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Eval.CompoundExecution
 public import Belay.Sqlite.Model.Query.Eval.NestedQuery
@@ -26,18 +28,5 @@ abbrev NodeChoices (query : Query) :=
 def Occurrences.sample : (tree : Occurrences) → tree.Cert
   | .nil => ()
   | .cons _ cs ss => (({}, CompoundChoices.sample _), cs.sample, ss.sample)
-
-/-!
-# The kind of a source of a query block
-
-The meaning of one query block covers a query whose sources are no derived source. This section gives
-the test of that kind ({lit}`Source.isSubquery`). It has no theorems, so the readiness check can
-read it without the laws of the bag of the source rows.
--/
-
-/-- Whether the source is a derived source ({name}`Source.subquery`). -/
-def Source.isSubquery : Source → Bool
-  | .subquery .. => true
-  | .table _ | .initialTable _ | .each .. | .pragma _ => false
 
 end Belay.Sqlite.Model.Resolved
