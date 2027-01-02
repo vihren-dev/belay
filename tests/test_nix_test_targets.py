@@ -61,7 +61,7 @@ def test_bounded_commands_keep_complete_suite_ownership() -> None:
     assert set(scripts) == set(ownership) == mutant_suites | {
         'nativeImport', 'modelExamples', 'model', 'columnDefaults', 'schemaChanges', 'queries', 'coverageStatements', 'coverageFeatures', 'frozen',
         'corpora', 'harness', 'observability', 'sample', 'upstream', 'parserLibrary', 'packages', 'documentation', 'theoremDependencies',
-        'surface', 'surfaceAssertions', 'surfaceClaims', 'surfaceChecks', 'surfaceSchemaChecks',
+        'migration', 'surface', 'surfaceAssertions', 'surfaceClaims', 'surfaceChecks', 'surfaceSchemaChecks',
         'surfaceS6', 'surfaceAutomation', 'surfaceSelect', 'surfaceProofCost', 'writers'}
     for name, script in scripts.items():
         command = shlex.split(next(line for line in script.replace('\\\n', ' ').splitlines()
@@ -108,7 +108,7 @@ def source_tree(tmp_path: Path) -> Path:
     for name in ('pytest.ini', 'conftest.py', 'LICENSE'):
         shutil.copy2(ROOT / name, tmp_path / name)
     for name in ('tests', 'belay', 'conformance', 'docs', 'packages', 'reports', 'nix', 'build-support', 'tools', 'parser'):
-        shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'upstream'))
+        shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'upstream', '.lake'))
     return tmp_path
 
 

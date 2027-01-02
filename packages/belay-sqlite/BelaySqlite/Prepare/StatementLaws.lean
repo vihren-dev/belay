@@ -132,4 +132,21 @@ theorem Request.dispatch {α : Type} (request : Request) (profile : Profile)
   rw [check_eq_fresh]
   simp [check, ok, Preparation.use, good]
 
+/-- For every successful check, the result is the supplied continuation
+on a prepared handle and these exact values. Proof sketch: remove the hint
+and inspect fresh preparation and binding. Only acceptance returns a value. -/
+theorem Request.checked {α : Type} (request : Request) (profile : Profile)
+    (state : ResolveState) (runtime : Prepared → List Value → α)
+    (hint : Option { p : Prepared // p.written = request.written }) {a : α}
+    (ok : request.check profile state runtime hint = .ok a) :
+    ∃ p, a = runtime p request.values := by
+  rw [check_eq_fresh] at ok
+  simp only [check, Preparation.use] at ok
+  split at ok <;> try contradiction
+  split at ok
+  · contradiction
+  · rename_i bound h
+    obtain ⟨rfl, _⟩ := (checkBindings_ok_iff ..).mp h
+    exact ⟨_, (Except.ok.inj ok).symm⟩
+
 end BelaySqlite

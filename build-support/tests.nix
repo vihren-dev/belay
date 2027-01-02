@@ -12,8 +12,7 @@ let
   leanSources = package: let path = root + "/packages/${package}"; in
     fs.difference (fs.fileFilter (file: file.hasExt "lean") path) (fs.maybeMissing (path + "/.lake"));
   sources = import ./sources.nix { inherit (pkgs) lib; inherit root; };
-  # The C of the parser library at `parser/` of the surface root: Lake replays the text package
-  # there, and its lakefile reaches the C by `../../parser` (ADR 0023, D2).
+  # The text package reads `../../parser` when Lake replays it in the surface root (ADR 0023, D2).
   parserSources = sources.parser;
   common = map (name: root + "/${name}") [
     "pytest.ini" "conftest.py" "tests/__init__.py" "tests/runtime_support.py" "tests/runtime_fixtures.py"
@@ -70,10 +69,11 @@ let
     # requirement on the repository root copy them into their layout.
     for entry in $(ls -A ${sources.rootPackage}); do ln -s "${sources.rootPackage}/$entry" "$out/$entry"; done
   '';
-  # The layer test reads the Lean files and lakefiles of every package and the Nix build.
+  # The layer test checks the permanent packages. Only tests.migration consumes the comparison sources.
   packageSources = map (package: fs.difference (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "toml")
     (root + "/packages/${package}")) (fs.maybeMissing (root + "/packages/${package}/.lake")))
-    (builtins.attrNames (pkgs.lib.filterAttrs (_: type: type == "directory") (builtins.readDir (root + /packages))));
+    (builtins.attrNames (pkgs.lib.filterAttrs (name: type: type == "directory" && name != "belay-sqlite-migration")
+      (builtins.readDir (root + /packages))));
   suite = name: { inputs, runtime, tools ? [], environment ? {}, timeout ? suiteTimeoutSeconds }:
     let
       files = (builtins.fromJSON (builtins.readFile (root + /tests/nix_suites.json))).${name};
@@ -165,9 +165,10 @@ in {
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
     # The ownership test uses the bare compiler on the model and its dependencies.
-    inputs = map leanSources [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" ];
+    inputs = [ (root + /tests/sqlite/Execution.lean) ] ++ map leanSources [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" ];
     runtime = packageRoot;
   };
+  migration = import ./migration-tests.nix { inherit pkgs root suite leanSources surfaceRoot leanPackages; };
   documentation = suite "documentation" {
     inputs = [ (root + /tools/__init__.py) (root + /tools/public_doc_inventory.py) (root + /tools/public_doc_coverage.py)
                (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "py") (root + /tests/public_doc_inventory)) ];

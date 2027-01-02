@@ -23,7 +23,7 @@ DEFAULT_ENTRIES = ("Belay.Core", "BelaySqliteDomain", "BelaySqliteDomain.Exec",
                    "BelaySqlite", "BelaySqlite.Exec", "BelaySqlite.Laws",
                    "Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
                    "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Codec")
-"""Check the shared core, SQLite domain, preparation and reference model entry points."""
+"""Check the shared core, SQLite domain, execution library and reference model entry points."""
 
 
 def inventory(root: Path, entries: Sequence[str], lean: Path, output: Path,

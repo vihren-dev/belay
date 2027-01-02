@@ -38,7 +38,7 @@ REPOSITORY_RULES = Rules(
     # The dependency suite invokes the standalone exporter and its fixtures directly with Lean.
     # The surface tests elaborate the example project's files and build the project with Lake.
     # The tests of the top-level package build its one module with Lake.
-    direct_fixture=("tests/public_doc_inventory/", "tests/surface/", "tests/docgen/", "conformance/regressions/",
+    direct_fixture=("tests/sqlite/", "tests/public_doc_inventory/", "tests/surface/", "tests/docgen/", "conformance/regressions/",
                     "tests/theorem_dependencies/", "tools/theorem_dependency_exporter.lean", "examples/table-rebuild/",
                     ROOT_MODULE),
     # The templates of the skill are copied into a user's project and built there.

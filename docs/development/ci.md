@@ -26,8 +26,10 @@ parser tests, harness checks and surface assertions. CI adds regular
 suites that own changed tests. Changes to proof cost, observability or
 theorem dependency tools select their suites. Changes under
 `packages/belay-sqlite-native/` or `tests/native-import/` and changes to
-`build-support/native-import.nix` select `nativeImport`. Writer tests and Lake
-configuration changes request full verification.
+`build-support/native-import.nix` select `nativeImport`. Changes to the
+`belay-sqlite`, `belay-sqlite-domain` or `belay-sqlite-migration` packages
+select `migration` to check the comparison against the reference engine.
+Writer tests and Lake configuration changes request full verification.
 Run the affected cases locally as well. A change to a Lean definition
 alone does not select all suites that import it.
 
@@ -316,3 +318,14 @@ current lock values. A change to the judge, the claims, a corpus or the oracle
 updates `integrity/judge.lock.json` in its own pull request, which the owner
 approves; `.github/CODEOWNERS` lists the lock, `integrity/judge.nix` and the
 workflows.
+
+### SQLite proof regressions
+
+Run `just test-proof-regressions` after changing the resolver or the new
+statement interpreter. This runs the Nix suites for SELECT, S6, proof
+costs and migration. Check the original expression completeness,
+table-rebuild and session-preservation examples at their existing limits.
+The comparison compiles each bridge module with at most 100,000
+heartbeats and a 45-second deadline. Check both final claims for logical
+axioms only. The command reuses the same suite results as full verification.
+A cache hit verifies the same inputs. It provides no new timing sample.

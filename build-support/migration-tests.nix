@@ -1,0 +1,12 @@
+# Only this optional client can see both the public reference and the replacement engine.
+{ pkgs, root, suite, leanSources, surfaceRoot, leanPackages }:
+suite "migration" {
+  inputs = [ (leanSources "belay-sqlite-migration") (root + /tests/surface_support.py) ];
+  runtime = pkgs.runCommand "belay-test-migration" {} ''
+    mkdir -p "$out/packages"
+    ln -s ${surfaceRoot}/lean "$out/lean"
+    ln -s ${surfaceRoot}/packages/* "$out/packages/"
+    ln -s ${leanPackages."packages/belay-foundations"} "$out/packages/belay-foundations"
+    ln -s ${leanPackages."packages/belay-sqlite"} "$out/packages/belay-sqlite"
+  '';
+}

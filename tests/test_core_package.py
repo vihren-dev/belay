@@ -1,6 +1,8 @@
 """Check the inventory, engine independence and facade boundaries of the shared Lean library."""
 
+import json
 from pathlib import Path
+import re
 import tomllib
 
 import pytest
@@ -76,11 +78,27 @@ def test_domain_package() -> None:
     assert codecs.union({DOMAIN}).isdisjoint(executable)
 
 
-def test_preparation_package() -> None:
-    """Check that BelaySqlite exposes its sources and can prepare with only domain operations."""
+def test_sqlite_dependencies() -> None:
+    """Keep the replacement engine independent of the reference, with a reproducible Foundations version."""
     package = ROOT / "packages/belay-sqlite"
     config = tomllib.loads((package / "lakefile.toml").read_text())
-    assert config["require"] == [{"name": "belaySqliteDomain", "path": "../belay-sqlite-domain"}]
+    dependencies = {dep["name"]: dep for dep in config["require"]}
+    assert set(dependencies) == {"belaySqliteDomain", "belayFoundations"}
+    assert dependencies["belaySqliteDomain"]["path"] == "../belay-sqlite-domain"
+    pin = dependencies["belayFoundations"]
+    assert re.fullmatch("[0-9a-f]{40}", pin["rev"])
+    manifest = json.loads((package / "lake-manifest.json").read_text())
+    assert {dep["name"] for dep in manifest["packages"]} == dependencies.keys()
+    locked, = [dep for dep in manifest["packages"] if dep["name"] == pin["name"]]
+    assert locked["type"] == "git" and locked["rev"] == locked["inputRev"] == pin["rev"]
+    assert locked["url"] == pin["git"] == "https://github.com/vihren-dev/belay"
+    assert locked["subDir"] == pin["subDir"] == "packages/belay-foundations"
+
+
+def test_preparation_package() -> None:
+    """Check that BelaySqlite exposes its sources and keeps executable imports free of laws."""
+    package = ROOT / "packages/belay-sqlite"
+    config = tomllib.loads((package / "lakefile.toml").read_text())
     library, = config["lean_lib"]
     assert library["name"] == SQLITE and set(library["roots"]) == PUBLIC_SQLITE
     sources = source_modules(package)
@@ -89,10 +107,13 @@ def test_preparation_package() -> None:
     for module, path in sources.items():
         graph[module] = [dep for dep, _, _ in imports(path.read_text()) if dep.partition(".")[0] != "Init"]
         for dep in graph[module]:
+            if dep.partition(".")[0] == "BelayFoundations":
+                continue
             assert dep in sources or dep in {DOMAIN, DOMAIN + ".Exec"}, f"{module} imports {dep}"
     assert sources.keys() <= set(import_closure(graph, SQLITE))
     executable = import_closure(graph, SQLITE + ".Exec")
-    assert DOMAIN + ".Exec" in executable
+    assert DOMAIN + ".Exec" in executable and "BelayFoundations.Core" in executable
+    assert "BelayFoundations.Interpret" not in executable
     assert DOMAIN not in executable
     assert not {module for module in executable if module.endswith("Laws")}
 

@@ -50,10 +50,11 @@ def module_setup(runtime_root: Path, directory: Path,
 
     `module` is the name of the module that the file defines, which the server needs to turn a
     declaration location of the file into a link. `extra_modules` adds the artifacts of
-    fixture modules that the file imports."""
+    fixture modules that the file imports. Only the migration runtime also provides
+    the replacement SQLite engine and Foundations."""
     modules: dict[str, list[list[str]]] = {}
     for package in ("belay-core", "belay-sqlite-domain", "belay-sqlite-model", "belay-sqlite-text",
-                    "belay/.lake/packages/plausible", "belay"):
+                    "belay/.lake/packages/plausible", "belay", "belay-foundations", "belay-sqlite"):
         folder = runtime_root / f"packages/{package}/.lake/build/lib/lean"
         for olean in sorted(folder.rglob("*.olean")):
             data = [olean] + [Path(str(olean) + suffix) for suffix in (".server", ".private")]
