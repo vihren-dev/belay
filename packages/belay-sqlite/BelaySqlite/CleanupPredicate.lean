@@ -38,8 +38,9 @@ theorem complement (b : Bool) (r : Row) : selected (!b) r = !selected b r := by
   unfold selected
   split <;> rfl
 
-/-- Relational selection preserves row order, rowids and multiplicity for
-every input. Proof sketch: project away the keys introduced by ofList. -/
+/-- For either polarity and every input list, {name}`pick` equals
+{name}`List.filter` by {name}`selected` at that polarity.
+Proof sketch: project away the keys introduced by ofList. -/
 theorem pick_eq (b : Bool) (rows : List Row) : pick b rows = rows.filter (selected b) := by
   simp [pick]
 

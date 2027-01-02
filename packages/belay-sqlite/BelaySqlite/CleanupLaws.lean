@@ -39,18 +39,24 @@ def answer (b : Bool) (cmd : Command) (rows : List Row) (saved : Option (List Ro
 variable (b : Bool) (cmd : Command) (rows : List Row) (saved : Option (List Row))
   (counters : Counters) (index : Nat)
 
-/-- For either polarity at every session, resolution binds COUNT to table
-and column zero with the prescribed comparison. Proof sketch: split the
-optional snapshot and polarity and reduce the actual resolver. -/
+/-- For either polarity and any rows, saved image, counters and index
+in {name}`session`, the COUNT {name}`request` resolves in execution mode
+under {name}`Profile.pinned` to {name}`query` of that polarity with no
+subqueries. The connection's {name}`Connection.resolveState` is unchanged.
+Proof sketch: split the optional snapshot and polarity and reduce the resolver. -/
 theorem resolve_count :
     resolveStatement ⟨.pinned, .execution⟩ (session rows saved counters index).connection.resolveState
       (request b .count).written =
     .ok (.query (query b) [], (session rows saved counters index).connection.resolveState) := by
   cases b <;> cases saved <;> rfl
 
-/-- For either polarity at every session, resolution binds DELETE to table
-zero with no auxiliary writes. Proof sketch: reduce the written syntax in
-both transaction states with each comparison. -/
+/-- For either polarity and any rows, saved image, counters and index
+in {name}`session`, the DELETE {name}`request` resolves in execution mode
+under {name}`Profile.pinned` to deletion on table zero with {name}`predicate`
+of that polarity, no returning columns, no subqueries and no write rules.
+The connection's {name}`Connection.resolveState` is unchanged.
+Proof sketch: reduce the written syntax in both transaction states with
+each comparison. -/
 theorem resolve_purge :
     resolveStatement ⟨.pinned, .execution⟩ (session rows saved counters index).connection.resolveState
       (request b .purge).written =
@@ -127,9 +133,15 @@ theorem admission (u : World Public) (o : Option (Reply × Session)) :
   · rintro rfl
     exact ⟨_, rfl, by simp [observation, run, reply]⟩
 
-/-- All three controls prepare successfully even when their execution
-will signal a transaction error. Proof sketch: specialize the resolver
-to the written control forms, leaving the incoming catalog arbitrary. -/
+/-- For either polarity, every {name}`ResolveContext` and every
+{name}`ResolveState`, {name}`resolveStatement` succeeds on each control
+{name}`request`. Start resolves to BEGIN and saves the current catalog
+unless one is already saved. Save resolves to COMMIT and clears the saved
+catalog. Undo resolves to ROLLBACK and clears the saved catalog after
+restoring it if present. Otherwise the current catalog stays unchanged.
+All other fields stay unchanged in each case.
+Proof sketch: specialize the resolver to the written control forms,
+leaving the incoming catalog arbitrary. -/
 theorem resolve_controls (ctx : ResolveContext) (s : ResolveState) :
     resolveStatement ctx s (request b .start).written =
       .ok (.begin, { s with saved := s.saved.getD s.catalog }) ∧

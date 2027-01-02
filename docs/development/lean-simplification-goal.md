@@ -465,6 +465,6 @@ capability is retired or added.
 [Cleanup](../../plans/20270102-sqlite-cleanup.status.md) adds an
 application, its guarantees and the disposable comparison with the
 reference. Against P3 at `766cd4e9`, the Nix count with scc 3.7.0 rises
-from 132,975 to 133,724 code lines. Packages rise from 98,247 to 98,854,
-tests from 34,044 to 34,186 and other files stay at 684. These 749
+from 132,975 to 133,727 code lines. Packages rise from 98,247 to 98,854,
+tests from 34,044 to 34,189 and other files stay at 684. These 752
 additional lines leave the predictor and capability baseline unchanged.

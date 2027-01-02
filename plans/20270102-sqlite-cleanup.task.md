@@ -1,6 +1,6 @@
 # P4 · A verified session cleanup client · 2027-01-02
 
-In progress. The production SQLite acceptance contract C1–C6 requires
+DONE. The production SQLite acceptance contract C1–C6 requires
 one independently usable client over the permanent engine and an isolated
 comparison against the reference. The alphabet contains BEGIN, COMMIT,
 ROLLBACK, COUNT and DELETE over sessions(revoked_at INTEGER), using

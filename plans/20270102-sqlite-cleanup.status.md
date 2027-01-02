@@ -1,6 +1,6 @@
 # P4 · A verified session cleanup client · 2027-01-02
 
-[Task](20270102-sqlite-cleanup.task.md). In progress on P3 at 766cd4e9.
+[Task](20270102-sqlite-cleanup.task.md). DONE. Based on P3 at 766cd4e9.
 The SQLite production specification v1, Acceptance C1–C6 and the original
 M4 command and workload definitions set the scope. The permanent engine
 owns execution. SqliteMigration owns the reference comparison.
@@ -90,3 +90,17 @@ The focused Nix reports passed for packages, migration, model examples,
 documentation, the public documentation inventory, theorem dependencies
 and unreached model laws. The installed package report has 15 passing
 cases. The dependency report has 38.
+
+## Independent review
+
+AGY reviewed the complete P3 to P4 diff at `c4994587`. Change `qrnrzsyx`
+addresses all six findings from `20270102T050051Z-c4994587`. Five
+clarify theorem or invariant descriptions, including the assumptions
+on the initial session and the effects of resolution. The sixth makes
+the reply and history comparison exhaustive. Production definitions,
+theorem statements and proof terms are unchanged by this follow-up.
+
+The reviewed revision passed the same focused Nix reports and the
+reuse audit. The locked verdict and 56 scheduled checks passed. The
+stacked PR records broad verification and proof regression results,
+including a timeout in DeleteCoverageCases during the initial run.

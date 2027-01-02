@@ -55,7 +55,7 @@ private def response : Reply → Except String String
   | .rows [[.integer n]] => .ok s!"rows:{n}"
   | .done n => .ok s!"done:{n}"
   | .error n => .ok s!"error:{n}"
-  | _ => .error "unexpected result shape"
+  | .rows _ => .error "unexpected result shape"
 
 /-- Record the actual rowid and value. Sort just the native projection. -/
 private def cell (r : Row) : Except String String :=
@@ -92,7 +92,8 @@ private def compare (b : Bool) (s : Sqlite.Interaction.State) (last : Option Rep
     return here :: (← compare b u (some answer) rest tail)
   | _, .stopped _ why => .error s!"cleanup stopped at {s.index} ({why})"
   | _, .incomplete why => .error s!"client stopped at {s.index} ({why})"
-  | _, _ => .error s!"missing or extra response at {s.index}"
+  | _ :: _, .done .. => .error s!"missing response at {s.index}"
+  | [], .response .. => .error s!"extra response at {s.index}"
 
 /-- Corrupt only the first matching successor, leaving its reply intact. -/
 private def change (target : Command) (edit : BelaySqlite.Connection → BelaySqlite.Connection) :
@@ -100,7 +101,9 @@ private def change (target : Command) (edit : BelaySqlite.Connection → BelaySq
   | .response cmd r s tail =>
     if cmd == target then .response cmd r { s with connection := edit s.connection } tail
     else .response cmd r s (change target edit tail)
-  | other => other
+  | .done r s => .done r s
+  | .stopped cmd why => .stopped cmd why
+  | .incomplete why => .incomplete why
 
 /-- Confirm the prefix check detects wrong survivors, a lost saved image,
 a counter reset after rollback and omission of a delivered SQL error. -/

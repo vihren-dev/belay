@@ -23,7 +23,11 @@ theorem Good.filter {rows : List Row} (h : Good rows) (p : Row → Bool) :
   ⟨h.1.sublist (sub.map Row.rowid), fun r m => h.2.1 r (sub.subset m),
     Nat.lt_of_le_of_lt sub.length_le h.2.2⟩
 
-/-- Both the working table and any saved image obey the same contract. -/
+/-- The connection has the form {name}`session` for some rows, optional
+saved rows, counters and index. Both images use the sessions schema,
+the clock is absent and both settings are off. The live rows satisfy
+{name}`Good`. Saved rows must also satisfy {name}`Good` when present.
+An idle connection has no saved rows to check. -/
 def Admissible (s : Session) : Prop :=
   ∃ rows saved c i, s = session rows saved c i ∧ Good rows ∧ ∀ prior ∈ saved, Good prior
 
@@ -31,7 +35,10 @@ def Admissible (s : Session) : Prop :=
 theorem initial_valid {rows : List Row} (h : Good rows) : Admissible (initial rows) :=
   ⟨rows, none, .newConnection, 0, rfl, h, by simp⟩
 
-/-- Any admitted successor preserves the invariant, even after an error.
+/-- For every public world, polarity and cleanup command, start in
+any {name}`Admissible` session. If {name}`admitsWith` under {name}`evaluate`
+and {name}`Profile.pinned` admits a reply and successor for that
+{name}`request`, the successor is {name}`Admissible`, even on a SQL error.
 Proof sketch: the unique answer either filters, restores, saves or leaves
 the table unchanged. Only the filter needs a new validity proof. -/
 theorem preserve {s t : Session} {b : Bool} {cmd : Command} {u : World Public} {r : Reply}
