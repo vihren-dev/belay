@@ -69,8 +69,8 @@ def answer : End (History Nat) → Option (List Reply × Nat)
   | .gap _ => none
   | .value h => h.completed.map fun pair => (h.replies, pair.1)
 
-/-- The three numeric statements in the fixture cannot be interchanged.
-Only the two continuations that follow their own input are valid. -/
+/-- The expected replies and returned number when the chooser picks
+the first row and then requests 100. -/
 def low : List Reply × Nat := ([.rows [[1]], .rows [[100]]], 100)
 
 /-- The result after the second row, with the reply that chose it. -/

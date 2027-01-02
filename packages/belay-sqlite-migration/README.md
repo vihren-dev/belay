@@ -18,6 +18,12 @@ acceptance theorems for logical axioms only.
   `transaction_clients` proves both directions for every finite client
   in that scope. `transaction_sample` identifies its only observation
   with the projected deterministic sample.
+* [Host](SqliteMigration/Host.lean) runs the same public programs on
+  the standalone engine. `Host.traces` equates its projected histories
+  with the observations of its statement relation for every client.
+  `Host.controls` proves equivalence to the reference for clients in
+  the control scope. The [application fixture](../../tests/sqlite/Applications.lean)
+  checks both chooser paths, error recovery, clock support and snapshots.
 * `CleanupCount` connects the reference scan and NULL comparisons to
   the selected cardinality. `CleanupCountDelete` proves that DELETE keeps
   the complementary rowids and cells in scan order.

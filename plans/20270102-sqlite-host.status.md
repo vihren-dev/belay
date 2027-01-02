@@ -83,3 +83,12 @@ driver and elaboration.
 The mean total went from 58.88 to 58.97 seconds. Two observations
 per revision cannot resolve small differences. The measurements cover
 proofs on the existing public surface only.
+
+## Independent review · prppsqmx
+
+Claude reviewed the complete change against f821fb57. There were no
+blocking findings. Both suggestions are resolved. The migration guide
+now explains the host theorems and links to the application fixture.
+The low-path docstring identifies the expected replies and result.
+The focused Nix checks above passed again, including all nine migration
+cases. No proof or executable definition changed during review.
