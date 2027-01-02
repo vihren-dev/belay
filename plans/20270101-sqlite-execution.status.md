@@ -89,3 +89,12 @@ exited with code 3 and gave no usable report. The records are
 There is no automated review verdict. Change `mnvurznn` records these
 attempts and closes the implementation task. The stacked PR carries
 the final Nix verification and proof regression results.
+
+## Package input inventory
+
+Change `mrkoyosn` classifies `tests/sqlite/Execution.lean` as a private
+input of the installed package suite. The host Nix check derived its
+shared inputs from that suite and had therefore expected this new file
+in unrelated targets. The corrected comparison still checks the exact
+file set of each target. The focused Nix input check, package tests and
+migration tests passed. No runtime, proof, test budget or suite changed.
