@@ -75,8 +75,15 @@ theorem shared_order (w : World Shuffling) (rs : List Request) (t : Table) (xs :
 /-- The cards that the draws of a request list returned, in order. -/
 def drawn : List Request → List Answer → List Card
   | .draw :: rs, .card (some top) :: ys => top :: drawn rs ys
-  | _ :: rs, _ :: ys => drawn rs ys
-  | _, _ => []
+  | .draw :: rs, .card none :: ys
+  | .draw :: rs, .done :: ys
+  | .draw :: rs, .position _ :: ys
+  | .draw :: rs, .count _ :: ys
+  | .shuffle :: rs, _ :: ys
+  | .peek :: rs, _ :: ys
+  | .position _ :: rs, _ :: ys
+  | .size :: rs, _ :: ys => drawn rs ys
+  | [], _ | _ :: _, [] => []
 
 /-- For every request list with no shuffle, the list machine returns the initial cards
 in order when its successful draws and remaining cards are concatenated.

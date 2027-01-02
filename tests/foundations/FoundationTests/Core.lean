@@ -2,6 +2,10 @@ import BelayFoundations
 
 set_option doc.verso true
 
+/-! Check {lit}`BelayFoundations.Core` on a dependent read.
+Repeated requests to one world must agree. Sequencing with
+{name}`BelayFoundations.Exec.Program.bind` must preserve a gap. -/
+
 namespace CoreClient
 open BelayFoundations.Exec
 

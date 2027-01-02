@@ -11,6 +11,7 @@ permit reuse after a change to the world. -/
 namespace FoundationTests.Collections
 open BelayFoundations Exec Deferred
 
+/-- Allow two orders of the same deck to test duplicate cards. -/
 private def deck : Collection Bool Nat :=
   .shuffled [1,1,2] (fun rev => if rev then [2,1,1] else [1,1,2]) (by
     intro rev
@@ -18,6 +19,7 @@ private def deck : Collection Bool Nat :=
     · exact .refl _
     · exact (List.perm_middle (a := 2) (l₁ := [1,1]) (l₂ := [])).symm)
 
+/-- Keep the ones after removing the first card to expose the order. -/
 private def ones := deck.tail.keep (.known (· == 1))
 
 /-- {name}`Collection.tail` preserves exact cardinality despite uncertain order,
@@ -35,7 +37,9 @@ example (I : Interface) (w : World I) :
     run w (deck.tail.count.demand (.gap "order")) = .value 2 ∧
     run w (deck.first.demand (.gap "order")) = .gap "order" := ⟨rfl,rfl⟩
 
+/-- Give both Boolean questions a Boolean answer to test dependent reads. -/
 private abbrev switches : Interface := ⟨Bool, fun _ => Bool⟩
+/-- Embed each switch at its own key so both observations can share one request. -/
 private def lookup : Embedding Bool switches := ⟨id, fun _ _ h => h⟩
 
 /-- {name}`joint_demand` evaluates head and filtered count using the same typed
@@ -45,6 +49,7 @@ example (c : Contract (World switches) Unit) (w : World switches) (hw : c.valid 
     run w (ones.count.demand (lookup.request true)) = .value (ones.count.eval (w true)) :=
   joint_demand (request_coherent c lookup true) _ _ _ hw
 
+/-- Change the remaining values only for the reversed order. -/
 private def projected := deck.tail.project (.pending fun rev n => if rev then n + 1 else n)
 
 /-- {name}`Collection.project`, membership, multiplicity and aggregation all share
@@ -63,11 +68,14 @@ example (v : Collection Bool Nat) (f : Deferred Bool (Nat → Nat)) (x : Bool) :
     ((v.project f).keep (.known (· == 1))).count.eval x =
       v.amount (fun a => f.eval x a == 1) x := by simp [Function.comp_def]
 
+/-- Read the second switch only when the first one enables it. -/
 private def branchRead : Tracked switches Bool :=
   (Tracked.read (I := switches) false).andThen fun flag =>
     if (flag : Bool) then Tracked.read true else Tracked.constant false
 
+/-- Cache the branch that reads only the first switch. -/
 private def saved := branchRead.save (fun _ => True) (fun _ => false) trivial
+/-- Require exact agreement on the recorded reads before reusing a result. -/
 private def compareAnswers : Tracked.Comparison switches :=
   Tracked.exactComparison
 

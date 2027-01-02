@@ -91,8 +91,10 @@ theorem split (xs : List A) (f : A → W) :
   | nil => exact m.left _
   | cons => rfl
 
-/-- Replacing any contiguous block leaves exactly the same contributions on both sides.
-Split twice at the boundaries of the replacement. -/
+/-- For any prefix, block, suffix and contribution function, the
+{name}`total` of their concatenation equals the result of combining the
+prefix and block totals with {name}`Combine.add`, then adding the suffix
+total on the right. Apply {name}`Combine.append` at both boundaries. -/
 theorem local_update (before after block : List A) (f : A → W) :
     m.total (before ++ block ++ after) f =
       m.add (m.add (m.total before f) (m.total block f)) (m.total after f) := by

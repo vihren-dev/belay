@@ -151,7 +151,8 @@ structure Domain (I : Type) where
   /-- No key occurs twice. -/
   unique : ids.Nodup
 
-/-- Only nonzero contributions need a witness in the candidate enumeration. -/
+/-- Every key whose weight differs from {name}`Algebra.zero` occurs
+in {name}`Domain.ids`. A key with zero weight may be present or absent. -/
 def Covers (k : Algebra W) (f : I → W) (d : Domain I) :=
   ∀ i, f i ≠ k.zero → i ∈ d.ids
 

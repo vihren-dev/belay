@@ -36,41 +36,42 @@ class ProtocolTests(unittest.TestCase):
         with patch("subprocess.Popen", side_effect=AssertionError("unexpected process")):
             outcome = supervise(CLIENT, JOB, HERE)
             self.assertEqual(outcome.verdict, "unknown")
-            self.assertIn("unsupported", outcome.detail)
+            self.assertRegex(outcome.detail, "unsupported controls.*/sys/fs/cgroup")
             cancelled = supervise(CLIENT, JOB, HERE, lambda: True)
-            self.assertEqual(cancelled.detail, "cancelled")
+            self.assertRegex(cancelled.detail, "^cancelled.*restart job")
             self.assertEqual(cancelled.restart, JOB)
+            with patch("time.monotonic_ns", side_effect=[0, 2_000_000_000, 2_000_000_000]):
+                self.assertRegex(supervise(CLIENT, JOB, HERE).detail, r"^wall deadline.*1500 ms.*wall_ms")
 
     def test_reconstructible(self) -> None:
         """Refuse unsupported clients, malformed fields and oversized jobs early."""
-        for job, reason in (
-            (replace(JOB, contract="other"), "cannot reconstruct the job for contract 'other'"),
-            (replace(JOB, build="dev"), "Job build 'dev' differs from adapter build 'ledger-v1'"),
-            (replace(JOB, claim=""), "claim is empty"),
-            (replace(JOB, root="x\ny"), "root contains LF"),
-            (replace(JOB, evidence="x\ry"), "evidence contains CR"),
-            (replace(JOB, initial="x\0y"), "initial contains NUL"),
-            (replace(JOB, events="x" * MAX_MESSAGE), "events is too long"),
-            (replace(JOB, events="é" * (MAX_MESSAGE // 2)), "events is too long"),
+        for client, job, reason in (
+            (CLIENT, replace(JOB, limits=replace(LIMITS, nodes=-1)), "nodes to an integer from 0"),
+            (CLIENT, replace(JOB, limits=replace(LIMITS, wall_ms=0)), "wall_ms to an integer from 1"),
+            (CLIENT, replace(JOB, limits=replace(LIMITS, memory_bytes=0)), "memory_bytes to an integer from 1"),
+            (CLIENT, replace(JOB, contract="other"), "cannot reconstruct the job for contract 'other'"),
+            (CLIENT, replace(JOB, build="dev"), "Job build 'dev' differs from adapter build 'ledger-v1'"),
+            (CLIENT, replace(JOB, claim=""), "claim is empty"),
+            (CLIENT, replace(JOB, root="x\ny"), "root contains LF"),
+            (CLIENT, replace(JOB, evidence="x\ry"), "evidence contains CR"),
+            (CLIENT, replace(JOB, initial="x\0y"), "initial contains NUL"),
+            (CLIENT, replace(JOB, events="x" * MAX_MESSAGE), "events is too long"),
+            (CLIENT, replace(JOB, events="é" * (MAX_MESSAGE // 2)), "events is too long"),
+            (replace(CLIENT, worker=()), JOB, "Missing worker command. Register an absolute executable path."),
+            (replace(CLIENT, checker=("verify",)), JOB,
+             "checker path 'verify' is relative. Register an absolute executable path."),
         ):
             with self.subTest(reason=reason):
-                outcome = supervise(CLIENT, job, HERE)
+                outcome = supervise(client, job, HERE)
                 self.assertEqual((outcome.verdict, outcome.metrics), ("unknown", ()))
                 self.assertIn(reason, outcome.detail)
-        for client, reason in (
-            (replace(CLIENT, worker=()), "Missing worker command"),
-            (replace(CLIENT, checker=("verify",)), "checker path 'verify' is relative"),
-        ):
-            with self.subTest(reason=reason):
-                outcome = supervise(client, JOB, HERE)
-                self.assertEqual((outcome.verdict, outcome.metrics), ("unknown", ()))
-                self.assertIn(reason, outcome.detail)
-                self.assertIn("absolute executable path", outcome.detail)
 
     def test_retention(self) -> None:
         """Oversized and invalid descriptions must stay out of restart state."""
         for content in ("x" * MAX_MESSAGE, "x" * (MAX_MESSAGE - 100), "x\ny"):
             self.assertIsNone(supervise(CLIENT, replace(JOB, initial=content), HERE).restart)
+        with self.assertRaisesRegex(ValueError, f"oversized request for check.*{MAX_MESSAGE}"):
+            Request("check", "one", JOB, "x" * (MAX_MESSAGE - 10)).encode()
 
     def test_binding(self) -> None:
         """Reject wrong origins, re-tagging, excess work and partial frames."""
@@ -79,14 +80,17 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(request.parse(good).payload, "ok")
         for cap, counters in (("nodes", b"2\n2\n2"), ("generated", b"1\n3\n2"),
                               ("fanout", b"1\n2\n3")):
-            with self.subTest(cap=cap), self.assertRaisesRegex(ValueError, "invalid work accounting"):
+            with self.assertRaisesRegex(ValueError, f"invalid work accounting from worker.*{cap}"):
                 request.parse(request.header() + counters + b"\ncandidate\nok\n")
-        for bad in (good[:-1], good * 2, good.replace(b"candidate", b"yes"),
-                    good.replace(b"one", b"two"),
-                    good.replace(b"search", b"check")):
-            with self.assertRaises(ValueError):
+        for bad, reason in ((good[:-1], "incomplete"), (good * 2, "wrong reply length"),
+                            (good.replace(b"candidate", b"yes"), "unauthorized"),
+                            (good.replace(b"one", b"two"), "wrong job"),
+                            (good.replace(b"search", b"check"), "wrong job")):
+            with self.assertRaisesRegex(ValueError, f"{reason}.*worker"):
                 request.parse(bad)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "unauthorized result from checker.*status"):
+            replace(request, stage="check").parse(good.replace(b"search", b"check"))
+        with self.assertRaisesRegex(ValueError, "wrong job.*worker"):
             replace(request, job=replace(JOB, events="10,2")).parse(good)
 
 
@@ -123,7 +127,7 @@ class HardLimits(unittest.TestCase):
                 job = replace(JOB, limits=limits)
                 result = supervise(CLIENT, job, self.parent)
                 self.assertEqual((result.verdict, result.stage), ("unknown", "search"))
-                self.assertEqual(result.detail, "invalid work accounting")
+                self.assertRegex(result.detail, f"^invalid work accounting.*{cap}")
                 self.assertEqual(result.restart, job)
                 self.assertFalse(result.work)
 
@@ -134,8 +138,8 @@ class HardLimits(unittest.TestCase):
                 ready = Path(tmp, mode)
                 client = replace(CLIENT, worker=probe(mode, str(ready)))
                 result = supervise(client, JOB, self.parent, ready.exists)
-                self.assertEqual((result.verdict, result.detail), ("unknown", "cancelled"))
-                self.assertEqual(result.metrics[0].exit_code, -9)
+                self.assertRegex(result.detail, "^cancelled.*restart job")
+                self.assertEqual((result.verdict, result.metrics[0].exit_code), ("unknown", -9))
                 self.assertEqual(result.restart, JOB)
                 self.assertFalse(result.work)
 
@@ -146,8 +150,8 @@ class HardLimits(unittest.TestCase):
             client = (replace(CLIENT, worker=probe("hang")) if phase == "search"
                       else replace(CLIENT, checker=probe("late")))
             result = supervise(client, job, self.parent)
-            self.assertEqual((result.verdict, result.detail), ("unknown", "wall deadline"))
-            self.assertEqual(result.stage, phase)
+            self.assertEqual((result.verdict, result.stage), ("unknown", phase))
+            self.assertRegex(result.detail, "^wall deadline.*300 ms.*wall_ms")
             self.assertEqual(result.metrics[-1].exit_code, -9)
             excess = result.elapsed_ns / 1e6 - job.limits.wall_ms
             print(f"{phase} wall overshoot including cleanup {excess:.2f} ms")
@@ -160,6 +164,7 @@ class HardLimits(unittest.TestCase):
                       else replace(CLIENT, checker=probe("burst")))
             result = supervise(client, JOB, self.parent)
             self.assertEqual((result.verdict, result.stage), ("unknown", phase))
+            self.assertRegex(result.detail, f"^memory limit.*{LIMITS.memory_bytes}.*{phase} executable")
             metrics = result.metrics[-1]
             self.assertGreater(metrics.oom_kills, 0)
             if metrics.peak_bytes is not None:
@@ -170,6 +175,7 @@ class HardLimits(unittest.TestCase):
         result = supervise(replace(CLIENT, checker=probe("fail")), JOB, self.parent)
         self.assertEqual((result.verdict, result.stage), ("unknown", "check"))
         self.assertEqual(result.metrics[-1].exit_code, 7)
+        self.assertRegex(result.detail, "^unsuccessful exit.*7.*check executable")
 
     def test_replay(self) -> None:
         """Restart with the same readings and validate each origin in Lean."""

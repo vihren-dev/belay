@@ -124,7 +124,10 @@ theorem split_ok (f : Finder ok) (h : Hist I) (sat : Sat ok h) (q : I.Q)
     have mem := (f.exact sat e (w q)).mpr ⟨w,hw,ag,rfl⟩
     exact ⟨_, List.mem_map.mpr ⟨⟨w q,mem⟩,List.mem_attach ..,rfl⟩, agrees_cons.mpr ⟨rfl,ag⟩,r⟩
 
-/-- Each step preserves every supported outcome. Split on the node and use exact expansion at reads. -/
+/-- For any finder, frontier, valid world and outcome, the frontier
+after one {name}`tick` represents that outcome in that world exactly when
+the original frontier does. Invalid worlds impose no obligation. Split
+on the ready node and use {name}`split_ok` for a successful expansion. -/
 theorem tick_ok (f : Finder ok) (s : Work ok A) (w : World I) (hw : ok w) (o : End A) :
     represents (tick f s) w o ↔ represents s w o := by
   rcases s with ⟨ts,b,d⟩

@@ -175,8 +175,16 @@ def Domain.runEach {a : Starts b S C} (d : Domain a) {Event : Type}
     (origin, replay f step (start (.ret (some origin.2)) []
       (by obtain ⟨w,hw⟩ := b.hasWorld; exact ⟨w,hw,by simp [Agrees]⟩)) events)
 
-/-- Every live result at a listed origin agrees with batch execution there.
-Use joint coverage to establish validity before applying replay exactness. -/
+/-- For any domain, finder, step function and event schedule, fix a
+world, a start and a {name}`live` outcome. Some work listed by
+{name}`Domain.runEach` for that pair represents the outcome in that world
+exactly when both conditions hold.
+
+* {name}`Starts.admits` permits that world and start.
+* Running {name}`batch` from that start in that world returns the outcome.
+
+A definite mismatch imposes no obligation. Use {name}`Domain.covers` to
+identify the listed pairs and apply {name}`replay_exact` at each pair. -/
 theorem Domain.runEach_exact {a : Starts b S C} (d : Domain a) {Event : Type}
     (f : Finder b.valid) (step : Event → S → Program I (Option S))
     (events : List (Event × Nat)) (w : World I) (s : S) (o : End (Option S)) (ho : live o) :

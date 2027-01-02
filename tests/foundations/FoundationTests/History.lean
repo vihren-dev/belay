@@ -2,6 +2,10 @@ import BelayFoundations.Claim
 
 set_option doc.verso true
 
+/-! Check {lit}`BelayFoundations.History` on lost replies and resets.
+Earlier gaps must survive a new event. Distinct origins must remain
+available even when they reach the same state. -/
+
 namespace BelayFoundations.Origins
 open BelayFoundations Exec
 

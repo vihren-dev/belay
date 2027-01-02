@@ -13,6 +13,13 @@ from secrets import token_hex
 from .isolation import Group, Metrics
 from .protocol import MAX_MESSAGE, Adapter, Job, Reply, Request, Stage, Verdict
 
+POLL_SECONDS = 0.005
+"""Recheck cancellation at least once per wait, even when both pipes stay idle."""
+REAP_SECONDS = 1
+"""Bound the wait for the bootstrap after the supervisor sends the kill signal."""
+ERROR_DETAIL_CHARS = 512
+"""Keep a failed attempt's diagnostic short enough to retain with the restart job."""
+
 # No client imports or code before attachment. os.read leaves stdin unbuffered.
 _BOOTSTRAP = """
 import os, sys
@@ -42,18 +49,20 @@ class Deadline:
 
     end_ns: int
     cancelled: Callable[[], bool]
+    wall_ms: int | None = None
 
     def poll(self) -> float:
         """Bound each wait and check again at the commit point."""
         if self.cancelled():
-            raise InterruptedError("cancelled")
+            raise InterruptedError("cancelled. Retry with the returned restart job.")
         remaining = self.end_ns - time.monotonic_ns()
         if remaining <= 0:
-            raise TimeoutError("wall deadline")
-        return min(0.005, remaining / 1e9)
+            limit = "" if self.wall_ms is None else f" ({self.wall_ms} ms)"
+            raise TimeoutError(f"wall deadline{limit} expired. Reduce the workload or increase wall_ms.")
+        return min(POLL_SECONDS, remaining / 1e9)
 
 
-def exchange(proc: subprocess.Popen[bytes], data: bytes, deadline: Deadline) -> bytes:
+def exchange(proc: subprocess.Popen[bytes], data: bytes, deadline: Deadline, stage: Stage) -> bytes:
     """Simultaneously feed the request and cap output even without a newline."""
     assert proc.stdin and proc.stdout
     pending = memoryview(b"+" + data)
@@ -76,7 +85,8 @@ def exchange(proc: subprocess.Popen[bytes], data: bytes, deadline: Deadline) -> 
                         selector.unregister(key.fd)
                     reply.extend(chunk)
                     if len(reply) > MAX_MESSAGE:
-                        raise ValueError("oversized reply")
+                        raise ValueError(f"oversized reply during {stage}. "
+                                         f"Shorten the reply to at most {MAX_MESSAGE} bytes.")
     while proc.poll() is None:
         time.sleep(deadline.poll())
     return bytes(reply)
@@ -102,20 +112,23 @@ def run_phase(parent: Path, command: tuple[str, ...], request: Request,
                     group.attach(proc.pid)
                 except OSError as error:
                     raise ValueError(f"unsupported delegation: {error}") from error
-                output = exchange(proc, data, deadline)
+                output = exchange(proc, data, deadline, request.stage)
             finally:
                 try:
                     group.kill()
                 finally:
                     proc.kill()  # Also reap a bootstrap that could not attach.
-                    metrics.exit_code = proc.wait(timeout=1)
+                    metrics.exit_code = proc.wait(timeout=REAP_SECONDS)
     finally:
         group.remove()
     deadline.poll()
+    phase = f"{request.stage} executable {command[0][:80]!r}"
     if metrics.oom_events or metrics.oom_kills:
-        raise ValueError("memory limit")
+        raise ValueError(f"memory limit ({request.job.limits.memory_bytes} bytes) reached by {phase}. "
+                         "Reduce the workload or increase memory_bytes.")
     if metrics.exit_code:
-        raise ValueError("unsuccessful exit")
+        raise ValueError(f"unsuccessful exit ({metrics.exit_code}) from {phase}. "
+                         "Run the registered command directly to diagnose the failure.")
     return request.parse(output)
 
 
@@ -132,7 +145,7 @@ def supervise(adapter: Adapter, job: Job, parent: Path,
     try:
         Request(stage, attempt, job).encode()
         restart = job
-        deadline = Deadline(start + job.limits.wall_ms * 1_000_000, cancelled)
+        deadline = Deadline(start + job.limits.wall_ms * 1_000_000, cancelled, job.limits.wall_ms)
         deadline.poll()
         if job.build != adapter.build:
             raise ValueError(f"Job build {job.build[:80]!r} differs from adapter build "
@@ -164,6 +177,6 @@ def supervise(adapter: Adapter, job: Job, parent: Path,
             elif check.status == "no":
                 verdict = "no"
     except (OSError, ValueError, subprocess.SubprocessError) as error:
-        detail = str(error)[:512]
+        detail = str(error)[:ERROR_DETAIL_CHARS]
     return Outcome(restart, attempt, stage, verdict, detail, time.monotonic_ns() - start,
                    tuple(metrics), tuple(work))

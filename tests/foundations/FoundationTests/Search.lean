@@ -100,10 +100,6 @@ theorem handoff : Must (fun _ => True) [] input (fun o => ∃ n, o = .value n) :
     rw [List.mem_singleton] at h
     subst t
     exact fun w _ _ => ⟨w false,rfl⟩
-end SearchClient
-
-namespace SearchClient
-open BelayFoundations Exec Search
 
 /-- Two rejected assignments still consume both units before a matching world
 can be read. {name}`Search.bounded` applies the cap before inspecting the third assignment. -/

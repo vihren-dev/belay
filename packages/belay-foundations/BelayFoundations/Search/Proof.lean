@@ -34,7 +34,9 @@ theorem finish (f : Finder ok) (p : Program I A) (h : Hist I) (sat : Sat ok h)
   · rw [← e]; exact closed t mt
 
 /-- Check a proposed world against the original domain and observation.
-An invalid sample or a gap leaves the existential claim open. -/
+A valid world with a matching value verifies {name}`Possibly`.
+A domain mismatch, a failing observation or a gap leaves the claim
+open. A gap keeps its original reason. -/
 def validate (ok : World I → Prop) [DecidablePred ok] (p : Program I A)
     (post : A → Prop) [DecidablePred post] (w : World I) : Verdict (Possibly ok p post) :=
   if hw : ok w then
@@ -42,6 +44,6 @@ def validate (ok : World I → Prop) [DecidablePred ok] (p : Program I A)
     | .gap why => .unknown why
     | .value a =>
       if ha : post a then .verified ⟨w, hw, a, h, ha⟩
-      else .unknown "Observation disagrees"
-  else .unknown "Outside the declared domain"
+      else .unknown "The result fails the observation check. Try another world."
+  else .unknown "The world is outside the domain. Supply an admitted world."
 end BelayFoundations.Search

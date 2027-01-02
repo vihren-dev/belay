@@ -54,13 +54,17 @@ theorem leaky_conservation_is_false :
   cases actual.symm.trans eq
   cases total
 
-/-- Search finds the refusal by collecting terminal answers with the decisions they depend on. -/
+/-- Collect only declined approvals and their decisions. A shortage
+or an escaped error cannot serve as a witness to an external refusal. -/
 def refusals : List (List Bool × Stock × Nat) :=
   (advance (bounded worlds 64 64) 1000
     (beginFinite approveAll otherWorlds (lower (handle (.reserve 2)) ⟨3, 0⟩))).done.filterMap
       fun t => match t.body with
-        | .value ((.ok .accepted, _), _) => none
-        | .value ((_, s), n) => some (t.hist.map (·.2), s, n)
+        | .value ((.ok (.rejected .declined), s), n) => some (t.hist.map (·.2), s, n)
+        | .value ((.ok (.rejected .insufficient), _), _)
+        | .value ((.ok .accepted, _), _)
+        | .value ((.ok (.count _), _), _)
+        | .value ((.error _, _), _)
         | .gap _ => none
 
 /-- Run a whole list at the opening balance in one fixed world. -/

@@ -1,6 +1,10 @@
 import BelayRelational.Order
 import BelayRelational.Keys
 set_option doc.verso true
+
+/-! Restrict a realized order to one key class. This module brings
+{name}`Belay.Relational.Keys.fiber` into the ordering interface so that
+clients of the basic order module can omit key operations. -/
 namespace Belay.Relational.Order
 open BelayFoundations
 variable {A I : Type} {r : Family I A} {p : BelayFoundations.Order.Strict I}

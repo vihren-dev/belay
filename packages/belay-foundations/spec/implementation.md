@@ -1,6 +1,6 @@
 # Belay Foundations v1 · production implementation specification
 
-**Ready for implementation planning · 2026-12-28.** The [semantic contract
+**Implemented · 2026-12-28.** The [semantic contract
 v1.1](semantics-v1.1.md) is frozen. This specification defines the first
 shipping implementation. The [module map](modules.md) governs imports.
 The design decisions explain the scope. The [acceptance

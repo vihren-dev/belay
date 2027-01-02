@@ -3,6 +3,10 @@ import BelayFoundations.Claim
 
 set_option doc.verso true
 
+/-! Check the claims in {lit}`BelayFoundations.Claim` on a clock and
+an independent choice. A witness for one reading need not work at every
+clock, and contradictory evidence must block exclusion. -/
+
 namespace ClockClient
 open BelayFoundations Exec Origins
 
@@ -18,7 +22,9 @@ def internal (w : Nat × Nat) : End (Option Nat) := .value (some w.2)
 /-- The control always returns ten. -/
 def constant := extend prior (fun _ _ => .value 10)
 
-/-- Eleven defeats robustness and totality. Equal clocks force equal answers. -/
+/-- Ten is {name}`possible`. Eleven rules out both {name}`robust`
+and {name}`always` for ten. The clock fixes each reply, so {name}`varies`
+is false. -/
 example : possible clock direct (· = 10) ∧ ¬ robust clock direct (· = 10) ∧
     ¬ varies clock direct ∧ ¬ always clock direct (· = 10) := by
   refine ⟨⟨10,10,.inl rfl,rfl,rfl⟩, ?_, ?_, ?_⟩
@@ -34,7 +40,9 @@ example : possible clock direct (· = 10) ∧ ¬ robust clock direct (· = 10) �
     obtain ⟨_,eq,rfl⟩ := h 11 ⟨.inr rfl,trivial⟩
     contradiction
 
-/-- The clock stays fixed when changing the second component. -/
+/-- The internal choice makes ten {name}`possible` and {name}`robust`.
+Changing only that choice witnesses {name}`varies` and refutes
+{name}`always` for ten. -/
 example : possible choice internal (· = 10) ∧ robust choice internal (· = 10) ∧
     varies choice internal ∧ ¬ always choice internal (· = 10) := by
   refine ⟨⟨(10,10),10,⟨.inl rfl,.inl rfl⟩,rfl,rfl⟩,
@@ -44,7 +52,9 @@ example : possible choice internal (· = 10) ∧ robust choice internal (· = 10
   obtain ⟨_,eq,rfl⟩ := h (10,11) ⟨⟨.inl rfl,.inr rfl⟩,trivial⟩
   contradiction
 
-/-- One constant supplies a witness in each context and precludes variation. -/
+/-- For {name}`constant`, ten satisfies {name}`possible`, {name}`robust`
+and {name}`always` at both clocks. This rules out {name}`varies`
+and supplies the witness for {name}`unique`. -/
 example : possible clock constant (· = 10) ∧ robust clock constant (· = 10) ∧
     ¬ varies clock constant ∧ always clock constant (· = 10) ∧ unique clock constant := by
   have p : possible clock constant (· = 10) := ⟨10,10,.inl rfl,rfl,rfl⟩
@@ -54,7 +64,8 @@ example : possible clock constant (· = 10) ∧ robust clock constant (· = 10) 
   simp [constant,extend,prior] at hx hy
   exact ne (hx.symm.trans hy)
 
-/-- A known eleven rejects ten while retaining a modeled prior. -/
+/-- Check {name}`excluded` with a surviving prior. The clock is known
+to be eleven, which rules out ten. -/
 example : excluded clock (restrict (· == 11) prior) (fun n _ => .value n)
     (· = 10) := by
   refine ⟨⟨11,(),.inr rfl,rfl⟩,?_⟩
@@ -62,23 +73,24 @@ example : excluded clock (restrict (· == 11) prior) (fun n _ => .value n)
   · contradiction
   · exact ⟨11,rfl,by decide⟩
 
-/-- Contradictory prior readings allow no conformance verdict. -/
+/-- Check {name}`inconsistent` when two applications of {name}`restrict`
+require conflicting readings of the same clock. -/
 example : inconsistent clock (restrict (· == 10) (restrict (· == 11) prior)) := by
   rintro n (rfl|rfl) <;> rfl
 
-/-- Equal visible states can have different futures at distinct origins. -/
+/-- Check {name}`extend` through {name}`direct`. Equal states in
+{name}`prior` can lead to different replies at distinct origins. -/
 example : prior 10 = prior 11 ∧ direct 10 ≠ direct 11 := ⟨rfl, by decide⟩
-end ClockClient
 
-namespace ClockClient
-open BelayFoundations Exec Origins
-/-- No empty prior permits exclusion, regardless of the predicate. -/
+/-- Check that {name}`excluded` fails for every predicate when
+no origin supplies a modeled prior state. -/
 example (p : Nat → Prop) :
     ¬ excluded clock (fun _ => .value (none : Option Unit)) (fun n _ => .value n) p := by
   rintro ⟨⟨_,_,_,h⟩,_⟩
   cases h
 
-/-- Coarsening the visible equality can erase variation. -/
+/-- Check that {name}`variesBy` fails when every reply belongs to
+the same visible class, even with an independent internal choice. -/
 example : ¬ variesBy choice internal (fun _ _ => True)
     ⟨fun _ => trivial,fun _ => trivial,fun _ _ => trivial⟩ := by
   rintro ⟨_,_,_,_,_,_,_,_,_,h⟩

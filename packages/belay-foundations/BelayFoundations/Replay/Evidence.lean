@@ -98,12 +98,13 @@ private def known [DecidableEq I.Q] (q : I.Q) :
 
 /-- An evidence-only finder, useful for an unbounded clock. A recorded
 question has exactly one supported answer on a satisfiable path. Other
-questions block until new evidence or a stronger finder becomes available. -/
+questions block. Add a reading to the history or supply a finder
+that can enumerate the possible answers. -/
 def fromEvidence [DecidableEq I.Q] : Finder ok where
   next h q :=
     match known q h with
     | some ans => .ok [ans.val]
-    | none => .error (.blocked "No recorded answer for this question")
+    | none => .error (.blocked "No recorded answer. Add a reading for this question or use another finder.")
   exact := by
     intro h q xs sat eq a
     split at eq

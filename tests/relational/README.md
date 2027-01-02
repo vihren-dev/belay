@@ -56,3 +56,17 @@ The audit fails if any of the 20 required client imports is missing.
 The audit also checks the compiled traversal fixture. The differential
 target compiles the generated workload and checks its declarations
 before accepting its output. Both use the Foundations runtime policy.
+
+## A5 timing record
+
+The reviewed launcher at `521f79bb` ran the compiled workload with the
+Lean 4.36.0 interpreter on Linux x86_64. The Intel Xeon E3-1275 v6 had
+eight logical CPUs at 3.80 GHz. Other builds were active. The workload
+used 65,536 rows and a frame with 8,191 preceding rows. It checked the
+final size, sum and count for every seed. The first sample warmed up
+the interpreter. The table gives elapsed milliseconds.
+
+| Preparation | Warmup | Seed 1 | Seed 2 | Seed 3 | Seed 4 | Seed 5 | Warm median |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Rebuilt A4 and launcher | 76.85 | 76.29 | 78.35 | 78.39 | 80.35 | 78.49 | 78.39 |
+| Reused Nix outputs | 143.65 | 103.94 | 110.28 | 122.85 | 97.93 | 105.43 | 105.43 |

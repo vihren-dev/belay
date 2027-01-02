@@ -51,7 +51,10 @@ def joint (a : Starts base S C) : Contract (W × S) (E × C) where
     obtain ⟨w,s,hs,rfl,rfl⟩ := a.covers e c h
     exact ⟨(w,s),hs,rfl⟩
 
-/-- Adding the external classification cannot lose or invent a permitted environment. -/
+/-- For every start relation and environment, {name}`Starts.allowed`
+permits some external classification for that environment exactly when
+{name}`Contract.allowed` permits the environment. Use the coverage laws
+to obtain a start in each direction and apply soundness. -/
 theorem projection (a : Starts base S C) (e : E) :
     (∃ c, a.allowed e c) ↔ base.allowed e := by
   constructor
@@ -89,7 +92,10 @@ theorem retain_gap (prior : O → End (Option S)) (event : O → S → End R)
 /-- Some valid origin has a modeled state after the observed prefix. -/
 def hasState {O E S : Type} (c : Contract O E) (prior : O → End (Option S)) :=
   ∃ o s, c.valid o ∧ prior o = .value (some s)
-/-- All origins definitely conflict with the prefix. -/
+/-- At every valid origin, the prior returns a definite mismatch
+({name}`End.value` of {name}`Option.none`). Invalid origins impose no
+condition. Without valid origins this would hold vacuously, but
+{name}`Contract.hasWorld` guarantees a valid origin. -/
 def inconsistent {O E S : Type} (c : Contract O E) (prior : O → End (Option S)) :=
   ∀ o, c.valid o → prior o = .value none
 

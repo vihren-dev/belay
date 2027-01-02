@@ -6,6 +6,7 @@ from hashlib import sha256
 from typing import Literal
 
 MAX_MESSAGE = 1 << 20
+"""Cap each request and reply at 1 MiB so a stalled peer cannot exhaust the supervisor's buffers."""
 VERSION = "belay-host/1"
 Stage = Literal["search", "check"]
 Verdict = Literal["yes", "no", "unknown"]
@@ -24,10 +25,14 @@ class Limits:
     def fields(self) -> tuple[str, ...]:
         """Keep all wire integers unsigned and bounded even on input."""
         values = self.nodes, self.generated, self.fanout, self.wall_ms, self.memory_bytes
-        if any(type(n) is not int or not 0 <= n < 2**63 for n in values):
-            raise ValueError("invalid limits")
+        names = "nodes", "generated", "fanout", "wall_ms", "memory_bytes"
+        for name, value in zip(names, values, strict=True):
+            if type(value) is not int or not 0 <= value < 2**63:
+                minimum = 1 if name in ("wall_ms", "memory_bytes") else 0
+                raise ValueError(f"invalid limits. Set {name} to an integer from {minimum} to {2**63 - 1}.")
         if not self.wall_ms or not self.memory_bytes:
-            raise ValueError("missing hard limit")
+            name = "wall_ms" if not self.wall_ms else "memory_bytes"
+            raise ValueError(f"missing hard limit. Set {name} to an integer from 1 to {2**63 - 1}.")
         return tuple(map(str, values))
 
 
@@ -115,26 +120,33 @@ class Request:
         suffix = field("candidate", self.candidate) if self.stage == "check" else b"\n"
         message = self.header() + self.job.encode() + suffix
         if len(message) > MAX_MESSAGE:
-            raise ValueError("oversized request")
+            raise ValueError(f"oversized request for {self.stage} ({len(message)} bytes). "
+                             f"Shorten the job or candidate to fit the {MAX_MESSAGE}-byte message limit.")
         return message
 
     def parse(self, data: bytes) -> Reply:
         """Reject stale, malformed, over-budget or unauthorized output."""
+        role = "worker" if self.stage == "search" else "checker"
         if len(data) > MAX_MESSAGE or not data.endswith(b"\n"):
-            raise ValueError("incomplete or oversized reply")
+            raise ValueError(f"incomplete or oversized reply from {role} ({len(data)} bytes). "
+                             f"End the reply with LF and send at most {MAX_MESSAGE} bytes.")
         header = self.header()
         if not data.startswith(header):
-            raise ValueError("wrong job, stage or attempt")
+            raise ValueError(f"wrong job, stage or attempt in {role} header. "
+                             "Echo the four header lines from this request.")
         parts = data[len(header):-1].decode().split("\n")
         if len(parts) != 5:
-            raise ValueError("wrong reply length")
+            raise ValueError(f"wrong reply length from {role} ({len(parts)} fields). "
+                             "Send three counters, status and payload after the header.")
         nodes, generated, fanout, status, payload = parts
-        for counter, limit in zip(parts[:3], self.job.limits.fields()[:3], strict=True):
+        names = "nodes", "generated", "fanout"
+        for name, counter, limit in zip(names, parts[:3], self.job.limits.fields()[:3], strict=True):
             if (not counter.isascii() or not counter.isdecimal()
                     or len(counter) > 19 or int(counter) > int(limit)):
-                raise ValueError("invalid work accounting")
+                raise ValueError(f"invalid work accounting from {role}. Report {name} as up to "
+                                 f"19 ASCII digits with a value from 0 to {limit}.")
         allowed = ("candidate", "unknown") if self.stage == "search" else ("yes", "no", "unknown")
         if status not in allowed:
-            raise ValueError("unauthorized result")
+            raise ValueError(f"unauthorized result from {role}. Set status to one of {', '.join(allowed)}.")
         field("payload", payload)
         return Reply(int(nodes), int(generated), int(fanout), status, payload)
