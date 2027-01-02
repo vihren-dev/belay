@@ -22,13 +22,13 @@ theorem returning_run (c : Resolved.EvalContext) (cols : List (Resolved.Expr × 
 
 /-- At every public world, a nonempty listing permits exactly
 the ends of the consumer on one present run or a gap for a missing
-entry. Proof sketch: specialize the hidden selection law and distinguish
+entry with the message from {name}`sourceOrderGap`. Proof sketch: specialize the hidden selection law and distinguish
 absence from a production with a pending error. -/
 theorem alternatives (key : Decision) (first : Option StatementRun)
     (rest : List (Option StatementRun)) (k : StatementRun → Program Ops BelaySqlite.Effect)
     (u : World Public) (e : End BelaySqlite.Effect) :
     allowed (select key (first :: rest) k) u e ↔
-      (none ∈ first :: rest ∧ e = .gap "Unsupported source order") ∨
+      (none ∈ first :: rest ∧ e = .gap (sourceOrderGap key)) ∨
       ∃ source, some source ∈ first :: rest ∧ allowed (k source) u e := by
   simp only [select, Read.allowed_selectOne_bind]
   constructor

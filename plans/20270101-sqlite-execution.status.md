@@ -2,7 +2,9 @@
 
 [Task](20270101-sqlite-execution.task.md). DONE on P2 at 95f37aa7.
 The SQLite production specification v1 and its public execution contracts
-apply. The reference boundary is Belay.Sqlite.Interaction.Admits.
+are in `research_notes/belay-foundations/sqlite-design/Production` in the
+shared workspace. See `README.md` and `Contracts.md`.
+The reference boundary is Belay.Sqlite.Interaction.Admits.
 P2 and Foundations v2 are on separate review stacks.
 
 ## Scope and proof boundary

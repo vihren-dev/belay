@@ -37,9 +37,14 @@ theorem installed (i : Nat) (run : List Value → SubqueryRun) (row : List Value
     (install ctx i run).subqueries i row = run row := by
   simp [install]
 
-/-- Every checked failure publishes the precise error on the original
-image. No output order or representative is needed. Proof sketch: unfold
-the two guards and the failure branch. -/
+/-- For any key, database, context, query and subquery list, suppose
+{name}`Query.source` returns the given source and its nested subqueries
+pass {name}`subqueriesPlain`. Either {name}`Query.coveredWith` holds or
+{name}`Query.refusesDistinct` is false on the source rows and their run.
+If {name}`check` reports a specific error, {name}`query` returns that
+error immediately with the original database. The theorem makes no
+claim about other reads.
+Proof sketch: unfold the two guards and the failure branch. -/
 theorem failure (reason : RuntimeError) (src : q.source ctx db = some source)
     (plain : subqueriesPlain (q.nestedSubqueries subs))
     (ok : q.coveredWith subs || !q.refusesDistinct ctx source.rows (q.run ctx source.rows))
@@ -63,10 +68,24 @@ theorem listed (rows : GroupRows) (fixed : q.compound.isSome || q.listableOn ctx
     simp [produce, h, block, fixed, emit]
   | some c => simp [produce, h, emit, Query.uniqueRecords]
 
-/-- Exact joint output theorem for every checked, listable read. The
-database and counts in the effect are fixed even when a page can vary.
-Proof sketch: use the actual source and bindings, substitute the listed
-producer and eliminate its intermediate end via the page theorem. -/
+/-- For any key, database, context, query and subquery list, suppose
+{name}`Query.source` returns the given source. The nested subqueries
+must pass {name}`subqueriesPlain`. Either {name}`Query.coveredWith`
+holds or {name}`Query.refusesDistinct` is false on the source rows
+and their run. Assume {name}`check` reports success and
+{name}`Query.bindWindow` returns the bound query. That query must
+be a compound or pass {name}`Query.listableOn` for the source rows.
+A compound needs no listability check.
+
+In every public world, {name}`allowed` for {name}`query` holds for an
+end exactly when it returns a page with the original database and
+default counts. Form the page from some list satisfying {name}`Arranged`
+for the {name}`ranking` of the bound query's {name}`Query.uniqueRecords`
+with canonical ties. Drop the offset and take the limit, or all remaining
+rows when no limit is set. If any assumption fails, the theorem makes
+no claim.
+Proof sketch: substitute {name}`listed` after the source and binding
+checks and eliminate the intermediate end with {name}`allowed_page`. -/
 theorem query_exact (bound : Query) (u : World Public) (e : End Effect)
     (src : q.source ctx db = some source)
     (plain : subqueriesPlain (q.nestedSubqueries subs))

@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-02T12:52:14+00:00",
+  "finding": "20270102T122323Z-728bfd7e#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "Eleven write modules have 123 imports. The approved SQLite migration specification retains old import paths while needed. Retarget remaining clients and remove the forwarders with the reference evaluator in P8."
+}

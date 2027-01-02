@@ -87,7 +87,7 @@ private def choices : List (String × Script) := [
   ("operand-risk", sql r"SELECT sum(n) AS risk FROM risk UNION ALL SELECT 0"),
   ("operand-skip", sql r"SELECT 0 UNION ALL SELECT sum(n) FROM risk LIMIT 1")]
 
-/-- The legacy sampler stops on these inputs. The counter case deliberately
+/-- The reference sampler stops on these inputs. The counter case deliberately
 withholds the value of changes(). Native SQLite knows its own counter. -/
 private def gaps := ["bare", "nested", "lazy", "order-fault", "counter", "operand-risk"]
 

@@ -28,9 +28,12 @@ theorem skip (zero : (rows.filter (selected b)).length = 0) :
   have no := List.filter_eq_nil_iff.mp (List.length_eq_zero_iff.mp zero) r m
   simp [complement, no]
 
-/-- A host resumes after every command, including an error, on the exact
-reply and successor in {name}`answer`. Proof sketch: specialize the
-immediate-return theorem and reduce the replay at the outer request. -/
+/-- For either polarity, every world, cleanup command and continuation,
+start with any rows, optional saved image, counters and index in
+{name}`session`. For a client asking for that command, {name}`playWith`
+records the reply and successor from {name}`answer`. It then runs the
+continuation for that reply on the successor, even for an error reply.
+Proof sketch: apply {name}`exact_step` and reduce the first replay. -/
 theorem play_ask (saved : Option (List Row)) (counters : Counters) (i : Nat)
     (cmd : Command) (k : Reply → Client) :
     playWith w b (.ask cmd k) (session rows saved counters i) =
@@ -51,9 +54,13 @@ def closed (dry : Bool) (c : Counters) (i : Nat) (b : Bool) (rows : List Row) : 
       (.response .count last (session after none c (i + 3))
         (.done last (session after none c (i + 3)))))
 
-/-- Once only the complement remains, confirmation has the exact closing
-history in every world. Proof sketch: rewrite the three requests, use the
-empty recount, then split on the dry-run flag. -/
+/-- For either polarity, either dry-run setting and every world, take
+any original rows, counters and index. In the starting {name}`session`,
+the live rows are the original rows selected by the opposite polarity,
+and the saved image contains the original rows. Running {name}`confirm`
+with {name}`playWith` gives exactly the history in {name}`closed`.
+Proof sketch: rewrite the three requests, use the empty recount, then
+split on the dry-run flag. -/
 theorem confirm_exact (dry : Bool) (c : Counters) (i : Nat) :
     playWith w b (confirm dry) (session (rows.filter (selected (!b))) (some rows) c i) =
       closed dry c i b rows := by
@@ -110,7 +117,9 @@ def retried (b : Bool) (rows : List Row) : History :=
   .response .undo (.error 1) (session rows none second 7) <|
   .response .count (counted n) last (.done (counted n) last)
 
-/-- Retrying after SQL errors preserves the exact history in every world.
+/-- For either polarity, every row list and every world, {name}`playWith`
+on {name}`retry` from {name}`initial` with those rows gives exactly
+{name}`retried` for that polarity and those rows.
 Proof sketch: expose the eight requests. Filtering the survivors again
 is idempotent and the second deletion finds no selected rows. -/
 theorem retry_exact :

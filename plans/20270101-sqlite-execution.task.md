@@ -1,7 +1,8 @@
 # SQLite P3 · Execution and state · 2027-01-01
 
-Status. DONE on P2. The SQLite production specification v1
-requires one finite statement program with direct and relational
+Status. DONE on P2. The SQLite production specification v1 is in the
+shared workspace at `research_notes/belay-foundations/sqlite-design/Production/README.md`.
+It requires one finite statement program with direct and relational
 interpretations. Execution owns the actual successor. A prepare
 prediction never commits data. A stale handle and fresh preparation
 give the same execution. SQL errors deliver replies and advance time.

@@ -16,6 +16,10 @@ public import BelaySqliteDomain.Write.UpsertExecution
 
 set_option doc.verso true
 
+/-! The domain supplies the same constraint checks, counter updates and
+row-by-row operations to both evaluators. They can therefore use the same
+write effects when a statement stops after a prefix of its rows. -/
+
 namespace Belay.Sqlite.Model
 
 /-- Store a write's result when it satisfies the constraints of the given keys and its

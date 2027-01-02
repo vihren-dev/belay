@@ -487,14 +487,16 @@ ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this te
 (`M/Expressions/StructureLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
 
-**Writes keep their refusals.** These write paths read the flags today: `INSERT … SELECT`
-(`Resolved.Query.productions`, `Query.productionOver` in `M/Mutation/Writes/LiteralDomain.lean`,
-over `Query.source` and `Query.run`), and `cellsReady` (`M/Mutation/Writes/LiteralDomain.lean`),
-`updateJsonReady` and `deleteJsonReady` (`M/Mutation/Writes/RowMutation.lean`), which call
-`anyMayFail` over the fault of `Expr.evaluate`: `.may` for a scalar subquery when `firstCertain`
-is false, and for `IN` when `rowsCertain` is false. Each slice that stops a flag from refusing
-on the query path keeps it as a check on these paths, so a write is accepted only where it
-is accepted today. Their laws that use `EvalContext.Quiet` or `EvalContext.QuietAt` get the
+**Writes keep their refusals.** For `INSERT … SELECT`, the reference model uses
+`Resolved.Query.productions` in `M/Query/Eval/Production.lean`. The shared domain
+defines `Query.productionOver` in `BelaySqliteDomain/Write/Source.lean`.
+The checks `cellsReady` in `BelaySqliteDomain/Write/LiteralDomain.lean` and
+`updateJsonReady` and `deleteJsonReady` in `BelaySqliteDomain/Write/RowMutation.lean`
+call `anyMayFail` over the fault of `Expr.evaluate`. The fault is `.may` for
+a scalar subquery when `firstCertain` is false and for `IN` when `rowsCertain` is false.
+Each slice that stops a flag from refusing on the query path keeps it as a check on
+these paths, so a write is accepted only where it is accepted today.
+Their laws that use `EvalContext.Quiet` or `EvalContext.QuietAt` get the
 certainty of the subqueries as a separate premise.
 
 ### D6. Failures

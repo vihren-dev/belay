@@ -54,8 +54,9 @@ private theorem compareRows_lex : compareRows = List.compareLex compareNormal :=
   | nil => cases ys <;> rfl
   | cons x xs ih => cases ys <;> first | rfl | simp [compareRows, ih, List.compareLex_cons_cons]
 
-/-- For all rows, {name}`compareRows` puts at least one of the two first.
-The lexicographic comparison reverses when the arguments swap. -/
+/-- For any two rows, {name}`compareRows` places the first before or equal
+to the second, or the second before or equal to the first.
+Proof sketch: swapping the arguments reverses the lexicographic comparison. -/
 theorem compareRows_total (a b : List Value) :
     (compareRows a b).isLE || (compareRows b a).isLE := by
   rw [compareRows_lex, Std.OrientedCmp.eq_swap (cmp := List.compareLex compareNormal) (a := b)]

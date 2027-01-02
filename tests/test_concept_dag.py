@@ -18,6 +18,9 @@ PACKAGE_ROOTS: dict[str, str] = {
     "verifier-conformance": "VerifierConformance",
     "belay": "Belay.Sqlite",
 }
+CONSUMER_TREES = ("packages", "examples", "tests", "conformance", "skills", "tools")
+"""Maintained consumers that must respect public imports."""
+GENERATED_DIRS = {"build"}  # Exclude generated Lean modules from the source inventory.
 CORE = PACKAGE_ROOTS["belay-core"]
 PUBLIC_CORE = frozenset(CORE + s for s in ("", ".Nondeterminism", ".Nondeterminism.Exec", ".Effects", ".Effects.Exec"))
 """Only these shared modules are available across packages."""
@@ -126,9 +129,9 @@ def cycle_problems(edges: dict[tuple[str, str], str]) -> list[str]:
 def consumer_sources() -> Iterator[Path]:
     """Visit maintained Lean consumers, including package roots, examples and test packages."""
     yield from ROOT.glob("*.lean")
-    for tree in ("packages", "examples", "tests", "conformance", "skills", "tools"):
+    for tree in CONSUMER_TREES:
         for folder, children, names in (ROOT / tree).walk():
-            children[:] = [name for name in children if not name.startswith(".") and name != "build"]
+            children[:] = [name for name in children if not name.startswith(".") and name not in GENERATED_DIRS]
             yield from (folder / name for name in names if name.endswith(".lean"))
 
 
@@ -192,7 +195,5 @@ def test_internal_imports(module: str, modifier: str, expected: str | None) -> N
     source = f"module\n/- /- nested -/ -/\n{modifier}import all Models.Sample.Internal.Helper\n"
     (dep, public, _), = imports(source)
     problem = internal_problem(module, dep, public)
-    if expected is None:
-        assert problem is None
-    else:
-        assert problem is not None and expected in problem and dep in problem
+    assert (problem is None) == (expected is None)
+    assert expected is None or (problem is not None and expected in problem and dep in problem)

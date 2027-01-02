@@ -55,12 +55,14 @@ RETURNING rows. Zero replay uses the sorted bag sample.
 Reordering cannot change the image or any counter. A
 failed attempt keeps the reached image for the connection's conflict policy. -/
 def emit (key : Decision) (change : Change) : Program Ops BelaySqlite.Effect :=
-  if !change.run.ready then .gap "Write outside the supported domain" else
+  if !change.run.ready then
+    .gap s!"Statement {key.statement} has an unsupported write. Check the target schema and write rules."
+  else
   match change.run.effect with
   | .error (reason, reached) =>
     match failure reason with
     | some error => .ret (.error error reached change.run.counts)
-    | none => .gap "No write result"
+    | none => .gap s!"Statement {key.statement} has an unmodeled write error. Check the failing write."
   | .ok db =>
     match change.rows with
     | none => .ret (.done db change.run.counts)

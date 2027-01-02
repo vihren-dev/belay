@@ -111,6 +111,10 @@ its separate tool modules, not to `Belay` or its elaborators. The library must
 not import the checker; the conformance runtime contains neither. The layer
 test checks this boundary with the [S7 task](../../plans/20261024-surface-s7-files.task.md).
 
+Amended 2027-01-02. The text package now depends on the shared SQLite domain.
+Its only imports from that domain are the public roots `BelaySqliteDomain.Forms.Syntax`
+and `BelaySqliteDomain.Codec.Syntax`. It no longer requires the model package.
+
 ### D3. The names
 
 Users import `Belay`. Everything specific to one engine lives under that engine's name,
