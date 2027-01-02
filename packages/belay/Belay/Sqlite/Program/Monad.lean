@@ -1,30 +1,17 @@
+import BelaySqliteDomain
 import Belay.Sqlite.Program.Interaction
 import Belay.Sqlite.Program.Script
 import Lean.Elab.Tactic.Basic
 
 set_option doc.verso true
 
-/-! The surface's programs (ADR 0017, D1, the row of S3): a program sends statements one at a
-time and can use the output of each statement to choose what it sends next. A program is data:
-{lit}`Sql.exec` holds one statement with its values and the function that gives the rest of the
-program from the statement's output. The {lit}`Monad` instance gives {lit}`do` notation, and
-{lit}`send` sends the statements of a script. {lit}`ProgramRun.lean` runs programs. -/
+/-! Translate the shared {name}`Belay.Sqlite.Sql` program to the reference
+interaction and run scripts. Each continuation sees a single concrete reply.
+The SQLite domain owns the syntax and its composition laws. -/
 
 namespace Belay.Sqlite
 
 open Belay.Sqlite.Model
-
-/-- A program that sends statements to a database and gives a value of type {lit}`α`. For
-example, {lean}`(Sql.pure 1 : Sql Nat)` sends no statement and gives 1. Lean cannot decide
-whether two programs are equal, because the rest of a program is a function; the result of a
-run is data, and {lit}`decide` can compare it. -/
-inductive Sql (α : Type) where
-  /-- The program that sends no statement and gives the value. -/
-  | pure (value : α)
-  /-- The program that sends the statement with the values bound to its parameters, then runs
-  the program that {lit}`rest` gives for the statement's output. A run gives {lit}`rest` only
-  the outputs that do not end a run: {name}`Output.unmodeled` ends the program. -/
-  | exec (statement : Syntax.Statement) (values : List Value) (rest : Reply → Sql α)
 
 namespace Sql
 
@@ -33,25 +20,6 @@ can reach the next command. -/
 def program {α : Type} : Sql α → Belay.Core.Program Interaction.Command α
   | .pure a => .done a
   | .exec statement values k => .ask (.issue ⟨statement, values⟩) fun reply => (k reply).program
-
-/-- The program, then the program that the function gives for its value: each statement of
-the first program, in order, and then the statements of the second. -/
-def bind {α β : Type} : Sql α → (α → Sql β) → Sql β
-  | .pure value, next => next value
-  | .exec statement values rest, next => .exec statement values fun output => (rest output).bind next
-
-/-- The program with the function applied to its value: the same statements in the same
-order. -/
-def map {α β : Type} (function : α → β) : Sql α → Sql β
-  | .pure value => .pure (function value)
-  | .exec statement values rest => .exec statement values fun output => (rest output).map function
-
-/-- The programs form a monad, so a program is written in {lit}`do` notation: {lit}`pure` is
-{name}`Sql.pure`, {lit}`>>=` is {name}`Sql.bind`, and {lit}`<$>` is {name}`Sql.map`. -/
-instance : Monad Sql where
-  pure := Sql.pure
-  bind := Sql.bind
-  map := Sql.map
 
 /-- For every host program and continuation, translation to the core
 preserves sequencing. Proof sketch: induction on the host syntax. In the
@@ -65,12 +33,6 @@ theorem program_bind {α β : Type} (p : Sql α) (k : α → Sql β) :
 
 end Sql
 
-/-- The program that sends the statements in order, each with its values; its value is their
-outputs, one for each statement. -/
-def sendStatements : List (Syntax.Statement × List Value) → Sql (List Reply)
-  | [] => .pure []
-  | (statement, values) :: rest => .exec statement values fun output => (sendStatements rest).map (output :: ·)
-
 /-- {lit}`send s`: the program that sends each statement of script {lit}`s` in order, with its
 values; its value is the outputs of the statements. Its run is the run of the script
 ({lit}`Sql.runFrom_send`). For example, {lit}`send (sql r"SELECT 1")` gives
@@ -80,71 +42,6 @@ def send (script : Script) : Sql (List Reply) := sendStatements script.statement
 /-- A script on its own line in a {lit}`do` block is sent ({name}`send`), and its value is
 dropped. -/
 instance : Coe Script (Sql PUnit) := ⟨fun script => (send script).map fun _ => ⟨⟩⟩
-
-open Belay.Sqlite.Model
-
-/-- For every program, mapping the identity function leaves the program unchanged.
-Proof sketch: induction on the program, including each output continuation. -/
-theorem Sql.map_id {α : Type} (program : Sql α) : program.map id = program := by
-  induction program with
-  | pure value => rfl
-  | exec statement values rest later =>
-    simp only [Sql.map]
-    exact congrArg (Sql.exec statement values) (funext later)
-
-/-- For every program and two continuations, binding twice equals binding once to their
-composition. Proof sketch: induction on the program, with function extensionality at each
-statement's output continuation. -/
-theorem Sql.bind_assoc {α β γ : Type} (program : Sql α) (next : α → Sql β) (last : β → Sql γ) :
-    (program.bind next).bind last = program.bind (fun value => (next value).bind last) := by
-  induction program with
-  | pure value => rfl
-  | exec statement values rest later =>
-    simp only [Sql.bind]
-    exact congrArg (Sql.exec statement values) (funext later)
-
-/-- For every program and function, binding to the pure result of that function equals
-mapping the function. Proof sketch: induction on the program; both preserve each statement
-and apply the function only to the final value. -/
-theorem Sql.bind_pure_map {α β : Type} (program : Sql α) (function : α → β) :
-    program.bind (fun value => .pure (function value)) = program.map function := by
-  induction program with
-  | pure value => rfl
-  | exec statement values rest later =>
-    simp only [Sql.bind, Sql.map]
-    exact congrArg (Sql.exec statement values) (funext later)
-
-/-- The program monad satisfies the identity, pure and composition laws for every program,
-including continuations that inspect any output constructor. Proof sketch: the three
-structural laws above supply the standard library's monad constructor. -/
-instance : LawfulMonad Sql := LawfulMonad.mk' Sql
-  Sql.map_id (fun _ _ => rfl) Sql.bind_assoc
-  (bind_pure_comp := fun function program => Sql.bind_pure_map program function)
-
-/-- For all lists of statements, sending their concatenation equals sending each list in
-order and concatenating their returned outputs. Proof sketch: induction on the first list;
-the monad laws move the map of its first output across the continuation. -/
-theorem sendStatements_append (first second : List (Syntax.Statement × List Value)) :
-    sendStatements (first ++ second) = (do
-      let before ← sendStatements first
-      let after ← sendStatements second
-      pure (before ++ after)) := by
-  induction first with
-  | nil =>
-    change sendStatements second = (sendStatements second).bind (fun value => .pure (id value))
-    rw [Sql.bind_pure_map, Sql.map_id]
-  | cons head tail later =>
-    rcases head with ⟨statement, values⟩
-    simp only [List.cons_append, sendStatements, later]
-    change Sql.exec statement values _ = Sql.exec statement values _
-    congr 1
-    funext output
-    change (Sql.map (fun x => output :: x)
-      ((sendStatements tail).bind fun before => (sendStatements second).bind fun after => .pure (before ++ after))) =
-      ((sendStatements tail).map (fun x => output :: x)).bind
-        (fun before => (sendStatements second).bind fun after => .pure (before ++ after))
-    simp only [← Sql.bind_pure_map, Sql.bind_assoc, Sql.bind]
-    rfl
 
 /-- For all scripts, sending their concatenation equals sending the first script and then
 the second, with their output lists concatenated. Proof sketch: {name}`sendStatements_append`

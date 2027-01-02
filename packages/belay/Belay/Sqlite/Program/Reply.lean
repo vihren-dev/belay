@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model
+import BelaySqliteDomain.Exec
 
 set_option doc.verso true
 
@@ -8,16 +9,6 @@ model's ranked results and predicates justify each possible reply. -/
 namespace Belay.Sqlite
 
 open Belay.Sqlite.Model
-
-/-- An observation available to the next statement of a program. -/
-inductive Reply where
-  /-- All rows read in this execution, in the order received. -/
-  | rows (values : List (List Value))
-  /-- A completion carrying the number of changed rows. -/
-  | done (changes : Nat)
-  /-- A failure carrying the primary SQLite result code. -/
-  | error (code : Nat)
-  deriving DecidableEq
 
 /-- Render only the reply delivered to the host, in delivery order. -/
 instance : Repr Reply where

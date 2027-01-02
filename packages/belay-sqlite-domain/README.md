@@ -25,7 +25,11 @@ Choose the import for the work you need.
 | `BelaySqliteDomain.Exec` | Compute with values and catalogs or resolve statements without loading standalone proofs |
 | `BelaySqliteDomain` | Also use the specifications and laws of those operations |
 
-The declarations keep their names in `Belay.Sqlite.Model`. For example,
+The two evaluators share `Belay.Sqlite.Sql`, `Belay.Sqlite.Reply` and
+`Belay.Sqlite.sendStatements`. Import `BelaySqliteDomain.Exec` to build
+a program. Use `BelaySqliteDomain` for the monad and concatenation laws.
+
+Resolution declarations keep their names in `Belay.Sqlite.Model`. For example,
 `resolveStatementTraced` takes the resolution context, current schema state
 and written statement. It returns the resolution result and the name trace,
 including the names that led to a refusal.

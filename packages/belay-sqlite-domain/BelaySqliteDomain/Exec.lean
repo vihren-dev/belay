@@ -3,6 +3,7 @@ module -- shake: keep-all
 public import BelaySqliteDomain.Catalog.Exec
 public import BelaySqliteDomain.Expressions.Exec
 public import BelaySqliteDomain.Forms.Exec
+public import BelaySqliteDomain.Host
 public import BelaySqliteDomain.Read
 public import BelaySqliteDomain.Resolution.Exec
 public import BelaySqliteDomain.Support.Sort

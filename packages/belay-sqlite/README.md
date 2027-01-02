@@ -7,6 +7,48 @@ Use [the text frontend](../belay-sqlite-text/README.md) to translate SQL.
 The [reference engine](../belay-sqlite-model/README.md) still runs the
 public predictor. The standalone engine never calls it.
 
+## Run an application
+
+Use `Host.program` for a whole `Belay.Sqlite.Sql` program. It uses
+`Write.evaluate` for both reads and writes. The example tries to commit
+on an idle connection. SQLite returns error 1, so the client opens a
+transaction. The history contains both replies and the new session.
+
+```lean
+import BelaySqlite
+
+open BelaySqlite BelayFoundations.Exec
+
+def recover : Belay.Sqlite.Sql Bool :=
+  .exec .commit [] fun
+    | .error 1 => .exec (.begin .plain) [] fun
+      | .done 0 => .pure true
+      | .done _ | .rows _ | .error _ => .pure false
+    | .error _ | .done _ | .rows _ => .pure false
+
+def start : Session :=
+  { connection := { database := {}, counters := .newConnection } }
+
+def choices : World Public := fun _ => 0
+def client := Host.program .pinned recover start
+
+#eval match replay (world choices choices) client with
+  | .value h => match h.completed with
+    | some (ok, s) => some (ok, h.replies.length, s.index, s.connection.snapshot.isSome)
+    | none => none
+  | .gap _ => none
+```
+
+The result is `some (true, 2, 2, true)`. A statement without a supported
+execution gives `History.stopped` with its attempted request and the session
+before it. Inspect the history for the reason. No reply reaches the client
+on that branch. Other branches can still return replies.
+
+Use `Host.Permits` for all histories under one public world. The
+`Host.exec_iff` law separates a stop from a reply and its continuation.
+Use `record` and `validate` on the same program for replay. A checked
+log witnesses a single path. It cannot establish uniqueness.
+
 ## Execute a request
 
 Start with an empty database. Each control here has a single outcome,

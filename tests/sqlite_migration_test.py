@@ -2,49 +2,12 @@
 
 from hashlib import sha256
 from pathlib import Path
-import re
 
 import pytest
 
-from tests.runtime_support import run_command
-from tests.surface_support import ROOT, module_setup
-
-LOGICAL_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
-"""Logical principles permitted in the checked client theorems."""
+from tests.sqlite_migration_support import Modules, check_axioms, elaborate
 
 pytestmark = [pytest.mark.integration, pytest.mark.requires_lean("compiler"), pytest.mark.timeout(180)]
-
-Modules = dict[str, list[list[str]]]
-
-
-def elaborate(runtime: Path, directory: Path, name: str, modules: Modules) -> str:
-    """Check one module against the installed packages and expose it to later checks."""
-    base = ROOT / ("packages/belay-sqlite-migration" if name.startswith("SqliteMigration.") else "tests/sqlite")
-    source = base / (name.replace(".", "/") + ".lean")
-    output = directory / f"{name}.olean"
-    setup = module_setup(runtime, directory, module=name, extra_modules=modules)
-    result = run_command(
-        [str(runtime / "lean/bin/lean"), f"--setup={setup}", "-DwarningAsError=true", "-DmaxHeartbeats=100000",
-         "-R", str(base), "-o", str(output), str(source)], cwd=directory, timeout=45)
-    assert result.returncode == 0, result.diagnostic()
-    modules[name] = [[str(output)]]
-    return result.stdout
-
-
-def check_axioms(runtime: Path, directory: Path, modules: Modules, entry: str, claims: tuple[str, ...]) -> None:
-    """Require a kernel report for each named claim, allowing only Lean's standard axioms."""
-    audit = directory / "Check.lean"
-    audit.write_text(f"import {entry}\n" + "".join(f"#print axioms SqliteMigration.{name}\n" for name in claims))
-    setup = module_setup(runtime, directory, module="Check", extra_modules=modules)
-    result = run_command([str(runtime / "lean/bin/lean"), f"--setup={setup}", str(audit)], cwd=directory, timeout=30)
-    assert result.returncode == 0, result.diagnostic()
-    for claim in claims:
-        target = f"'SqliteMigration.{claim}'"
-        if f"{target} does not depend on any axioms" in result.stdout:
-            continue
-        used = re.search(rf"{re.escape(target)} depends on axioms: \[([^\]]*)\]", result.stdout)
-        assert used is not None, result.diagnostic()
-        assert set(used[1].split(", ")) <= LOGICAL_AXIOMS, result.diagnostic()
 
 
 @pytest.fixture(scope="module")
@@ -196,3 +159,18 @@ def test_write_correspondence(runtime_root: Path, tmp_path: Path, bridge: Module
               "WriteStep.checked", "WriteStep.failed", "WriteInvariants.preserves", "WriteInvariants.admission",
               "WriteInvariants.constraints", "WriteInvariants.parents")
     check_axioms(runtime_root, tmp_path, modules, "SqliteMigration.WriteStep", claims)
+
+
+def test_application_host(runtime_root: Path, tmp_path: Path, bridge: Modules) -> None:
+    """Check that the integrated host uses the original adaptive application and retains both possible answers,
+    continuation on error, the missing-clock stop and both snapshot observations. Audit the sample comparisons
+    and the correspondence of the compiled program with statement-by-statement observations.
+    """
+    modules = bridge.copy()
+    for entry in ("SqliteMigration.Acceptance", "SqliteMigration.Host", "ApplicationBranchKinds", "Applications"):
+        elaborate(runtime_root, tmp_path, entry, modules)
+    cases = ("compare_choose", "compare_error", "compare_stop", "compare_clock", "compare_begin", "compare_delete",
+             "chooser_sample", "chooser_low", "chooser_high", "chooser_only", "only", "error_continues", "clock_stops",
+             "ignoring_snapshot", "observing_snapshot")
+    check_axioms(runtime_root, tmp_path, modules, "Applications",
+                 ("Host.traces", "Host.controls", *(f"Applications.{case}" for case in cases)))
