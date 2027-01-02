@@ -111,8 +111,28 @@ def observation(index: int, case_count: int) -> str:
     return f"control {control + 1}, {controls[control]}"
 
 
+def check_observation_labels() -> None:
+    """Check both ends of the case range and each control against the report order in Runner.in."""
+    labels = {
+        0: "inputs.json case 1, Solve.page",
+        599: "inputs.json case 100, Solve.ranks and Solve.path with choices (1, 1)",
+        600: "control 1, Solve.page with a leading missing key",
+        601: "control 2, Solve.page with a skipped row",
+        602: "control 3, Solve.windows with zero preceding rows",
+        603: "control 4, Feed.walk with limit zero",
+        604: "control 5, Solve.page with limit zero",
+        605: "control 6, Feed.walk with limit three",
+        606: "control 7, Solve.page with limit three",
+    }
+    for index, expected in labels.items():
+        actual = observation(index, 100)
+        if actual != expected:
+            raise ValueError(f"Report {index} names {actual!r}. Check Runner.in for {expected!r}.")
+
+
 def compare(compiler: str) -> None:
     """Catch accidental fixture edits, missing records, order changes and wrong tags."""
+    check_observation_labels()
     raw = Path(__file__).with_name("inputs.json").read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if digest != DIGEST:

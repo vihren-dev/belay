@@ -49,7 +49,7 @@ class Deadline:
 
     end_ns: int
     cancelled: Callable[[], bool]
-    wall_ms: int | None = None
+    wall_ms: int
 
     def poll(self) -> float:
         """Bound each wait and check again at the commit point."""
@@ -57,8 +57,8 @@ class Deadline:
             raise InterruptedError("cancelled. Retry with the returned restart job.")
         remaining = self.end_ns - time.monotonic_ns()
         if remaining <= 0:
-            limit = "" if self.wall_ms is None else f" ({self.wall_ms} ms)"
-            raise TimeoutError(f"wall deadline{limit} expired. Reduce the workload or increase wall_ms.")
+            raise TimeoutError(f"wall deadline ({self.wall_ms} ms) expired. "
+                               "Reduce the workload or increase wall_ms.")
         return min(POLL_SECONDS, remaining / 1e9)
 
 

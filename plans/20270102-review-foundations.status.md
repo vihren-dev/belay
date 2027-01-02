@@ -38,3 +38,12 @@ differential comparison passed. The comparison covered 600 cases,
 authored Relational items. The documentation and publicDocumentation
 targets passed. The Nix host suite skips the seven cases that require
 delegated memory control.
+
+## Independent review · qszwvszw
+
+Claude reviewed 947b432d against Foundations v2. There were no must
+findings. All three suggestions are addressed. The task identifies the
+intended diagnostic changes. The host and measurement client now both
+supply the wall limit. The differential check verifies report names at
+both ends of the sample range and for all seven controls.
+The Foundations and Relational Nix suites and audits passed again.

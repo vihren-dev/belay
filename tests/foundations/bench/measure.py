@@ -76,7 +76,7 @@ def measure_replay(root: Path, parent: Path) -> tuple[str, Sample]:
         str(root / folder / ".lake/build/lib/lean") for folder in (PACKAGE, TESTS))
     try:
         start = time.monotonic_ns()
-        deadline = Deadline(start + LIMITS.wall_ms * 1_000_000, lambda: False)
+        deadline = Deadline(start + LIMITS.wall_ms * 1_000_000, lambda: False, LIMITS.wall_ms)
         result = run_phase(parent, command, req, deadline, metrics)
         elapsed = (time.monotonic_ns() - start) / 1e9
     finally:
