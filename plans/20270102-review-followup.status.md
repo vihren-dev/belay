@@ -31,26 +31,26 @@ The reference needs its laws and executable roots until retirement.
 In P8 retarget surviving clients, verify their imports, then remove the
 forwarders with the reference. The installed evaluator imports none of them.
 
-| Module | Imports | Example caller |
-|---|---:|---|
-| Mutation.Ddl.CatalogChanges | 17 | AddColumnLaws |
-| Mutation.Ddl.SequenceChanges | 3 | SequenceChangeLaws |
-| Mutation.ForeignKeys.ForeignKeyRows | 8 | Exec |
-| Mutation.ForeignKeys.ForeignKeyState | 9 | Exec |
-| Mutation.Triggers.TriggerRun | 7 | Exec |
-| Mutation.Writes.AutomaticKeys | 5 | SequenceChanges |
-| Mutation.Writes.LiteralDomain | 40 | SchemaTriggerLaws |
-| Mutation.Writes.RowEngine | 6 | Exec |
-| Mutation.Writes.RowMutation | 11 | Exec |
-| Mutation.Writes.UpsertExecution | 15 | Exec |
-| Query.Calm.PragmaRun | 6 | IntegrityCheckLaws |
-| Query.Calm.RowChecks | 6 | IntegrityCheckLaws |
-| Query.Eval.CompoundExecution | 38 | ExpressionAdmission |
-| Query.Eval.NestedQuery | 39 | ExpressionAdmission |
-| Query.Eval.QueryEvaluation | 76 | ExpressionAdmission |
-| Query.Eval.QueryOperations | 68 | ExpressionAdmission |
-| Query.Eval.QueryOutputs | 54 | ExpressionAdmission |
-| Query.Eval.SchemaRead | 2 | SchemaReadLaws |
+| Module | Ordinary and public | Import all | Total | Example caller |
+|---|---:|---:|---:|---|
+| Mutation.Ddl.CatalogChanges | 17 | 15 | 32 | AddColumnLaws |
+| Mutation.Ddl.SequenceChanges | 3 | 1 | 4 | SequenceChangeLaws |
+| Mutation.ForeignKeys.ForeignKeyRows | 8 | 7 | 15 | Exec |
+| Mutation.ForeignKeys.ForeignKeyState | 9 | 18 | 27 | Exec |
+| Mutation.Triggers.TriggerRun | 7 | 5 | 12 | Exec |
+| Mutation.Writes.AutomaticKeys | 5 | 2 | 7 | SequenceChanges |
+| Mutation.Writes.LiteralDomain | 40 | 27 | 67 | SchemaTriggerLaws |
+| Mutation.Writes.RowEngine | 6 | 5 | 11 | Exec |
+| Mutation.Writes.RowMutation | 11 | 7 | 18 | Exec |
+| Mutation.Writes.UpsertExecution | 15 | 14 | 29 | Exec |
+| Query.Calm.PragmaRun | 6 | 7 | 13 | IntegrityCheckLaws |
+| Query.Calm.RowChecks | 6 | 4 | 10 | IntegrityCheckLaws |
+| Query.Eval.CompoundExecution | 38 | 28 | 66 | ExpressionAdmission |
+| Query.Eval.NestedQuery | 39 | 32 | 71 | ExpressionAdmission |
+| Query.Eval.QueryEvaluation | 76 | 62 | 138 | ExpressionAdmission |
+| Query.Eval.QueryOperations | 68 | 54 | 122 | ExpressionAdmission |
+| Query.Eval.QueryOutputs | 54 | 52 | 106 | ExpressionAdmission |
+| Query.Eval.SchemaRead | 2 | 1 | 3 | SchemaReadLaws |
 
 ## Review coverage
 
@@ -68,3 +68,12 @@ The installed package suite passed all 18 cases. The migration suite
 passed all eight. Public documentation covered all 8,846 authored
 items.
 The 38 theorem dependency checks, unreachedModelLaws and the documentation suite passed.
+
+## Independent review · lllvozkv
+
+Claude reviewed 089b2372 against P6 and found no must issues. The one
+suggestion corrected the inventory. The first count omitted 341
+`import all` statements. The table now includes them. At both revisions
+the seven read modules have 526 imports. The eleven write modules,
+including SchemaRead, have 225. The total is 751 import statements.
+The latest R4 records supersede the first counts.

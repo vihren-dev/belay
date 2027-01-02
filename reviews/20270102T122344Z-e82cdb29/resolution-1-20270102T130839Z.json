@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-02T13:08:39+00:00",
+  "finding": "20270102T122344Z-e82cdb29#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "P6 has 526 direct imports across seven read modules, including 239 import all statements omitted in the first count. Keep required paths per the approved migration specification. Retarget callers and remove the forwarders at reference retirement in P8."
+}
