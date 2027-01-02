@@ -1,6 +1,6 @@
 # P5 · Standalone reads · 2027-01-02
 
-In progress. The production SQLite v1 read contract covers M06–M08
+DONE. The production SQLite v1 read contract covers M06–M08
 and their scalar, JSON and execution dependencies. The permanent engine
 must read prepared queries on the actual connection through Foundations,
 without importing the old evaluator, parser or migration tests. Preserve

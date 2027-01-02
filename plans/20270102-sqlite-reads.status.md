@@ -1,6 +1,6 @@
 # P5 · Standalone reads · 2027-01-02
 
-[Task](20270102-sqlite-reads.task.md). In progress on P4 at f5eb196f.
+[Task](20270102-sqlite-reads.task.md). DONE on P4 at f5eb196f.
 The production SQLite specification, Contracts, Acceptance and the
 scope register specify the boundary. Relevant owners include the
 domain resolver, BelaySqlite.Execution and Meaning, the reference
@@ -133,4 +133,30 @@ distinct responses. Four of the native responses required a replay
 other than the default. The stored S22 projection matched all 196
 successes and 54 overflows. Model examples, documentation, public
 documentation, theorem dependencies and unreached model laws passed.
-The proof regression run and independent review cover the whole diff.
+The PR records broad verification and the complete proof gate.
+
+## Review · zkmxvptv
+
+A separate inspection found two differences outside the first 40
+cases. Sorting the retained slice fixes the grouped sample without
+losing alternatives. The operand check propagates uncertain overflow
+and prevents an unrealized row from displacing a valid reply after a cut.
+The three extra controls cover both changes, including the skipped suffix.
+
+The two AGY reviews of the full diff at `27aacc3b` against P4
+returned no usable report. Both attempts exited 3. Keep the two
+records, `20270102T073931Z-27aacc3b` and `20270102T074032Z-27aacc3b`.
+This is a missing independent review. There is no AGY approval.
+
+### Proof timings
+
+Three existing workloads ran serially on this VM, in P4, P5, P5, P4 order with the matching Nix runtimes and original budgets. Times in seconds come from individual JUnit cases.
+
+| Workload | P4 first | P5 first | P5 second | P4 second | Mean change |
+|---|---:|---:|---:|---:|---:|
+| Expression completeness | 16.745 | 16.733 | 16.415 | 16.268 | +0.41% |
+| Table rebuild | 28.125 | 27.824 | 27.732 | 27.598 | −0.30% |
+| Session preservation | 6.257 | 6.262 | 6.262 | 6.252 | +0.12% |
+| **Total** | **51.127** | **50.819** | **50.409** | **50.118** | **−0.02%** |
+
+The mean totals were **50.62 s on P4 and 50.61 s on P5**. Two samples per revision give no indication of a material regression on these checks. They say little about small differences. The measurement covers proof checking only.
