@@ -5,9 +5,9 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_generated`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-ROW_UPDATE = SQLITE + "Mutation/Writes/RowMutation.lean"
+ROW_UPDATE = DOMAIN + "Write/RowMutation.lean"
 """The new row of an UPDATE."""
 NATIVE = "verifier-conformance/VerifierConformance/ColumnNative.lean"
 """The `hidden` value that the harness compares with `PRAGMA table_xinfo`."""

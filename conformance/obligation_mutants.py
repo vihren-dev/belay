@@ -14,13 +14,13 @@ obligation is checked.
 constraint, and its filter has SQLite's comparison rules, so it adds no conjunct.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
+LITERAL_DATA = DOMAIN + "Write/LiteralDomain.lean"
 """The admission obligations of literal writes."""
 EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The admission obligation of each statement."""
-ROW_UPDATE = SQLITE + "Mutation/Writes/RowMutation.lean"
+ROW_UPDATE = DOMAIN + "Write/RowMutation.lean"
 """The admission obligation of UPDATE."""
 
 OBLIGATIONS: dict[str, tuple[str, str, str]] = {

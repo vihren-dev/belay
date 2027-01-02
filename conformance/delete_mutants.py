@@ -6,11 +6,11 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_deletes`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
-ROW_DELETE = SQLITE + "Mutation/Writes/RowMutation.lean"
+ROW_DELETE = DOMAIN + "Write/RowMutation.lean"
 """The execution of DELETE."""
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
+LITERAL_DATA = DOMAIN + "Write/LiteralDomain.lean"
 """The rowid of an inserted row."""
 OUTPUTS = "belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/OutputSemantics.lean"
 """The outputs of statements, with the RETURNING rows."""

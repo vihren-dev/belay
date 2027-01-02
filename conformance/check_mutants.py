@@ -5,13 +5,13 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_checks`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 ROW_CHECKS = DOMAIN + "Read/RowChecks.lean"
 """The cell comparisons and CHECK predicates shared with integrity checks."""
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
+LITERAL_DATA = DOMAIN + "Write/LiteralDomain.lean"
 """The constraints of a stored table."""
-UPSERT_RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
+UPSERT_RUN = DOMAIN + "Write/UpsertExecution.lean"
 """The rows of an INSERT with clauses or conflict algorithms."""
 
 CHECK_STEP = ("    if !checksHold table.shape proposed then failedConstraint table policy.check else\n"

@@ -136,7 +136,7 @@ theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query 
       some (((Table.accessOrders database.catalog position table).map fun order =>
         ({ rows := query.results context (order.map Row.values), failure := none } : SourceProduction)).eraseDups) := by
   have source := Resolved.Query.source_first context query database position table sources present
-  unfold Resolved.Query.productions Resolved.Query.productionAttempts
+  unfold Resolved.Query.productions Resolved.Query.productionAttempts Resolved.Query.productionAttemptsUsing
   rw [source]
   simp only [Option.bind_some, sources, Resolved.QuerySource.first_eq]
   have ordered : query.totallyOrdered context (sourceRows table) = false := by

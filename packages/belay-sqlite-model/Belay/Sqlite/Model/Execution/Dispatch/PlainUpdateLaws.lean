@@ -71,10 +71,6 @@ theorem table_after_update_ok (clock : Int) (counters : Counters) (parameters : 
   rw [runStatement_update_ok clock counters parameters assignments filter returning subqueries present success]
   rw [Database.table_setRows _ present aligned]
   congr 1
-  have same := LiteralData.updated_shape (statementContext clock counters parameters database subqueries) table assignments filter
-  generalize LiteralData.updated _ table assignments filter = updated at same ⊢
-  cases updated
-  simp_all only
 
 /-! The exact step of an UPDATE statement without RETURNING or write rules. Its subqueries
 may read the clock or a counter. The theorems {name}`Belay.Sqlite.Model.updateOutcome_ok` and

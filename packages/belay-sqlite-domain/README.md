@@ -21,6 +21,7 @@ Choose the import for the work you need.
 | `BelaySqliteDomain.Codec.Syntax` | Read or write statement JSON in the text frontend's format |
 | `BelaySqliteDomain.Codec` | Also encode data as Lean terms and preparation diagnostics as JSON |
 | `BelaySqliteDomain.Read` | Apply pure source, group, compound and window operations to a resolved query with supplied inputs |
+| `BelaySqliteDomain.Write` | Compute row changes, constraint checks, trigger actions and generated values on a supplied image |
 | `BelaySqliteDomain.Exec` | Compute with values and catalogs or resolve statements without loading standalone proofs |
 | `BelaySqliteDomain` | Also use the specifications and laws of those operations |
 

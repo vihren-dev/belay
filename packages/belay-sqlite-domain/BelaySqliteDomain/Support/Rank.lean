@@ -107,7 +107,45 @@ def tieGroups (tie : α → α → Bool) : List α → List (List α)
 /-- Two rows tie under {lit}`le` when each is at most the other. -/
 def ties (le : α → α → Bool) (x y : α) : Bool := le x y && le y x
 
+/-- The tie groups of the rows of {lit}`l` by {lit}`le`, each as a list: the insertion sort of
+{lit}`l`, split into runs of rows that tie. For example, by the order of the first component,
+the rows {lit}`[(2, a), (1, b), (2, c)]` give the groups {lit}`[[(1, b)], [(2, a), (2, c)]]`.
+Without ORDER BY, use {lit}`fun _ _ => true`: every pair of rows ties, and the rows of a list
+with rows are one group. -/
+def rankLists (le : α → α → Bool) (l : List α) : List (List α) := tieGroups (ties le) (stableSort le l)
+
 end Ranked
+
+/-- The lists that put {lit}`a` at one position of {lit}`l`, from the first position to the last.
+For example, {assert}`insertEverywhere 0 [1, 2] = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]`. -/
+def insertEverywhere (a : α) : List α → List (List α)
+  | [] => [[a]]
+  | b :: l => (a :: b :: l) :: (insertEverywhere a l).map (b :: ·)
+
+/-- The permutations of a list: each permutation of the tail with the head at each position. For
+example, {assert}`permutationsOf [1, 2] = [[1, 2], [2, 1]]`. -/
+def permutationsOf : List α → List (List α)
+  | [] => [[]]
+  | a :: l => (permutationsOf l).flatMap (insertEverywhere a)
+
+namespace Bag
+
+/-- The sublists of {lit}`l` with {lit}`k` rows, each with its rows in the order of {lit}`l`. For
+example, the sublists of {lit}`[a, b, c]` with two rows are {lit}`[a, b]`, {lit}`[a, c]` and
+{lit}`[b, c]`. When {lit}`k` is more than the length of {lit}`l`, the result is empty. At each
+row, the guard skips the branch without the row when the rest of the list has fewer than
+{lit}`k` rows, so it skips each branch that leaves out a row that a sublist needs. Thus, when
+{lit}`k` is at most the length of {lit}`l`, each branch ends in a sublist with {lit}`k` rows, and
+the kernel takes a number of steps that grows with the number of these sublists and the length of
+{lit}`l`, not with the number of all subsets of {lit}`l`. For example, {lit}`l` has one sublist
+with all its rows, and the guard skips each branch that leaves out a row. -/
+def sublistsOfLength : Nat → List α → List (List α)
+  | 0, _ => [[]]
+  | _ + 1, [] => []
+  | k + 1, x :: xs =>
+    (sublistsOfLength k xs).map (x :: ·) ++ if xs.length ≤ k then [] else sublistsOfLength (k + 1) xs
+
+end Bag
 end Bags
 
 namespace Certificates

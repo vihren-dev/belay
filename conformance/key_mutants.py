@@ -6,11 +6,11 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_keys`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 ROW_CHECKS = DOMAIN + "Read/RowChecks.lean"
 """The cell comparisons and CHECK predicates shared with integrity checks."""
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
+LITERAL_DATA = DOMAIN + "Write/LiteralDomain.lean"
 """The key equality of the execution semantics."""
 
 BODY = "  first != .null && second != .null && collation.compare first second == .eq"

@@ -24,9 +24,10 @@ MUTANTS = {
 
 SHADOWED = ("packages/belay-sqlite-domain/BelaySqliteDomain/Values/Scalar/Values.lean",
             "packages/belay-sqlite-domain/BelaySqliteDomain/Read/RowChecks.lean",
+            *(f"packages/belay-sqlite-domain/BelaySqliteDomain/Write/{name}.lean"
+              for name in ("LiteralDomain", "Run", "Operations")),
             *(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
-    "Mutation/Writes/LiteralDomain",
-    "Execution/State/SqlState", "Execution/Dispatch/WriteExecution", "Execution/Dispatch/StepSemantics",
+    "Execution/Dispatch/WriteExecution", "Execution/Dispatch/StepSemantics",
     "Execution/Dispatch/ScriptExecution", "Execution/State/Connection", "Execution/Dispatch/SqlExecution",
     "Execution/State/Output", "Execution/Dispatch/OutputSemantics")),
             *(f"packages/verifier-conformance/VerifierConformance/{name}.lean" for name in (
@@ -39,9 +40,9 @@ statement transition and its dependencies. StepSemantics now owns both step and 
 # give the isolated run a different Output or SqlState from its callers.
 MODEL_END = "end Belay.Sqlite.Model"
 EXECUTION_RANGES = {
-    "SqlState": (("structure StatementRun.Alternative ", "def clockUnmodeled "),),
-    "WriteExecution": (("def checkedWrite ", "namespace LiteralData"),
-                       ("def insertSelectOutcome ", MODEL_END)),
+    "Run": (("structure StatementRun.Alternative ", MODEL_END),),
+    "Operations": (("def checkedWrite ", "namespace LiteralData"),),
+    "WriteExecution": (("def insertSelectOutcome ", MODEL_END),),
     "StepSemantics": (("def step ", MODEL_END),),
     "Connection": (("abbrev Clock ", "def triggerStatement "),),
     "Output": (("abbrev ResultRow ", "inductive Output "),
@@ -85,7 +86,7 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
                 text = text.replace(before, after)
             text = execution_source(Path(filename).stem, text)
             if filename.endswith(("/Values/Scalar/Values.lean", "/Read/RowChecks.lean",
-                                  "/Mutation/Writes/LiteralDomain.lean")):
+                                  "/Write/LiteralDomain.lean")):
                 # Copy only the LiteralData namespace from each grouped module.
                 start = text.index("\nnamespace LiteralData\n")
                 end = text.index("\nend LiteralData\n", start) + len("\nend LiteralData")

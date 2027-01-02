@@ -110,21 +110,6 @@ def rank (b : Bag α) : ND (Ranked α) :=
   (fun l => (tieGroups (ties le) (l.mergeSort le)).map Bag.ofList) <$> b.arrange
 
 /-!
-# The tie groups of a list
-
-{name}`Belay.Sqlite.Model.Bags.Ranked.rank` gives the meaning of ORDER BY on a bag. A model
-that reads its rows as a list computes the same ranking with {lit}`rankLists`: the insertion
-sort of the list, split into tie groups. The insertion sort uses only structural recursion, so the kernel can evaluate it.
--/
-
-/-- The tie groups of the rows of {lit}`l` by {lit}`le`, each as a list: the insertion sort of
-{lit}`l`, split into runs of rows that tie. For example, by the order of the first component,
-the rows {lit}`[(2, a), (1, b), (2, c)]` give the groups {lit}`[[(1, b)], [(2, a), (2, c)]]`.
-Without ORDER BY, use {lit}`fun _ _ => true`: every pair of rows ties, and the rows of a list
-with rows are one group. -/
-def rankLists (l : List α) : List (List α) := tieGroups (ties le) (stableSort le l)
-
-/-!
 # The decision whether ranked rows permit a list
 
 {name}`Belay.Sqlite.Model.Bags.Ranked.arrange` gives the lists in which SQLite may produce ranked
@@ -175,18 +160,6 @@ group, so {lit}`decide` suits these claims only for small groups.
 -/
 
 variable {α : Type}
-
-/-- The lists that put {lit}`a` at one position of {lit}`l`, from the first position to the last.
-For example, {assert}`insertEverywhere 0 [1, 2] = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]`. -/
-def insertEverywhere (a : α) : List α → List (List α)
-  | [] => [[a]]
-  | b :: l => (a :: b :: l) :: (insertEverywhere a l).map (b :: ·)
-
-/-- The permutations of a list: each permutation of the tail with the head at each position. For
-example, {assert}`permutationsOf [1, 2] = [[1, 2], [2, 1]]`. -/
-def permutationsOf : List α → List (List α)
-  | [] => [[]]
-  | a :: l => (permutationsOf l).flatMap (insertEverywhere a)
 
 /-- For each item {lit}`a` and lists {lit}`l` and {lit}`m`: {lit}`m` is one of the lists of
 {name}`insertEverywhere` exactly when some split {lit}`l₁ ++ l₂` of {lit}`l` gives
