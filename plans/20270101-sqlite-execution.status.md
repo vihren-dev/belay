@@ -1,6 +1,6 @@
 # SQLite P3 · Execution and state · 2027-01-01
 
-[Task](20270101-sqlite-execution.task.md). In progress on P2 at 95f37aa7.
+[Task](20270101-sqlite-execution.task.md). DONE on P2 at 95f37aa7.
 The SQLite production specification v1 and its public execution contracts
 apply. The reference boundary is Belay.Sqlite.Interaction.Admits.
 P2 and Foundations v2 are on separate review stacks.
@@ -80,3 +80,12 @@ and its negative example use the same limit. The older expression and
 table-rebuild proofs keep their existing limits. The new command
 `just test-proof-regressions` selects their Nix suites with the migration
 and proof-cost checks.
+
+## Independent review and handoff
+
+The full diff from P2 to `eba447f6` went to AGY twice. Both attempts
+exited with code 3 and gave no usable report. The records are
+`20270102T000833Z-eba447f6` and `20270102T000918Z-eba447f6`.
+There is no automated review verdict. Change `mnvurznn` records these
+attempts and closes the implementation task. The stacked PR carries
+the final Nix verification and proof regression results.
