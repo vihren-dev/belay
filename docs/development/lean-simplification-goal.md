@@ -487,3 +487,13 @@ Against P5 at `e82cdb29`, the Nix count with scc 3.7.0 rises from
 tests from 34,485 to 34,776 and other files stay at 684. These 1,038
 additional lines include the temporary correspondence proofs. The
 public predictor and capability baseline remain unchanged.
+
+## 2027-01-02 · SQLite application host
+
+[Application host](../../plans/20270102-sqlite-host.status.md) shares
+the public program type and its composition laws between the evaluators.
+Against the P6 review follow-up at `f821fb57`, the Nix count with scc
+3.7.0 rises from 136,382 to 136,741 code lines. Packages rise from
+100,871 to 101,095, tests from 34,827 to 34,962 and other files stay
+at 684. These 359 additional lines include the temporary correspondence
+proofs. The default predictor and capability baseline remain unchanged.

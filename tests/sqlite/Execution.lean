@@ -187,3 +187,40 @@ def failedWrite : Bool := Id.run do
     t.connection.counters == ⟨some 2, some 2, some 9⟩
 
 #guard failedWrite
+
+/-- Run the parameter fixture through the public host twice. Pass the first
+reply into the next binding to check continuation and statement identity. -/
+def boundClient : Belay.Sqlite.Sql Nat :=
+  .exec parameter.written parameter.values fun
+    | .rows [[.integer x]] =>
+      .exec parameter.written [.integer (x + 1)] fun
+        | .rows [[.integer y]] => .pure y.toNat
+        | .rows _ | .done _ | .error _ => .pure 0
+    | .rows _ | .done _ | .error _ => .pure 0
+
+/-- Check the installed evaluator and the empty-log replay of both
+parameterized SELECTs. Neither call asks for a decision. -/
+def checkBindings : Bool := Id.run do
+  let tree := Host.program .pinned boundClient start
+  let some (.value (.answered a _ s (.answered b _ t (.done x final)))) := validate first tree [] | return false
+  return a.values == [.integer 2] && b.values == [.integer 3] && s.index == 1 && t.index == 2 &&
+    x == 3 && final.index == 2 && final.connection == start.connection
+
+#guard checkBindings
+
+/-- Use the partial operator from this fixture. A covered response and
+a stopped request coexist. Each log must check against its own branch.
+An extra answer or a missing answer must invalidate the replay. -/
+def checkPartial : Bool := Id.run do
+  let client : Belay.Sqlite.Sql Unit := .exec parameter.written parameter.values fun _ => .pure ()
+  let tree := Host.program .pinned client start extension
+  let ok := record (world lastIndex first) tree
+  let stop := record (world lastIndex lastIndex) tree
+  let some (.value (.answered _ r s (.done () t))) := validate lastIndex tree ok | return false
+  let some (.value (.stopped q before why)) := validate lastIndex tree stop | return false
+  return r.reply == .rows [[.integer 2, .integer 1, .integer 0, .integer 0]] &&
+    s.index == 1 && t.index == 1 && before.index == 0 && q.values == parameter.values &&
+    why == "unsupported alternative" && (validate lastIndex tree (ok ++ stop)).isNone &&
+    (validate lastIndex tree stop.dropLast).isNone
+
+#guard checkPartial

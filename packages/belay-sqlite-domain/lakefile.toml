@@ -53,6 +53,8 @@ globs = [
   "BelaySqliteDomain.Forms.FormLaws",
   "BelaySqliteDomain.Forms.Resolved",
   "BelaySqliteDomain.Forms.Syntax",
+  "BelaySqliteDomain.Host",
+  "BelaySqliteDomain.HostLaws",
   "BelaySqliteDomain.Read",
   "BelaySqliteDomain.Read.Bounds",
   "BelaySqliteDomain.Read.CompoundExecution",

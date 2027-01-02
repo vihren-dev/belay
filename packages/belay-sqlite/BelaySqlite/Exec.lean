@@ -1,4 +1,5 @@
 import BelaySqlite.CleanupClient
+import BelaySqlite.Host
 import BelaySqlite.Read
 import BelaySqlite.Traversal
 import BelaySqlite.Write
