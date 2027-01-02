@@ -24,7 +24,7 @@ selected source without its compiled artifact makes the command fail.
 
 Executable entry points, build tools, and separate test and experiment trees
 are excluded from this default selection, including the optional migration
-comparisons. References into the pinned Foundations and Plausible packages
+comparisons. References into the pinned Foundations, Relational and Plausible packages
 appear as boundary nodes. Their proof bodies are outside the selected scope.
 
 The output directory contains:

@@ -1,5 +1,5 @@
 # Inspect the selected built libraries, including source modules outside umbrella imports.
-{ pkgs, leanToolchain, dependencyTools, corePackage, domainPackage, sqlitePackage, foundationsPackage, modelPackage, textPackage,
+{ pkgs, leanToolchain, dependencyTools, corePackage, domainPackage, sqlitePackage, foundationsPackage, relationalPackage, modelPackage, textPackage,
   surfacePackage, verifierConformance, plausiblePackage }:
 let
   packages = {
@@ -12,7 +12,7 @@ let
     verifier-conformance = verifierConformance;
   };
   # Include the pinned dependencies for loading imports. Only local sources own declarations in the report.
-  libraries = builtins.attrValues packages ++ [ plausiblePackage foundationsPackage ];
+  libraries = builtins.attrValues packages ++ [ plausiblePackage foundationsPackage relationalPackage ];
 in pkgs.runCommand "belay-theorem-dependencies" {
   nativeBuildInputs = [ leanToolchain pkgs.python3 ];
 } ''

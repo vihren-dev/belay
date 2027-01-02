@@ -1,6 +1,7 @@
 """Check the inventory, engine independence and facade boundaries of the shared Lean library."""
 
 import json
+from os.path import normpath
 from pathlib import Path
 import re
 import tomllib
@@ -79,20 +80,24 @@ def test_domain_package() -> None:
 
 
 def test_sqlite_dependencies() -> None:
-    """Keep the replacement engine independent of the reference, with a reproducible Foundations version."""
+    """Keep the replacement engine independent of the reference and pin both libraries to one checkout."""
     package = ROOT / "packages/belay-sqlite"
     config = tomllib.loads((package / "lakefile.toml").read_text())
     dependencies = {dep["name"]: dep for dep in config["require"]}
-    assert set(dependencies) == {"belaySqliteDomain", "belayFoundations"}
+    assert set(dependencies) == {"belaySqliteDomain", "belayRelational"}
     assert dependencies["belaySqliteDomain"]["path"] == "../belay-sqlite-domain"
-    pin = dependencies["belayFoundations"]
+    pin = dependencies["belayRelational"]
     assert re.fullmatch("[0-9a-f]{40}", pin["rev"])
     manifest = json.loads((package / "lake-manifest.json").read_text())
-    assert {dep["name"] for dep in manifest["packages"]} == dependencies.keys()
+    assert {dep["name"] for dep in manifest["packages"]} == dependencies.keys() | {"belayFoundations"}
     locked, = [dep for dep in manifest["packages"] if dep["name"] == pin["name"]]
     assert locked["type"] == "git" and locked["rev"] == locked["inputRev"] == pin["rev"]
     assert locked["url"] == pin["git"] == "https://github.com/vihren-dev/belay"
-    assert locked["subDir"] == pin["subDir"] == "packages/belay-foundations"
+    assert locked["subDir"] == pin["subDir"] == "packages/belay-relational"
+    foundations, = [dep for dep in manifest["packages"] if dep["name"] == "belayFoundations"]
+    assert foundations["type"] == "path" and foundations["inherited"]
+    checkout = Path(manifest["packagesDir"]) / pin["name"]
+    assert Path(normpath(foundations["dir"])) == checkout / "packages/belay-foundations"
 
 
 def test_preparation_package() -> None:
@@ -107,7 +112,7 @@ def test_preparation_package() -> None:
     for module, path in sources.items():
         graph[module] = [dep for dep, _, _ in imports(path.read_text()) if dep.partition(".")[0] != "Init"]
         for dep in graph[module]:
-            if dep.partition(".")[0] == "BelayFoundations":
+            if dep.partition(".")[0] in {"BelayFoundations", "BelayRelational"}:
                 continue
             assert dep in sources or dep in {DOMAIN, DOMAIN + ".Exec"}, f"{module} imports {dep}"
     assert sources.keys() <= set(import_closure(graph, SQLITE))

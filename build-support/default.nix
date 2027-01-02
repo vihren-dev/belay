@@ -37,7 +37,7 @@ let
 in rec {
   inherit leanToolchain sources corePackage domainPackage;
   inherit (import ./sqlite.nix { inherit pkgs leanPackage domainPackage sources; })
-    foundationsPackage sqlitePackage;
+    foundationsPackage relationalPackage sqlitePackage;
   modelPackage = leanPackage {
     pname = "belay-sqlite-model"; directory = "packages/belay-sqlite-model"; source = sources.model;
     failOnWarnings = true;
@@ -61,10 +61,10 @@ in rec {
   };
   apiReference = import ./api-reference-links.nix { inherit pkgs; base = apiReferenceBase; revision = referenceRevision; };
   publicDocumentation = import ./public-documentation.nix {
-    inherit pkgs leanToolchain inventoryTools docTools corePackage domainPackage modelPackage sqlitePackage foundationsPackage;
+    inherit pkgs leanToolchain inventoryTools docTools corePackage domainPackage modelPackage sqlitePackage foundationsPackage relationalPackage;
   };
   theoremDependencies = import ./theorem-dependencies.nix {
-    inherit pkgs leanToolchain dependencyTools corePackage domainPackage sqlitePackage foundationsPackage modelPackage textPackage
+    inherit pkgs leanToolchain dependencyTools corePackage domainPackage sqlitePackage foundationsPackage relationalPackage modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
   };
   unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies
@@ -165,6 +165,7 @@ in rec {
   # The replay suite reconstructs the package layout.
   leanPackages = modelDependencies // {
     "packages/belay-foundations" = foundationsPackage;
+    "packages/belay-relational" = relationalPackage;
     "packages/belay-sqlite" = sqlitePackage;
     "packages/belay-sqlite-model" = modelPackage; "packages/verifier-conformance" = verifierConformance;
     "packages/public-doc-tools" = docTools;
