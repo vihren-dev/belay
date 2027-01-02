@@ -1,10 +1,10 @@
 """Mutants of INSERT from a query: the orders of its source, streaming against collecting, the
 transfer optimization and the output of a source failure (ADR 0019, D4, amended 2026-10-25)."""
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "source_scan_order_only": (SQLITE + "Query/Eval/QueryOperations.lean",
+    "source_scan_order_only": (DOMAIN + "Read/QueryOperations.lean",
         "(scan :: (catalog.accessKeys position table.shape).map fun",
         "(scan :: ([] : List (List IndexKey × Option Resolved.Expr)).map fun"),
     "alternatives_dropped": (SQLITE + "Execution/Dispatch/WriteExecution.lean",

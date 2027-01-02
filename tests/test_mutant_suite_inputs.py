@@ -98,7 +98,8 @@ def test_mutant_suite_sources_hold_only_their_modules_and_the_lean_packages() ->
     assert result.returncode == 0, result.diagnostic()
     sources = {name: Path(path) for name, path in json.loads(result.stdout).items()}
     # The installed SQLite consumers belong only to the package suite.
-    package_only = {*suite_files("packages"), "tests/sqlite/Execution.lean", "tests/sqlite/Cleanup.lean"}
+    package_only = {*suite_files("packages"), "tests/sqlite/Execution.lean", "tests/sqlite/Cleanup.lean",
+                    "tests/sqlite/Traversal.lean", "tests/sqlite/Read.lean"}
     common = outside_lean_packages(source_files(sources["packages"])) - package_only
     for suite in SUITES:
         files = source_files(sources[suite])

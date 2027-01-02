@@ -5,7 +5,7 @@ one text change in a copy of the model, which `conformance.resolve_mutants.measu
 runs against its target case of `conformance.authored_possible_results`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN, SQLITE
 
 RESULTS = SQLITE + "Query/Eval/PossibleSources.lean"
 """The results that SQLite may give for a query."""
@@ -24,7 +24,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "        [Bag.ofList ((g.drop skip).take (n + 1))].flatMap fun kept =>"),
     "one_row_too_many": (WINDOW, CUT,
         "        (Bag.subBagsOf (min (n + 2) (g.length - skip)) g).flatMap fun kept =>"),
-    "desc_not_reversed": (SQLITE + "Query/Eval/QueryOutputs.lean",
+    "desc_not_reversed": (DOMAIN + "Read/QueryOutputs.lean",
         "  (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) first.2 second.2).isLE",
         "  (compareSort (query.orderBy.map fun term => (false, term.collation)) first.2 second.2).isLE"),
 }

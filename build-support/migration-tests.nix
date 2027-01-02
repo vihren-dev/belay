@@ -2,7 +2,8 @@
 { pkgs, root, suite, leanSources, surfaceRoot, leanPackages }:
 suite "migration" {
   inputs = [ (leanSources "belay-sqlite-migration") (root + /tests/surface_support.py)
-             (root + /tests/sqlite/Comparison.lean) (root + /tests/sqlite/Text.lean) ];
+             (root + /tests/sqlite/Comparison.lean) (root + /tests/sqlite/Text.lean)
+             (root + /tests/sqlite/Reads.lean) ];
   runtime = pkgs.runCommand "belay-test-migration" {} ''
     mkdir -p "$out/packages"
     ln -s ${surfaceRoot}/lean "$out/lean"

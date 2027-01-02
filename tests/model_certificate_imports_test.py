@@ -1,8 +1,8 @@
-"""The files of the model's certificate module import only each other, the bag module and Lean's
-prelude, and no file of laws imports a finder.
+"""The files of the model's certificate module import only each other, bags, the ranking helper
+and Lean's prelude, and no file of laws imports a finder.
 
 The certificate module contains bounded search and decisions about equality classes and windows.
-It uses only the bag module and Lean's prelude. A finder must not be an import of a
+The bag import test also verifies that the ranking helper uses only Lean's prelude. A finder must not be an import of a
 file of laws, so that no law can depend on a finder. The files of finders are the files whose names
 begin with `Finder`. The kernel test asks the pinned compiler for the imports of each file
 (`lean --deps`) and uses the helpers of the import test of the bag module. The unit tests check
@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.model_bag_imports_test import BAG_PARTS, import_problems, in_module, module_parts, printed_imports
+from tests.model_bag_imports_test import (
+    BAG_PARTS, RANK_HELPER, import_problems, in_module, module_parts, printed_imports,
+)
 from tests.runtime_fixtures import require_file
 
 CERTIFICATE_PARTS = ("Belay", "Sqlite", "Model", "Certificates")
@@ -74,20 +76,22 @@ def test_finder_problems_name_a_finder_import_of_a_file_of_laws() -> None:
 @pytest.mark.requires_lean("compiler")
 def test_certificate_files_import_only_allowed_modules(runtime_root: Path, lean_sysroot: Path) -> None:
     """Each file of the certificate module imports only files of the certificate and the bag modules
-    and Lean's prelude, and each file of laws imports no file of finders, as the pinned compiler
-    reads the headers of the built model package."""
+    and Lean's prelude. Exec may import the shared ranking helper. Each file of laws imports
+    no finder, as the pinned compiler reads the headers of the built model package."""
     package = runtime_root / "packages/belay-sqlite-model"
     library = package / ".lake/build/lib/lean"
     require_file(library / "Belay/Sqlite/Model.olean")
-    search_roots = (library.resolve(), (lean_sysroot / "lib/lean").resolve())
+    helpers = runtime_root / "packages/belay-sqlite-domain/.lake/build/lib/lean"
+    search_roots = (library.resolve(), helpers.resolve(), (lean_sysroot / "lib/lean").resolve())
     sources = runtime_root / CERTIFICATE_SOURCES
     files = sorted(sources.rglob("*.lean"))
     assert files, (f"the certificate module has no files in {sources}; check that the runtime root "
                    "contains the built model package with its sources (`--runtime-root`)")
     problems: list[str] = []
     for path in files:
-        printed = printed_imports(path, package, library, lean_sysroot)
+        printed = printed_imports(path, package, library, lean_sysroot, helpers)
+        allowed = (RANK_HELPER,) if path == sources / "Exec.lean" else ()
         problems += [f"{path.relative_to(sources)}: {problem}"
-                     for problem in (import_problems(printed, search_roots, ALLOWED_MODULES)
+                     for problem in (import_problems(printed, search_roots, ALLOWED_MODULES, allowed)
                                      + finder_problems(path.stem, printed, search_roots))]
     assert problems == [], f"files of the certificate module break the import rules: {problems}"

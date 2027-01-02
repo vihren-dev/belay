@@ -5,11 +5,11 @@ in a copy of the model, which `conformance.resolve_mutants.measure` builds and r
 target case of `conformance.authored_compound`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-ROWS = SQLITE + "Query/Eval/CompoundExecution.lean"
+ROWS = DOMAIN + "Read/CompoundExecution.lean"
 """The duplicate rule and the rows of each operator of a compound."""
-RUN = SQLITE + "Query/Eval/CompoundExecution.lean"
+RUN = DOMAIN + "Read/CompoundExecution.lean"
 """The end of the run of a compound: the terms that SQLite runs and where it reads the window."""
 TERMS = DOMAIN + "Resolution/Select/CompoundQueries.lean"
 """The collations of the columns of a compound from the collations of its terms."""

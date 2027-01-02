@@ -2,5 +2,7 @@ import BelaySqlite.CleanupClientLaws
 import BelaySqlite.CleanupInvariant
 import BelaySqlite.Prepare.BindingLaws
 import BelaySqlite.Meaning
+import BelaySqlite.ReadLaws
+import BelaySqlite.TraversalLaws
 
 /-! Preparation, publication, replay, relational meaning and cleanup guarantees. -/

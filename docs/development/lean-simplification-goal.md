@@ -468,3 +468,12 @@ reference. Against P3 at `766cd4e9`, the Nix count with scc 3.7.0 rises
 from 132,975 to 133,727 code lines. Packages rise from 98,247 to 98,854,
 tests from 34,044 to 34,189 and other files stay at 684. These 752
 additional lines leave the predictor and capability baseline unchanged.
+
+## 2027-01-02 · SQLite reads
+
+[Standalone reads](../../plans/20270102-sqlite-reads.status.md) shares
+pure operators with the reference. Against P4 at `f5eb196f`, the Nix
+count with scc 3.7.0 rises from 133,727 to 135,284 code lines. Packages
+rise from 98,854 to 100,115, tests from 34,189 to 34,485 and other files
+stay at 684. These 1,557 additional lines include the temporary comparison
+theorems. The public predictor and capability baseline remain unchanged.

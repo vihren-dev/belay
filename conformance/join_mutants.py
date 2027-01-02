@@ -5,9 +5,9 @@ one text change in a copy of the model, which `conformance.resolve_mutants.measu
 builds and runs against its target case of `conformance.authored_joins`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-QUERY_JOINS = SQLITE + "Query/Eval/QueryOperations.lean"
+QUERY_JOINS = DOMAIN + "Read/QueryOperations.lean"
 """The rows of joins."""
 SCOPE = DOMAIN + "Resolution/Scope/Bindings.lean"
 """The resolution of unqualified names over the sources."""

@@ -164,7 +164,8 @@ in {
   surfaceSelect = surfaceSuite "surfaceSelect";
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
-    inputs = [ (root + /tests/sqlite/Execution.lean) (root + /tests/sqlite/Cleanup.lean) ]
+    inputs = [ (root + /tests/sqlite/Execution.lean) (root + /tests/sqlite/Cleanup.lean)
+               (root + /tests/sqlite/Traversal.lean) (root + /tests/sqlite/Read.lean) ]
       ++ map leanSources [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" ];
     runtime = packageRoot;
   };

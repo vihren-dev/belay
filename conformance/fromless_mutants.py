@@ -7,10 +7,10 @@ mutant is one logical fault in a copy of the model, which
 gives an aggregate over zero rows no row (`empty_aggregate_no_row`).
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 from conformance.mutation_edits import Guard, Mutation, MutationGroup
 
-FUNCTIONS = SQLITE + "Query/Eval/QueryOperations.lean"
+FUNCTIONS = DOMAIN + "Read/QueryOperations.lean"
 """The source rows of a query, joined from the one row with no cells."""
 QUERIES = DOMAIN + "Resolution/Select/ResultColumns.lean"
 QUERY_BODY = DOMAIN + "Resolution/Select/QueryBody.lean"

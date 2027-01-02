@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_aggregates`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-EVAL = SQLITE + "Query/Eval/QueryEvaluation.lean"
+EVAL = DOMAIN + "Read/QueryEvaluation.lean"
 """The values of the aggregates."""
-SUMMATION = SQLITE + "Query/Eval/QueryEvaluation.lean"
+SUMMATION = DOMAIN + "Read/QueryEvaluation.lean"
 """The summation of SUM, AVG and TOTAL."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
