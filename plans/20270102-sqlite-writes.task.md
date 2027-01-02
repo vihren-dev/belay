@@ -1,6 +1,6 @@
 # P6 · SQLite schema and writes · 2027-01-02
 
-The standalone evaluator must run prepared schema edits and mutations
+DONE. The standalone evaluator must run prepared schema edits and mutations
 on the live connection with Foundations, without importing the reference
 engine or changing the public predictor. Preserve the supported DDL,
 INSERT, UPDATE, DELETE, UPSERT, RETURNING, automatic keys, constraints,

@@ -1,7 +1,5 @@
 import SqliteMigration.Interaction
 import SqliteMigration.WriteSource
-import Belay.Sqlite.Model.Mutation.Writes.InsertConsumerLaws
-import BelaySqlite
 
 set_option doc.verso true
 

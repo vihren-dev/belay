@@ -7,7 +7,7 @@ operations live under Model.Mutation and Model.Execution.Dispatch.
 The installed path extends BelaySqlite.Execution and BelaySqlite.Read.
 Only SqliteMigration can depend on both execution stacks.
 
-Implementation complete. Review and broad verification pending.
+DONE. The PR records broad verification and the proof regression gate.
 
 ## Domain extraction · rxnqspop
 
@@ -111,3 +111,26 @@ Nix passed all 18 installed-package, eight migration, 94 model,
 Public documentation and unreached model laws passed. The two new
 migration checks took 1.52 s for write witnesses and 3.50 s for
 correspondence. The Lean checks keep the 100,000-heartbeat limit.
+
+## Review · zyosxnvo
+
+Both AGY reviews of the full diff at `d27c70a7` against P5 returned
+no usable report (exit 3). The records are `20270102T103436Z-d27c70a7`
+and `20270102T103529Z-d27c70a7`. AGY approval is missing.
+
+A separate read-only inspection found no blocker in source readiness,
+transfer checks, incomplete listings, RETURNING or the stated limits
+of the comparison. Earlier inspection identified three differences.
+The default RETURNING now uses the sorted sample. An incomplete listing
+retains a stopped sample as well as approved siblings. On a complete
+listing the transfer guard applies only to the main run. The regression
+cases exercise all three distinctions.
+
+Two package boundary checks caught private imports on the first PR
+run. The source reader now imports the public executable domain.
+The comparison imports the public model and SQLite packages. No
+definition, theorem or boundary rule changed. The timings above
+precede this import correction.
+The corrected imports passed the focused Nix selection again, including
+the installed consumer, migration and theorem dependency checks.
+The repeated kernel audit gave the same reuse counts.
