@@ -33,13 +33,20 @@ def benchmark(compiler: str) -> None:
     for seed, record in enumerate(lines):
         size, (total, (count, ns)) = json.loads(record)
         vals = [(i + seed) % 100 for i in range(65536 - 8192, 65536) if i % 7]
-        if (size, total, count) != (65536, sum(vals), len(vals)):
-            raise ValueError(record)
+        expected = (65536, sum(vals), len(vals))
+        if (size, total, count) != expected:
+            raise ValueError(
+                f"Seed {seed} expected final (size, sum, count) {expected}, got {(size, total, count)}. "
+                "Check the last frame in Solve.windows."
+            )
         times.append(ns / 1e6)
     median = statistics.median(times[1:])
     print("Warm median ms", round(median, 2), "samples", *[round(t, 2) for t in times])
     if median > WARM_LIMIT_MS:
-        raise ValueError(median)
+        raise ValueError(
+            f"Solve.windows warm median {median} ms exceeds WARM_LIMIT_MS ({WARM_LIMIT_MS} ms). "
+            "Rerun on an idle machine. If the median stays high, check rollingWith."
+        )
 
 
 if __name__ == "__main__":

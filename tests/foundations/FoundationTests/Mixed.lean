@@ -4,8 +4,17 @@ import BelayFoundations.Completion
 
 set_option doc.verso true
 
-/-! A service publishes a switch but hides its worker selection. The same
-client can run in a concrete world or with a set of permitted replies. -/
+/-! Check {name}`BelayFoundations.Exec.interpret` on a public switch and
+a hidden worker selection. {name}`BelayFoundations.Exec.Spec.Refines`
+requires every run to be permitted. {name}`BelayFoundations.Exec.Spec.Covers`
+requires a witness for each permitted job result.
+
+Use {name}`BelayFoundations.Exec.interpret_simulates` to check the cache
+and {name}`BelayFoundations.Resumption.thread` to check that the worker
+persists across a suspension. Check that
+{name}`BelayFoundations.Completion.round_trip` recovers the job results
+and {name}`BelayFoundations.Exec.Spec.replay_refines` keeps each live
+replay outcome within the batch specification. -/
 
 namespace FoundationTests.Mixed
 open BelayFoundations Exec Resumption

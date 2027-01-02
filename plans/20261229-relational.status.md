@@ -35,8 +35,8 @@ record](../tests/relational/README.md) for counts and retained outputs.
 The benchmark and cached checks use the same compiled Lean workloads.
 A changed page result failed the Nix differential target on case zero.
 Focused checks include test_source_identity, test_lean_categories,
-test_recipe_limits and the integration recipe. The PR baseline and
-locked verdict remain part of the final repository checks.
+test_recipe_limits and the integration recipe. See the final PR baseline and
+locked verdict under Standalone delivery.
 
 ## Audit follow-up
 

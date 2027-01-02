@@ -60,20 +60,33 @@ def variesBy (same : R → R → Prop) (_ : Equivalence same) :=
 /-- Two valid origins with the same external facts give structurally different replies. -/
 def varies := variesBy c out Eq ⟨Eq.refl, Eq.symm, Eq.trans⟩
 
-/-- All modeled replies belong to one visible class and no compatible gap remains. -/
+/-- For the given equivalence, some reply meets both conditions.
+
+* By {name}`possible`, some valid origin yields that modeled reply.
+* By {name}`always`, every compatible origin yields a modeled reply
+  equivalent to it. A compatible gap rules this out. -/
 def uniqueBy (same : R → R → Prop) (_ : Equivalence same) :=
   ∃ x, possible c out (· = x) ∧ always c out (fun y => same y x)
 
 /-- One reply exists and every compatible origin yields that exact reply. -/
 def unique := uniqueBy c out Eq ⟨Eq.refl, Eq.symm, Eq.trans⟩
 
-/-- Guard a verdict about a candidate with a modeled survivor of the prior. -/
+/-- Both conditions must hold.
+
+* The prior satisfies {name}`hasState`. Some valid origin has a modeled
+  state after the observed prefix.
+* The supplied claim holds for the results of {name}`extend` applied to
+  the prior and the candidate event. -/
 def conformance {S : Type} (prior : O → End (Option S)) (event : O → S → End R)
     (claim : (O → End (Option R)) → Prop) : Prop :=
   hasState c prior ∧ claim (extend prior event)
 
-/-- Exclude a candidate only after establishing consistency of the prior.
-Check disagreement on every compatible origin before filtering by the reply. -/
+/-- Exclusion requires both conditions of {name}`conformance`.
+
+* Some valid origin has a modeled state in the prior.
+* After {name}`extend` applies the event, every {name}`compatible` origin
+  yields a modeled reply that fails the predicate. A compatible gap
+  rules out exclusion. Incompatible origins impose no reply condition. -/
 def excluded {S : Type} (prior : O → End (Option S)) (event : O → S → End R)
     (p : R → Prop) := conformance c prior event (fun results => always c results (fun r => ¬ p r))
 

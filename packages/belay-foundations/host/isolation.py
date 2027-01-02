@@ -7,6 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from secrets import token_hex
 
+CLEANUP_SECONDS = 1
+"""Allow asynchronous termination without waiting indefinitely for descendants."""
+CLEANUP_POLL_SECONDS = 0.001
+"""Yield to the kernel between checks for an empty cgroup."""
+
 
 @dataclass
 class Metrics:
@@ -34,13 +39,16 @@ class Group:
             row.split()[4] == "/sys/fs/cgroup" and " - cgroup2 " in row
             for row in Path("/proc/self/mountinfo").read_text().splitlines()
         ):
-            raise OSError("requires Linux cgroup v2")
+            raise OSError("requires Linux cgroup v2. Use a Linux host with cgroup2 mounted at /sys/fs/cgroup.")
         parent = parent.resolve(strict=True)
         if (not parent.is_relative_to("/sys/fs/cgroup")
                 or "memory" not in (parent / "cgroup.subtree_control").read_text().split()):
-            raise OSError("requires delegated memory controller")
-        if limit % os.sysconf("SC_PAGE_SIZE"):
-            raise OSError("memory limit must be page aligned")
+            raise OSError(f"requires delegated memory controller at {parent}. "
+                          "Use a delegated subtree under /sys/fs/cgroup and enable memory in cgroup.subtree_control.")
+        page = os.sysconf("SC_PAGE_SIZE")
+        if limit % page:
+            raise OSError(f"memory limit must be page aligned. Change memory_bytes from {limit} "
+                          f"to a positive multiple of {page}.")
         self.path = parent / ("belay-" + token_hex(16))
         self.metrics = metrics
         self.path.mkdir()
@@ -58,8 +66,10 @@ class Group:
         """Do not launch if the kernel adjusts or refuses a limit."""
         control = self.path / name
         control.write_text(str(value))
-        if int(control.read_text()) != value:
-            raise OSError("failed to apply " + name)
+        applied = int(control.read_text())
+        if applied != value:
+            raise OSError(f"failed to apply {name} at {control}. Requested {value}, got {applied}. "
+                          "Check the delegated memory settings and choose a supported limit.")
 
     def record(self) -> None:
         """Read hierarchical counters so descendants cannot conceal an OOM."""
@@ -81,11 +91,12 @@ class Group:
 
     def remove(self) -> None:
         """Allow asynchronous group termination, with bounded cleanup time."""
-        end = time.monotonic() + 1
+        end = time.monotonic() + CLEANUP_SECONDS
         while counters(self.path / "cgroup.events")["populated"]:
             if time.monotonic() >= end:
-                raise OSError("cgroup still populated")
-            time.sleep(0.001)
+                raise OSError(f"cgroup still populated at {self.path} after {CLEANUP_SECONDS} s. "
+                              "Check cgroup.procs for remaining descendants before retrying.")
+            time.sleep(CLEANUP_POLL_SECONDS)
         try:
             self.record()
         finally:

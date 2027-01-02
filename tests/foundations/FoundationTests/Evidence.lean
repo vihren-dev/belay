@@ -42,7 +42,9 @@ def attempt (x : Int) := Search.restrict query prior (some ⟨false,x⟩) sumChe
 /-- {name}`Update.restart?` cannot schedule a contradictory reading. -/
 example : (attempt 5).restart? = none := rfl
 /-- {name}`Search.restrict` distinguishes a proven contradiction from unknown support. -/
-example : (match attempt 5 with | .accepted _ (.inconsistent _) => True | _ => False) := by
+example : (match attempt 5 with
+    | .accepted _ (.inconsistent _) => True
+    | .malformed | .accepted _ (.consistent _) | .accepted _ .unknown => False) := by
   exact True.intro
 /-- {name}`Update.history` keeps the new reading when support remains undecided. -/
 example : (Search.restrict query prior (some ⟨false,5⟩)

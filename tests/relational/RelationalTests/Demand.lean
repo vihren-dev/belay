@@ -10,7 +10,7 @@ open BelayFoundations Exec Belay.Relational
 /-- Count actual site IDs in encounter order, following the supplied world. -/
 def path {A : Type} (w : World I) : Program I A → List Nat
   | .ask q k => q :: path w (k (w q))
-  | _ => []
+  | .ret _ | .gap _ => []
 
 /-- Every tied region asks once. Strict regions ask nothing. The first
 region precedes the second even when both tie. Proof sketch. Split by

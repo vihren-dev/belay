@@ -1,10 +1,20 @@
 import RelationalTests.Demand
 import Lean.Data.Json
 open BelayFoundations Exec Solve Lean
+set_option doc.verso true
+
+/-! {lit}`compare.py` fills the sample list with the frozen inputs.
+Compare {name}`Solve.page`, {name}`Solve.windows` and {name}`Solve.ranks`
+with SQLite. Check the request order with {name}`Solve.path` and the
+work on a long prefix with {name}`Feed.walk`. -/
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 8192
+/-- Sales for one team supply its total for the regional ranking. -/
 abbrev Sales := List Nat
+/-- Each case supplies two pairs of teams, page bounds and nullable
+window values for the same comparison run. -/
 abbrev Input := Sales × Sales × Sales × Sales × Nat × Nat × List (Option Int)
+/-- Run the generated cases in the same order as the native comparison. -/
 def samples : List Input := [DATA]
 
 /-- Preserve missing results, full integer values, and the order of every request. -/

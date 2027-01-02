@@ -91,7 +91,10 @@ theorem obs_modify (f : S → S) :
 /-- Reservation captures the current identity and advances the supply. -/
 theorem obs_reserve (f : Nat → Program I A) :
     observe w (reserve f : App I S E _) s n = .success (f n) s (n+1) := rfl
-/-- A snapshot captures the state before any subsequent updates. -/
+/-- For every world, state, supply and program builder,
+{name}`observe` reports success for {name}`snapshot`. It returns the
+program built from the current state and supply, leaves the state
+unchanged and advances the supply by one. This follows by definition. -/
 theorem obs_snapshot (f : S → Nat → Program I A) :
     observe w (snapshot f : App I S E _) s n = .success (f s n) s (n+1) := rfl
 

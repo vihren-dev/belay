@@ -5,6 +5,10 @@ import BelayFoundations.Math.Summary
 
 set_option doc.verso true
 
+/-! Check the indexed relations, list semantics, folds and summaries in
+{lit}`BelayFoundations.Math`. Equal values can occupy different positions,
+and a shared index must keep related observations together. -/
+
 namespace FoundationTests.Math
 open BelayFoundations ListModel Weighted
 

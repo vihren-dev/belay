@@ -2,6 +2,10 @@ import BelayFoundations.Contract
 
 set_option doc.verso true
 
+/-! Check {lit}`BelayFoundations.Contract` on clock readings.
+Every allowed clock must have a witness even when an internal decision
+is independent of the clock. -/
+
 namespace ClockClient
 open BelayFoundations
 

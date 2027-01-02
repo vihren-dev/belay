@@ -77,7 +77,10 @@ theorem linear : Same (timed hidden) early late := by
       cases e <;> simp [Shows,ask,ret,coin,Bool.exists_bool,or_and_right,exists_or]
     | _ => simp [Shows,ask,ret]
 
-/-- No single committed branch can represent both possible replies. -/
+/-- For each bit, {name}`Sim` under {name}`hidden` on both sides fails
+from the depth-one cut of {name}`Res.lift` of {name}`read` to the
+depth-one cut of {name}`Res.now` of that bit. The read can return
+the opposite bit, which the fixed branch cannot match. -/
 theorem neither (b : Bool) :
     ¬ Sim hidden hidden 1 ((Res.lift (E := Unit) read).cut 1)
       ((Res.now b).cut 1) := by
