@@ -160,3 +160,18 @@ Three existing workloads ran serially on this VM, in P4, P5, P5, P4 order with t
 | **Total** | **51.127** | **50.819** | **50.409** | **50.118** | **−0.02%** |
 
 The mean totals were **50.62 s on P4 and 50.61 s on P5**. Two samples per revision give no indication of a material regression on these checks. They say little about small differences. The measurement covers proof checking only.
+
+## Full verification · wsxlwsoz
+
+The first full run caught two import checks still tied to the previous
+location of the ranking functions. The compiler checks now include
+exactly Support.Rank among the list helpers checked for prelude-only
+imports. Only Certificates.Exec can import that helper directly within
+Certificates. The finder restriction remains in force. This test-only
+change leaves production logic and the proof inputs unchanged.
+
+The Nix model suite passed all 94 cases after the fix. The PR selection
+passed 484 checks, the full report passed 1,709 across 28 suites and
+the proof regression selection passed 122, all without skips. These
+selections overlap. The scheduled report passed 56. The locked verdict
+is byte-identical to P4 for 5,887 agreements and 2,039 unsupported cases.

@@ -26,8 +26,10 @@ ND_PARTS = ("Belay", "Core", "Nondeterminism")
 """The shared ND facade and its Exec entry point are available to bags."""
 ND_FACADES = (ND_PARTS, (*ND_PARTS, "Exec"))
 """Exact paths, excluding private modules under the same prefix."""
-LIST_HELPERS = (("BelaySqliteDomain", "Support", "Sort"), ("BelaySqliteDomain", "Support", "Map"))
-"""Only these two list modules can enter Bags. Check their own dependencies as well."""
+RANK_HELPER = ("BelaySqliteDomain", "Support", "Rank")
+"""Shared list ranking, tie grouping and equality tests for bags and certificates."""
+LIST_HELPERS = (("BelaySqliteDomain", "Support", "Sort"), ("BelaySqliteDomain", "Support", "Map"), RANK_HELPER)
+"""Only these exact list modules can enter Bags. Check their own dependencies as well."""
 PRELUDE = "Init"
 """Lean's prelude is available to every module."""
 DEPS_DEADLINE_SECONDS = 30
