@@ -27,6 +27,16 @@ acceptance theorems for logical axioms only.
   arbitrary session rows, no clock and no parameters. The proof covers
   invalid controls and continuation from the resulting state.
 
+* `ReadCheck` compares the classifier on the same source, context and
+  resolved block, including refusal and the three runtime error classes.
+  `ReadPage` relates actual permutations and cuts to ranked window results.
+  `ReadEmit.allowed_outputOn` connects the installed query to the reference
+  output for successful listed reads under its direct dispatch premises.
+  `ReadStep.listed` lifts this result through fresh preparation, bindings,
+  dispatch and publication for single blocks without nested queries.
+  `ReadDelivery` gives the step and client rules conditional on matching
+  a continuing, state-preserving read.
+
 The observation retains the full interaction trace, client result and
 final session on a return. Stops keep the prefix and kind. The session
 view includes the external clock schedule, index, counters, settings,
@@ -46,3 +56,12 @@ other statement families or arbitrary extensions. Keep this package out
 of both engines. Its request and reply conversions and proofs are
 temporary. Retire them with the reference after the public interface
 uses one shared set of constructors.
+
+[Read comparisons](../../tests/sqlite/Reads.lean) check 43 prepared
+statements and the complete native overlap projection from the central
+belay-harness recordings at evidence revision `479788237718`. Native
+SQLite 3.51.0 here has a different source ID from the pinned profile.
+The finite checks exercise nested expressions, derived tables, aliases,
+joins, aggregate orders, page cuts, compounds, errors and support gaps.
+Three predicate-backed results use explicit witness checks. The universal
+listed-read theorem leaves those predicates and nested dispatch open.

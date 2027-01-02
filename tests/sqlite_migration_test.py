@@ -1,4 +1,4 @@
-"""Check the disposable connection and cleanup comparisons against both installed engines."""
+"""Check connection, cleanup and read comparisons against both installed engines."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -94,3 +94,72 @@ def test_cleanup_prefixes(runtime_root: Path, tmp_path: Path, bridge: Modules) -
     assert len(trace.splitlines()) == 176, trace
     expected = "1881431e79e35a67f2f7d73a7998170caf1ecb77999680593344c54cdc55a9a2"
     assert sha256(trace.encode()).hexdigest() == expected, trace
+
+
+def test_read_witnesses(runtime_root: Path, tmp_path: Path, bridge: Modules) -> None:
+    """Compare replayed read witnesses with 43 reference runs and native SQLite on their shared domain.
+
+    The first witness must match the sampler in Reads.lean. Native SQLite chose a different
+    legal reply for four ties. Check the replayed variants before comparing the observed
+    native path with the p5/reads projection from belay-evidence 479788237718.
+    """
+    trace = elaborate(runtime_root, tmp_path, "Reads", bridge.copy())
+    cases: dict[str, list[str]] = {}
+    for line in trace.splitlines():
+        key, observation = line.split("\t", 1)
+        cases.setdefault(key, []).append(observation)
+    assert len(cases) == 43, trace
+    gaps = {"bare", "nested", "lazy", "order-fault", "counter", "operand-risk"}
+    assert {key for key, values in cases.items() if values == ["gap"]} == gaps
+
+    # For every observed tie compare whole rows jointly, including the rest of each result.
+    def text(ids: str) -> str:
+        """Check UTF-8 bytes for group_concat in each independent order."""
+        return "t" + ".".join(str(b) for b in ids.encode())
+
+    ids = ("10,20", "20,10")
+    outputs = [(f"i2,{text(order)}", f"i1,{text('30')}") for order in ids]
+    alternatives = {
+        "cut": {"i10", "i20"},
+        "ranked": {"i10;i20;i30", "i20;i10;i30"},
+        "group-order": {f"i1,{text(order)};i2,{text('30')}" for order in ids},
+        "group-permute": {f"{a};{b}" for x, y in outputs for a, b in ((x, y), (y, x))},
+        "derived-cut": {"i10", "i20"},
+        "group-cut": {"i10,i1", "i20,i1", "i30,i1"},
+        "nested-tie": {"i3", "i9"},
+        "compound-cut": {"i3,i1", "i9,i1"},
+    }
+    native_ties = {"cut": "i20", "nested-tie": "i9", "compound-cut": "i9,i1",
+                   "group-permute": f"i2,{text('10,20')};i1,{text('30')}"}
+    projection = []
+    for key, values in cases.items():
+        if key in gaps:
+            continue
+        if key in alternatives:
+            assert len({v.rsplit("\t", 1)[0] for v in values}) == 1, (key, values)
+            assert {v.rsplit("\t", 1)[1] for v in values} == alternatives[key], (key, values)
+        else:
+            assert len(values) == 1, (key, values)
+        native = native_ties.get(key, values[0].rsplit("\t", 1)[1])
+        chosen, = [v for v in values if v.rsplit("\t", 1)[1] == native]
+        projection.append(f"{key}\t{chosen}\n")
+    expected = "f60e54c759fe74121454bf4c28834d7e07a8861bcdadc162582a220b11fba569"
+    assert sha256("".join(projection).encode()).hexdigest() == expected, projection
+
+
+def test_read_delivery(runtime_root: Path, tmp_path: Path, bridge: Modules) -> None:
+    """Check reference delivery, adaptive clients and ranked result windows including cuts through ties."""
+    modules = bridge.copy()
+    for leaf in ("ReadDelivery", "ReadPage", "ReadCheck"):
+        elaborate(runtime_root, tmp_path, f"SqliteMigration.{leaf}", modules)
+    elaborate(runtime_root, tmp_path, "SqliteMigration.ReadEmit", modules)
+    entry = "SqliteMigration.ReadStep"
+    elaborate(runtime_root, tmp_path, entry, modules)
+    claims = ("ReadDelivery.allowed_rows", "ReadDelivery.allowed_oneOf", "ReadDelivery.sample_rows",
+              "ReadDelivery.sample_oneOf", "ReadDelivery.clients", "ReadPage.allowed_windowResults",
+              "ReadPage.allowed_possibleResults", "ReadPage.allowed_listedResults", "ReadPage.allowed_ofResults",
+              "ReadPage.allowed_reordered", "ReadPage.allowed_delivery", "ReadEmit.ranking_bags",
+              "ReadEmit.allowed_emit", "ReadEmit.allowed_produce", "ReadEmit.allowed_delivery",
+              "ReadEmit.allowed_query", "ReadEmit.allowed_outputOn", "ReadCheck.success", "ReadCheck.refused",
+              "ReadCheck.exact_errors", "ReadStep.listed")
+    check_axioms(runtime_root, tmp_path, modules, entry, claims)

@@ -166,9 +166,9 @@ def checkRequest : Bool := Id.run do
     assert result.returncode == 0, result.diagnostic()
 
 
-@pytest.mark.parametrize("fixture", ["Execution", "Cleanup"])
+@pytest.mark.parametrize("fixture", ["Execution", "Cleanup", "Traversal", "Read"])
 def test_execution_consumer(runtime_root: Path, tmp_path: Path, fixture: str) -> None:
-    """Check the transaction and cleanup clients with only the installed permanent libraries."""
+    """Check the execution clients with only the installed permanent libraries."""
     source = Path(__file__).parent / f"sqlite/{fixture}.lean"
     libraries = [runtime_root / "packages" / name / ".lake/build/lib/lean"
                  for name in ("belay-sqlite", "belay-sqlite-domain", "belay-foundations", "belay-relational")]
@@ -177,12 +177,17 @@ def test_execution_consumer(runtime_root: Path, tmp_path: Path, fixture: str) ->
                           "-DmaxHeartbeats=100000", str(source)], cwd=tmp_path,
                          environment=environment, timeout=30)
     assert result.returncode == 0, result.diagnostic()
-    if fixture == "Cleanup":
-        for name in ("cleanup_exact", "retry_exact", "admission", "preserve", "resolve_controls",
-                     "resolve_count", "resolve_purge", "predicate_truth", "predicate_clean"):
-            target = f"'BelaySqlite.Cleanup.{name}'"
-            if f"{target} does not depend on any axioms" in result.stdout:
-                continue
-            used = re.search(rf"{re.escape(target)} depends on axioms: \[([^\]]*)\]", result.stdout)
-            assert used is not None, result.diagnostic()
-            assert set(used[1].split(", ")) <= LOGICAL_AXIOMS, result.diagnostic()
+    proofs = {
+        "Cleanup": ("cleanup_exact", "retry_exact", "admission", "preserve", "resolve_controls",
+                    "resolve_count", "resolve_purge", "predicate_truth", "predicate_clean"),
+        "Traversal": ("alternatives_exact", "dangerous_iff", "summarize_overflow", "page_perm",
+                      "representative_mem", "joint", "independent", "collapse"),
+        "Read": ("allowed_deliver", "allowed_page", "replay_page", "installed", "arranged_sampleTies", "failure", "query_exact"),
+    }
+    for name in proofs.get(fixture, ()):
+        target = f"'BelaySqlite.{fixture}.{name}'"
+        if f"{target} does not depend on any axioms" in result.stdout:
+            continue
+        used = re.search(rf"{re.escape(target)} depends on axioms: \[([^\]]*)\]", result.stdout)
+        assert used is not None, result.diagnostic()
+        assert set(used[1].split(", ")) <= LOGICAL_AXIOMS, result.diagnostic()

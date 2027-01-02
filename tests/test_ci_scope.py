@@ -81,7 +81,9 @@ class CiScopeTest(unittest.TestCase):
             self.assertEqual(changed_suites([path]), ["nativeImport"])
         for package in ["belay-sqlite-migration", "belay-sqlite", "belay-sqlite-domain"]:
             self.assertEqual(changed_suites([f"packages/{package}/Example.lean"]), ["migration"])
-        for fixture in ["Comparison", "Text"]:
+        for fixture in ["Execution", "Cleanup", "Read", "Traversal"]:
+            self.assertEqual(changed_suites([f"tests/sqlite/{fixture}.lean"]), ["packages"])
+        for fixture in ["Comparison", "Reads", "Text"]:
             self.assertEqual(changed_suites([f"tests/sqlite/{fixture}.lean"]), ["migration"])
         self.assertEqual(scope(["packages/belay/lakefile.lean"], "pull_request"), "full")
         self.assertEqual(scope(["tests/conformance_corpus_writers_test.py"], "pull_request"), "full")

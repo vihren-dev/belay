@@ -1,7 +1,7 @@
 # Prepare and execute SQLite statements
 
-Use `BelaySqlite` for checked preparation, transaction control and setting
-changes. It uses the [SQLite domain](../belay-sqlite-domain/README.md) and
+Use `BelaySqlite` for checked preparation, reads, transaction control and
+setting changes. It uses the [SQLite domain](../belay-sqlite-domain/README.md) and
 [Foundations v2](https://github.com/vihren-dev/belay/tree/1cf1ad162eed4ef49b0aa795ff3049a580f5e115/packages/belay-foundations).
 Use [the text frontend](../belay-sqlite-text/README.md) to translate SQL.
 The [reference engine](../belay-sqlite-model/README.md) still runs the
@@ -48,6 +48,46 @@ pairs each reply with its own successor, including retained changes from a
 failed statement. A modeled preparation error also returns a reply.
 Call `prepare` for the complete prediction and diagnostic trace before a
 restriction. At the connection boundary a gap has no reply or successor.
+
+## Read rows
+
+Pass `Read.evaluate` to `step` or `resumePrepared`. For example, execute
+`SELECT ?1` with the value 2 on a fresh connection.
+
+```lean
+import BelaySqlite
+
+open BelaySqlite Belay.Sqlite.Model BelayFoundations.Exec
+
+def selectValue : Request :=
+  ⟨.select [.expression (.parameter 1) none "?1"] none [] none [] [] none none,
+   [.integer 2]⟩
+
+def fresh : Session := { connection := { database := {}, counters := .newConnection } }
+
+def readValue := step .pinned selectValue fresh Read.evaluate
+
+#eval match replay (world (fun _ => 0) (fun _ => 0)) readValue with
+  | .value (r, _) => some r.reply
+  | .gap _ => none
+```
+
+This returns one row with one integer. Use `admitsWith Read.evaluate`
+to reason about other possible replies. For example, when two rows tie
+on the sort key, either can survive LIMIT 1. `Read.allowed_page` proves
+that every allowed page comes from ordering the ties before taking the
+slice, in both directions. Zero replay selects a deterministic sample.
+`Read.query_exact` lifts this result to a successful read whose records
+pass the certainty checks or come from a settled compound.
+
+The reader uses the resolved sources, joins, grouping, aggregate calls,
+HAVING, DISTINCT and sort keys on the current database. For an uncertain
+aggregate it decides the call order before evaluating its consumers.
+Closed subqueries with a window can supply a chosen page to their parent.
+Correlated reads evaluate against the enclosing row. A reader that needs
+an unresolved first row can stop, as can an order-dependent SUM overflow.
+Use `Traversal` for the separate typed scan and join experiments with
+explicit access strategies. These experiments do not extend SQL dispatch.
 
 ## Clean up revoked sessions
 
