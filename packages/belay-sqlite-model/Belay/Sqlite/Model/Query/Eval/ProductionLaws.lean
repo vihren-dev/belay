@@ -68,7 +68,7 @@ when a grouping sorter suggests a different sample. -/
 theorem Query.mem_preferredOrders (ctx : EvalContext) (q : Query)
     (rows output : List (List Value)) :
     output ∈ q.preferredOrders ctx rows ↔ output ∈ q.visibleOrders ctx rows := by
-  simp only [preferredOrders]
+  simp only [preferredOrders, preferredOrdersUsing]
   split
   · rfl
   · exact mem_preferOrder ..
@@ -138,6 +138,6 @@ theorem Query.windowProductions_iff (ctx : EvalContext) (q bound : Query) (sourc
       ∃ orders, q.windowProductions ctx source streaming = some orders ∧
         (⟨output, none⟩ : SourceProduction) ∈ orders := by
   rw [validateWindow_complete, ← mem_visibleOrders]
-  simp [windowProductions, ok, binding, nonzero, safe, simple, certain, ties, fits, guard, mem_preferredOrders]
+  simp [windowProductions, windowProductionsUsing, ok, binding, nonzero, safe, simple, certain, ties, fits, guard, mem_preferredOrders]
 
 end Belay.Sqlite.Model.Resolved

@@ -5,11 +5,11 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_foreign_keys`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 MATCH = DOMAIN + "Read/RowChecks.lean"
 """How a child row finds its parent row."""
-ROWS = SQLITE + "Mutation/ForeignKeys/ForeignKeyRows.lean"
+ROWS = DOMAIN + "Write/ForeignKeyRows.lean"
 """The rows of a write that checks foreign keys, with the actions."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

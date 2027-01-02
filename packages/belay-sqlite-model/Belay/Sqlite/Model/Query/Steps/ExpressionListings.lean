@@ -1,5 +1,7 @@
 module
 
+public import BelaySqliteDomain.Write.Source
+
 public import Belay.Sqlite.Model.Query.RowOrder
 public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
 public import BelaySqliteDomain.Catalog.Exec -- shake: keep
@@ -118,20 +120,6 @@ def ExpressionRoot.check {q : Query} (root : ExpressionRoot q) (ctx : EvalContex
     r.valid && r.hasRanking && r.ending == .done &&
       Ranked.canon (r.groups.map Bag.ofList) == wanted.canon
 
-/-- Whether the budget can pay for every permutation of the given number of rows.
-Divide the available units before each recursive call. For example, two rows need two units.
-Use zero units to decline every enumeration. -/
-def ordersFit (units : Nat) : Nat → Bool
-  | 0 => units != 0
-  | n + 1 => n + 1 ≤ units && ordersFit (units / (n + 1)) n
-
-/-- Enumerate arrangements in group order. An empty ranking permits the empty list. -/
-def groupOrders {α : Type} : List (List α) → List (List α)
-  | [] => [[]]
-  | g :: gs =>
-    let tails := groupOrders gs
-    (permutationsOf g).flatMap fun first => tails.map (first ++ ·)
-
 /-- List the arrangements of a fixed body ranking at its supplied depths.
 Charge for all permutations before generating any. Use zero fuel to decline. -/
 def ExpressionBody.fixedInputs (b : ExpressionBody) (lower : List EvalContext)
@@ -215,10 +203,6 @@ has the empty input. For example, an empty body supplies no rows at any index. -
 def independentInput (index : Nat) (rows : List (List Value)) (i : Nat)
     (_ : List Value) : SubqueryRun :=
   { rows := if i = index then rows else [], fault := .none }
-
-/-- The work available to an expression listing in statement dispatch. A caller of
-the lister can supply a smaller budget to limit the number of generated choices and cells. -/
-def expressionListingBudget : Nat := 4096
 
 /-- List the canonical results of a plain projection or filter on the one-row seed.
 Its single independent body can project an unordered concatenation. Use zero fuel to

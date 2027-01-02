@@ -1,6 +1,6 @@
 # Prepare and execute SQLite statements
 
-Use `BelaySqlite` for checked preparation, reads, transaction control and
+Use `BelaySqlite` for checked preparation, reads, writes, schema edits, transaction control and
 setting changes. It uses the [SQLite domain](../belay-sqlite-domain/README.md) and
 [Foundations v2](https://github.com/vihren-dev/belay/tree/1cf1ad162eed4ef49b0aa795ff3049a580f5e115/packages/belay-foundations).
 Use [the text frontend](../belay-sqlite-text/README.md) to translate SQL.
@@ -88,6 +88,50 @@ Correlated reads evaluate against the enclosing row. A reader that needs
 an unresolved first row can stop, as can an order-dependent SUM overflow.
 Use `Traversal` for the separate typed scan and join experiments with
 explicit access strategies. These experiments do not extend SQL dispatch.
+
+## Run writes and schema edits
+
+Use `Write.evaluate` for a connection that mixes reads and writes. The
+following client creates a table and inserts two values. An application
+can also pass a saved statement to `resumePrepared` with the same evaluator.
+
+```lean
+import BelaySqlite
+
+open BelaySqlite Belay.Sqlite.Model BelayFoundations.Exec
+
+def runWrite (s : Session) (request : Request) :=
+  replay (world (fun _ => 0) (fun _ => 0)) (step .pinned request s Write.evaluate)
+
+def createT : Request :=
+  ⟨.createTable (.ofString "t") [⟨.ofString "x", some "INTEGER", []⟩] [], []⟩
+
+def insertT : Request :=
+  ⟨.insert (.ofString "t") none [[.numeric "20"], [.numeric "10"]] [] none
+    [.expression (.identifier (.ofString "x") .none) none "x"], []⟩
+
+#eval match runWrite { connection := { database := {}, counters := .newConnection } } createT with
+  | .value (result, s) =>
+    match result.reply, runWrite s insertT with
+    | .done 0, .value (r, _) => some r.reply
+    | _, _ => none
+  | .gap _ => none
+```
+
+This schedule returns 10 followed by 20. The reverse order is also
+permitted. `Write.returned_state` proves that delivery order cannot
+change the stored rows or counters. An INSERT SELECT source order can
+change both. An earlier conflict can prevent a later source fault when
+the consumer pulls rows. When SQLite collects the source first, a fault
+can prevent even the first write.
+
+The supported source listing is bounded. An incomplete listing keeps a
+stop as its first choice and can also admit individual rule-free writes.
+Triggers and enforced keys require a single supported source production.
+Use `admitsWith Write.evaluate` to account for every outcome. Always
+continue with the returned session, including after an error. For
+example, FAIL can keep earlier rows and a statement rollback can leave
+a new last inserted rowid.
 
 ## Clean up revoked sessions
 

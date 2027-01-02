@@ -5,13 +5,13 @@ is one text change in a copy of the model, which `conformance.resolve_mutants.me
 builds and runs against its target case of `conformance.authored_collations`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 COMPARISON = DOMAIN + "Expressions/Operations.lean"
 """The comparison operators."""
 COLLATIONS = DOMAIN + "Resolution/Select/FunctionCalls.lean"
 """The collation that resolution decides for a comparison."""
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
+LITERAL_DATA = DOMAIN + "Write/LiteralDomain.lean"
 """The key equality of the execution semantics."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

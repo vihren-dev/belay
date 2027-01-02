@@ -51,7 +51,7 @@ def workload(runtime: Path, generated: Path) -> tuple[list[dict[str, Json]], dic
 def constructors(declaration: str) -> list[str]:
     """Derive constructor denominators from the measured source, including future model additions."""
     owners = {"Statement": DOMAIN_SOURCES / "Resolution/Scope/Context.lean",
-              "ExecutionError": MODEL_SOURCES / "Query/Calm/QueryReadiness.lean"}
+              "ExecutionError": DOMAIN_SOURCES / "Write/Types.lean"}
     source = owners[declaration].read_text()
     body = source.split(f"inductive {declaration} where\n", 1)[1].split("  deriving", 1)[0]
     names = re.findall(r"^  \| (\w+)", body, re.MULTILINE)

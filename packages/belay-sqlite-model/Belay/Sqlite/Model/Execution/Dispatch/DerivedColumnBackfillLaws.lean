@@ -54,14 +54,6 @@ theorem table_after_derived_update (clock : Int) (counters : Counters) (paramete
           [Value.store column.affinity
             (derived.eval (statementContext clock counters parameters database []) row.values)] } := by
   rw [table_after_update_ok clock counters parameters _ none [] [] present aligned success]
-  have shape := LiteralData.updated_shape (statementContext clock counters parameters database [])
-    (table.appendColumns [(column, .null)]) [(table.shape.columns.length, derived)] none
-  rw [Table.appendColumns_shape_single] at shape
-  conv =>
-    lhs
-    arg 1
-    change { shape := (LiteralData.updated _ _ _ _).shape, rows := (LiteralData.updated _ _ _ _).rows }
-    rw [shape]
   exact congrArg (fun rows : List Row => some
     ({ shape := { table.shape with columns := table.shape.columns ++ [column] }, rows } : Table))
     (updated_derived_append (statementContext clock counters parameters database [])

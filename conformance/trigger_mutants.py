@@ -5,13 +5,13 @@ one text change in a copy of the model, which `conformance.resolve_mutants.measu
 runs against its target case of `conformance.authored_triggers`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 RULES = DOMAIN + "Resolution/Write/TriggerClosure.lean"
 """The trigger programs of a write, the newest trigger first."""
 PROGRAM = DOMAIN + "Resolution/Write/TriggerProgram.lean"
 """The events of a program and the writes that fire them."""
-RUN = SQLITE + "Mutation/Triggers/TriggerRun.lean"
+RUN = DOMAIN + "Write/TriggerRun.lean"
 """The run of the programs of a row."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

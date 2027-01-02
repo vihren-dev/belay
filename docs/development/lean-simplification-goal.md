@@ -477,3 +477,13 @@ count with scc 3.7.0 rises from 133,727 to 135,284 code lines. Packages
 rise from 98,854 to 100,115, tests from 34,189 to 34,485 and other files
 stay at 684. These 1,557 additional lines include the temporary comparison
 theorems. The public predictor and capability baseline remain unchanged.
+
+## 2027-01-02 · SQLite schema and writes
+
+[Standalone writes](../../plans/20270102-sqlite-writes.status.md)
+shares the row operations and schema changes with the reference.
+Against P5 at `e82cdb29`, the Nix count with scc 3.7.0 rises from
+135,284 to 136,322 code lines. Packages rise from 100,115 to 100,862,
+tests from 34,485 to 34,776 and other files stay at 684. These 1,038
+additional lines include the temporary correspondence proofs. The
+public predictor and capability baseline remain unchanged.

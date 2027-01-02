@@ -5,7 +5,7 @@ in a copy of the model, which `conformance.resolve_mutants.measure` builds and r
 target cases of `conformance.authored_pragmas`.
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
 KEY_CHECK = DOMAIN + "Read/PragmaRun.lean"
 """The rows of `PRAGMA foreign_key_check` for one table."""
@@ -13,7 +13,7 @@ SATISFIED = DOMAIN + "Read/RowChecks.lean"
 """Whether a child row has the parent row that its foreign key requires."""
 PRAGMA_ROWS = DOMAIN + "Resolution/Ddl/PragmaRows.lean"
 """The rows of `PRAGMA table_info` and `PRAGMA foreign_key_list`."""
-INSERT = SQLITE + "Mutation/Writes/RowEngine.lean"
+INSERT = DOMAIN + "Write/RowEngine.lean"
 """The insert of one row, with the rows that REPLACE deletes."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

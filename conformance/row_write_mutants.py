@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_row_writes`.
 
 from conformance.resolve_mutants import DOMAIN, SQLITE
 
-ROW_UPDATE = SQLITE + "Mutation/Writes/RowMutation.lean"
+ROW_UPDATE = DOMAIN + "Write/RowMutation.lean"
 """The execution of UPDATE."""
 STORE = DOMAIN + "Values/Scalar/Arithmetic.lean"
 """Store-time affinity."""

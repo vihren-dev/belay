@@ -1,5 +1,6 @@
 import BelaySqlite.CleanupClient
 import BelaySqlite.Read
 import BelaySqlite.Traversal
+import BelaySqlite.Write
 
-/-! Execute checked statements and cleanup clients without the law modules or parser. -/
+/-! Execute checked statements and mixed read and write clients without the law modules or parser. -/

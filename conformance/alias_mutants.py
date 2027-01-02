@@ -7,11 +7,11 @@ mutant is one text change in a copy of the model, which
 treats `INTEGER PRIMARY KEY DESC` as an alias (`desc_rowid_alias`).
 """
 
-from conformance.resolve_mutants import DOMAIN, SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
+LITERAL_DATA = DOMAIN + "Write/LiteralDomain.lean"
 """The rows that INSERT writes."""
-ROW_UPDATE = SQLITE + "Mutation/Writes/RowMutation.lean"
+ROW_UPDATE = DOMAIN + "Write/RowMutation.lean"
 """The rows that UPDATE writes."""
 DEFINITIONS = DOMAIN + "Resolution/Ddl/DefinitionResolution.lean"
 """The resolution of table definitions, which finds the alias."""

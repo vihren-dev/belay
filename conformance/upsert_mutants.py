@@ -6,13 +6,13 @@ mutant is one text change in a copy of the model, which
 `conformance.authored_upserts`.
 """
 
-from conformance.resolve_mutants import SQLITE
+from conformance.resolve_mutants import DOMAIN
 
-UPSERT = SQLITE + "Mutation/Writes/UpsertExecution.lean"
+UPSERT = DOMAIN + "Write/UpsertExecution.lean"
 """The ON CONFLICT clauses of INSERT."""
-RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
+RUN = DOMAIN + "Write/UpsertExecution.lean"
 """The rows of an INSERT with ON CONFLICT clauses."""
-COUNTS = SQLITE + "Execution/Dispatch/WriteExecution.lean"
+COUNTS = DOMAIN + "Write/Operations.lean"
 """The counts of the changes of a write."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

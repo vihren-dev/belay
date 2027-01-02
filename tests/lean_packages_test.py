@@ -166,7 +166,7 @@ def checkRequest : Bool := Id.run do
     assert result.returncode == 0, result.diagnostic()
 
 
-@pytest.mark.parametrize("fixture", ["Execution", "Cleanup", "Traversal", "Read"])
+@pytest.mark.parametrize("fixture", ["Execution", "Cleanup", "Traversal", "Read", "Write"])
 def test_execution_consumer(runtime_root: Path, tmp_path: Path, fixture: str) -> None:
     """Check the execution clients with only the installed permanent libraries."""
     source = Path(__file__).parent / f"sqlite/{fixture}.lean"
@@ -183,6 +183,8 @@ def test_execution_consumer(runtime_root: Path, tmp_path: Path, fixture: str) ->
         "Traversal": ("alternatives_exact", "dangerous_iff", "summarize_overflow", "page_perm",
                       "representative_mem", "joint", "independent", "collapse"),
         "Read": ("allowed_deliver", "allowed_page", "replay_page", "installed", "arranged_sampleTies", "failure", "query_exact"),
+        "Write": ("alternatives", "returned", "returned_state", "sample", "failed", "collection",
+                  "collected_failure", "complete_branches", "incomplete_branches"),
     }
     for name in proofs.get(fixture, ()):
         target = f"'BelaySqlite.{fixture}.{name}'"
