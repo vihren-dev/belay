@@ -65,3 +65,33 @@ The finite checks exercise nested expressions, derived tables, aliases,
 joins, aggregate orders, page cuts, compounds, errors and support gaps.
 Three predicate-backed results use explicit witness checks. The universal
 listed-read theorem leaves those predicates and nested dispatch open.
+
+## Write comparisons
+
+[WriteRun](SqliteMigration/WriteRun.lean) equates the full run of each
+local write or schema edit with the reference, including readiness,
+errors and counts. [WriteStep](SqliteMigration/WriteStep.lean) lifts
+this equality to a prepared call with valid bindings, clock and counters.
+[WritePublish](SqliteMigration/WritePublish.lean) compares the visible
+and saved databases, settings, counters and failure codes.
+
+For INSERT SELECT, [WriteSource](SqliteMigration/WriteSource.lean)
+compares all ordered source attempts, including missing entries.
+The consumer theorem compares a single selected production, including
+the prefix before an error. The readiness comparison covers every
+nonempty complete source listing. The production library proves how partial
+coverage preserves witnesses and how RETURNING permutes the resulting
+rows. Equality of all RETURNING projections and a joint theorem for
+arbitrary mixed clients remain open.
+
+[Write fixtures](../../tests/sqlite/Writes.lean) check 40 scripts and
+49 traces against the reference. The central belay-harness collection
+at `6e3f5e01affd` holds 45 native captures. This SQLite 3.51.0 build
+differs in source ID from the pinned profile. Five scripts reach model
+limits before the native run ends.
+
+[WriteInvariants](SqliteMigration/WriteInvariants.lean) transfers the
+reference preservation rule to the local write effect. Its instances
+retain the original assumptions for admission, constraint checks and
+foreign-key parent schemas. They cover successful images and the earlier
+writes kept by FAIL. Other errors require separate publication reasoning.

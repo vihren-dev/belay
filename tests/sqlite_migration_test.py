@@ -1,4 +1,4 @@
-"""Check connection, cleanup and read comparisons against both installed engines."""
+"""Check connection, cleanup, read and write comparisons against both installed engines."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -163,3 +163,36 @@ def test_read_delivery(runtime_root: Path, tmp_path: Path, bridge: Modules) -> N
               "ReadEmit.allowed_query", "ReadEmit.allowed_outputOn", "ReadCheck.success", "ReadCheck.refused",
               "ReadCheck.exact_errors", "ReadStep.listed")
     check_axioms(runtime_root, tmp_path, modules, entry, claims)
+
+
+def test_write_witnesses(runtime_root: Path, tmp_path: Path, bridge: Modules) -> None:
+    """Compare complete P6 paths with the reference and the central p6/writes captures at 6e3f5e01affd.
+
+    Writes.lean checks all successors, gaps, replays and four extra two-order controls.
+    For the other 36 scripts, retain every schedule and match a whole native trace on the
+    shared domain. An incomplete listing can have a matching sibling after its stop.
+    """
+    trace = elaborate(runtime_root, tmp_path, "Writes", bridge.copy())
+    cases: dict[str, list[str]] = {}
+    for line in trace.splitlines():
+        key, observation = line.split("\t", 1)
+        cases.setdefault(key, []).append(observation)
+    assert len(cases) == 36 and len(trace.splitlines()) == 41, trace
+    assert sha256(trace.encode()).hexdigest() == "55f4d77757f978ffc1cd7c0d12c4992914faee90a9968c2c7268bc11047818e3", trace
+    outside = {"update", "exhausted", "collect", "mixed", "bad-json"}
+    alternate = {"copy", "limited", "mixed-reverse"}
+    joint = "".join(f"{key}\t{values[int(key in alternate)]}\n"
+                    for key, values in cases.items() if key not in outside)
+    assert sha256(joint.encode()).hexdigest() == "ab44e6e1a3a4736db85c4cf5866bcb3a69392d66699b7f85ee22bec6fb9d5e6a", joint
+
+
+def test_write_correspondence(runtime_root: Path, tmp_path: Path, bridge: Modules) -> None:
+    """Check P6 source, local write, fault and successor comparisons under the existing proof budget."""
+    modules = bridge.copy()
+    for leaf in ("WriteSource", "WriteRun", "WriteInvariants", "WritePublish", "WriteStep"):
+        elaborate(runtime_root, tmp_path, f"SqliteMigration.{leaf}", modules)
+    claims = ("WriteSource.visible", "WriteSource.attempts", "WriteRun.local_run", "WriteRun.consume_run",
+              "WriteRun.transfer_eq", "WriteRun.query_ready", "WritePublish.done", "WritePublish.rows", "WritePublish.error",
+              "WriteStep.checked", "WriteStep.failed", "WriteInvariants.preserves", "WriteInvariants.admission",
+              "WriteInvariants.constraints", "WriteInvariants.parents")
+    check_axioms(runtime_root, tmp_path, modules, "SqliteMigration.WriteStep", claims)
