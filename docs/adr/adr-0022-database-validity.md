@@ -32,22 +32,22 @@ order in which the user surface needs them.
 Measured on this tree on 2026-10-22:
 
 - **Invariant at the time of measurement.** The original `Database.Valid` (now
-  `Database.Admitted` in `Model/Catalog/DatabaseData.lean`) requires a supported
+  `Database.Admitted` in `BelaySqliteDomain/Catalog/DatabaseData.lean`) requires a supported
   catalog (`Catalog.Valid`), one row list for each catalog object, no rows at an index's
   position, and for each table: distinct rowids, each in the signed 64-bit range, one cell for
   each column, each cell in its stored form, and the rowid in the cell of a rowid alias. Its
   original docstring says "Native representability and constraint truth are separate claims."
-  The stronger `Database.Valid` now lives in `Model/Mutation/Writes/LiteralDomain.lean`.
+  The stronger `Database.Valid` now lives in `BelaySqliteDomain/Write/LiteralDomain.lean`.
 - **Why it is weak.** ADR 0012, decision 5: an invariant may join it "only if it holds for every
   database that SQLite can reach". Constraints can fail in such databases: after
   `PRAGMA ignore_check_constraints`, after a write to the schema with `writable_schema`, in a file
   that another program wrote, or after writes with foreign keys off.
 - **The model checks the constraints already.** `LiteralData.constraints`
-  (`Model/Mutation/Writes/LiteralDomain.lean`) checks NOT NULL, the types of a `STRICT` table, CHECK and the
+  (`BelaySqliteDomain/Write/LiteralDomain.lean`) checks NOT NULL, the types of a `STRICT` table, CHECK and the
   unique keys of the catalog (`Catalog.uniqueKeys`). INSERT, UPDATE and upsert store a table only
   after it passes this check. Plain INSERT and UPDATE check their whole result once
-  (`checkedWrite`, `Model/Execution/Dispatch/WriteExecution.lean`). Upsert, and the writes that check foreign keys
-  or run triggers, check the table after each row (`checkedRow`, `Model/Mutation/Writes/UpsertExecution.lean`), and a
+  (`checkedWrite`, `BelaySqliteDomain/Write/Operations.lean`). Upsert, and the writes that check foreign keys
+  or run triggers, check the table after each row (`checkedRow`, `BelaySqliteDomain/Write/UpsertExecution.lean`), and a
   FAIL failure keeps the rows that the write stored before it. The model describes these writes
   only when the table passes the check before (`tableReady`). DELETE uses neither check: it
   removes the selected rows from any table (`runStatement`, `Model/Execution/Dispatch/StepSemantics.lean`), also

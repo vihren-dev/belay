@@ -8,6 +8,9 @@ public section
 
 set_option doc.verso true
 
+/-! Clients that bind parameters can use these laws to check slot widths,
+cell limits and the conditions under which preparation accepts their inputs. -/
+
 namespace BelaySqlite
 open Belay.Sqlite.Model
 

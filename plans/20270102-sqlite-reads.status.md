@@ -130,9 +130,11 @@ The installed Nix package suite passed 17 checks. The Nix migration
 suite passed six checks with 154 replayed receipts, including the 37
 native results on shared inputs. Eight ambiguous cases yielded 19
 distinct responses. Four of the native responses required a replay
-other than the default. The stored S22 projection matched all 196
-successes and 54 overflows. Model examples, documentation, public
-documentation, theorem dependencies and unreached model laws passed.
+other than the default. All 250 controls across S17, S20, S21 and S22
+matched the stored projection, with 196 successes and 54 overflows.
+The 96 S22 cases contributed 60 successes and 36 overflows.
+Model examples, documentation, public documentation, theorem
+dependencies and unreached model laws passed.
 The PR records broad verification and the complete proof gate.
 
 ## Review · zkmxvptv

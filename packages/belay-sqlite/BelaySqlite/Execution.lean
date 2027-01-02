@@ -45,7 +45,8 @@ abbrev Evaluate := Frame → Program Ops Effect
 
 /-- The standalone engine supports transaction control and setting changes.
 Use this continuation when no additional family is installed. -/
-def unsupported : Evaluate := fun _ => .gap "No execution rule for this statement"
+def unsupported : Evaluate := fun f =>
+  .gap s!"Statement {f.index} has no execution rule. Pass an Evaluate function that supports it."
 
 /-- Run the built-in control rules or consult the supplied implementation.
 For example, a nested BEGIN reaches publication, where it returns an error. -/
@@ -55,7 +56,9 @@ def dispatch (evaluate : Evaluate) (f : Frame) : Program Ops Effect :=
   | .commit => .ret .commit
   | .rollback => .ret .rollback
   | .setting name on => .ret (.setting name on)
-  | _ => evaluate f
+  | .prepareError .. | .query .. | .createTable .. | .createView .. | .createIndex ..
+  | .createTrigger .. | .addColumn .. | .drop .. | .rewrite .. | .dropColumn ..
+  | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete .. => evaluate f
 
 /-- Publish one effect and its counts. Read the next session from publication,
 even on a failed write. Resolution only predicted the catalog. -/
@@ -63,7 +66,7 @@ def deliver (s : Session) (p : Prepared) (effect : Effect) : Result × Session :
   let (reply, next) := s.connection.publish effect
   let reason := match effect with
     | .error e .. => some e
-    | _ => none
+    | .begin | .commit | .rollback | .setting .. | .done .. | .rows .. => none
   (⟨reply, .executed p reason⟩, s.advance next)
 
 /-- Continuation for an already checked handle and values. Call
@@ -85,7 +88,8 @@ An unsupported node or binding stops without a SQLite reply. -/
 def beforeExecution (s : Session) : Stop → Program Ops (Result × Session)
   | .failed e _ trace log =>
     .ret (⟨.error 1, .prepareError e trace log⟩, s.advance s.connection)
-  | .restricted issue .. => .gap s!"Resolution stopped at {repr issue}"
+  | .restricted issue .. =>
+    .gap s!"Cannot prepare statement {s.index} at path {issue.path}. {issue.kind.message}"
   | .binding _ error => .gap s!"Check the bound values: {repr error}"
 
 /-- Build a finite execution program. This entry always uses execution mode.

@@ -126,9 +126,9 @@ When a grouped scan uses a sorter, SQLite visits groups in key order. -/
 def preferOrder {α : Type} [DecidableEq α] (sample : α) (orders : List α) : List α :=
   if sample ∈ orders then sample :: orders.erase sample else orders
 
-/-- On a grouped query without explicit ordering, prefer the traversal
-of a grouping sorter. Check membership so this heuristic cannot change
-the set of visible orders. Use the stable sample for other queries. -/
+/-- Supply the permitted orders in {lit}`orders`. For a query with GROUP BY
+and no ORDER BY, move the grouping sorter's traversal to the front if
+it occurs in that list. Otherwise return the list unchanged. -/
 def Query.preferredOrdersUsing (context : EvalContext) (query : Query) (rows : List (List Value))
     (orders : List (List (List Value))) :
     List (List (List Value)) :=

@@ -175,15 +175,19 @@ It builds these targets, the ones that model work can break:
 
 | Package | Targets |
 | --- | --- |
+| `belay-core` | `Belay.Core` |
+| `belay-sqlite-domain` | `BelaySqliteDomain` |
+| `belay-sqlite` | `BelaySqlite` |
 | `belay-sqlite-model` | `Belay.Sqlite.Model`, `Belay.Sqlite.Model.Codec` (the targets of `modelPackage`) |
 | `belay-sqlite-text` | `BelaySqliteText`, `BelaySqliteText:shared`, `parserLibrary:shared`, `belay-sqlite-translate` |
 | `verifier-conformance` | `VerifierConformance`, `conformance-runner` |
 | `belay` | `Belay`, `Belay:shared` (owner decision 1, decided) |
 
+The local loop also builds `ModelExamples` in `tests/model`.
 The complete conformance library includes laws outside the runner's import closure.
 The local loop checks these laws with the same library target as Nix. The text
-package imports the model's public codec root, which supplies syntax and resolution
-definitions without the model root's proof and example imports.
+package imports the syntax and its codec from the shared domain through
+`BelaySqliteDomain.Forms.Syntax` and `BelaySqliteDomain.Codec.Syntax`.
 
 The documentation tool stays with Nix.
 

@@ -28,6 +28,75 @@ def controls (s : Session) : List (Syntax.Statement × Reply × Bool) → Bool
   (.rollback, .error 1, true), (.begin .plain, .done 0, false),
   (.commit, .done 0, true), (.commit, .error 1, true)]
 
+/-- A foreign key setting reaches publication through step. Only an idle
+connection can enable enforcement. Both requests consume one index. -/
+def setForeignKeys (s : Session) (expected : Bool) : Bool := Id.run do
+  let req : Request := ⟨.pragma (.setting .foreignKeys (some true)), []⟩
+  let .value (result, t) := replay (world first first) (step .pinned req s) | return false
+  return result.reply == .done 0 && t.index == s.index + 1 &&
+    t.connection == { s.connection with foreignKeys := expected }
+
+#guard setForeignKeys start true
+#guard setForeignKeys { start with connection.snapshot := some {} } false
+
+/-- Preparation rejects an unknown name before execution. Preserve the
+live transaction and advance the index for the error reply. -/
+def prepareFailure : Bool := Id.run do
+  let s := { start with connection.snapshot := some {}, index := 5 }
+  let req : Request := ⟨.select [.expression (.identifier (.ofString "missing") .none) none "missing"]
+    none [] none [] [] none none, []⟩
+  let .value (result, t) := replay (world first first) (step .pinned req s) | return false
+  let .prepareError (.expression (.noSuchColumn _)) _ _ := result.origin | return false
+  return result.reply == .error 1 && t.connection == s.connection && t.index == 6
+
+#guard prepareFailure
+
+/-- Unsupported syntax produces a gap with the statement index, the
+resolver path and the SQL author's guidance from the restriction registry. -/
+def restrictionMessage : Bool := Id.run do
+  let issue : NodeRestriction := ⟨[2, 1], .rowidName⟩
+  let program := beforeExecution { start with index := 4 } (.restricted issue [] .empty)
+  let .gap message := replay (world first first) program | return false
+  return message.contains "statement 4" && message.contains "[2, 1]" &&
+    message.contains issue.kind.message
+
+#guard restrictionMessage
+
+namespace Slots
+
+/-- A one-column source for both INSERT SELECT and indexed subqueries. -/
+def source : Syntax.SelectBody :=
+  { columns := [.expression (.parameter 7) none "?7"], source := none, joins := [],
+    filter := none, groupBy := [], orderBy := [], limit := none, offset := none }
+
+-- Each clause can require more bindings than the preceding clauses.
+#guard parameterWidth (.insert (name! "t") none [[.parameter 4], [.parameter 1]] []) == some 4
+#guard parameterWidth (.insert (name! "t") none [[.parameter 2]]
+  [⟨none, .update [(name! "x", .parameter 6)] (some (.parameter 3))⟩]) == some 6
+#guard parameterWidth (.insertSelect (name! "t") none source []) == some 7
+#guard parameterWidth (.insert (name! "t") none [[.parameter 2]] [] none
+  [.expression (.parameter 8) none "?8"]) == some 8
+#guard parameterWidth (.update (name! "t") [(name! "x", .parameter 3)]
+  (some (.parameter 5))) == some 5
+#guard parameterWidth (.delete (name! "t") (some (.parameter 4))) == some 4
+#guard parameterWidth (.delete (name! "t") none
+  [.expression (.subquery 0) none "(SELECT ?7)"] [source.query]) == some 7
+#guard parameterWidth (.update (name! "t") [(name! "x", .parameter 2)] none
+  [.expression (.parameter 0) none "?0"]) == none
+
+-- Width is a property of the written syntax, even for rejected schema expressions.
+#guard parameterWidth (.createView (name! "v") false none source.query) == some 7
+#guard parameterWidth (.createIndex (name! "i") false (name! "t")
+  [⟨.parameter 3, false⟩] (some (.parameter 2))) == some 3
+#guard parameterWidth (.createTable (name! "t") [⟨name! "x", none, []⟩]
+  [.check (.parameter 4) "?4"]) == some 4
+#guard parameterWidth (.addColumn (name! "t")
+  ⟨name! "x", none, [.default (.parameter 5) "?5"]⟩) == some 5
+#guard parameterWidth (.createTrigger (name! "tr") false .after .insert (name! "t")
+  (some (.parameter 2)) [.delete (name! "u") (some (.parameter 9))]) == some 9
+
+end Slots
+
 /-- One binary decision for the illustrative operator below. -/
 def site : Decision := ⟨0, 0, 0, 0, 0, 1⟩
 
@@ -86,7 +155,9 @@ def checkExtension : Bool := Id.run do
   let stop := capture .pinned parameter start extension lastIndex lastIndex
   let some (.value (answer, t)) := ok.check | return false
   let some (.gap _) := stop.check | return false
-  let .gap _ := replay (world first first) (step .pinned parameter start) | return false
+  let .gap message := replay (world first first) (step .pinned parameter { start with index := 7 })
+    | return false
+  if !message.contains "Statement 7" || !message.contains "Evaluate" then return false
   return answer.reply == .rows [[.integer 2, .integer 1, .integer 0, .integer 0]] && t.index == 1
 
 #guard checkExtension

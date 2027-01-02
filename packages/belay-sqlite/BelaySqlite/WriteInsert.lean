@@ -64,16 +64,21 @@ def branches (hasRules : Bool) (ids : Option (List Int))
   else if hasRules then [none]
   else none :: runs.filter (·.any fun (r : StatementRun) => r.ready && r.effect.isModeled && transfer ids r)
 
+/-- The selected source order has no supported write. Keep the same
+statement index in the execution and the description of its outcomes. -/
+def sourceOrderGap (key : Decision) : String :=
+  s!"Statement {key.statement} cannot model this INSERT source order. Simplify the source SELECT."
+
 /-- Select one complete attempt before delivering any rows. An absent
 entry stops just that branch. Use the list from {name}`branches` to
 include partial witnesses without dropping the stop. -/
 def select (key : Decision) (runs : List (Option StatementRun))
     (write : StatementRun → Program Ops BelaySqlite.Effect) : Program Ops BelaySqlite.Effect :=
   match runs with
-  | [] => .gap "No source production"
+  | [] => .gap s!"Statement {key.statement} has no INSERT source run. Check the source SELECT."
   | first :: rest =>
     (Read.selectOne key first rest).bind fun
-      | none => .gap "Unsupported source order"
+      | none => .gap (sourceOrderGap key)
       | some run => write run
 
 /-- Evaluate INSERT SELECT against the starting image. Pull from an
@@ -86,12 +91,13 @@ def insertQuery (key : Decision) (now : Int) (counters : Counters) (parameters :
     (algorithm : Option ConflictAlgorithm) (subs : List Resolved.Query)
     (rules : Option Resolved.WriteRules) : Program Ops BelaySqlite.Effect :=
   match db.table target with
-  | none => .gap "Missing INSERT target"
+  | none => .gap s!"Statement {key.statement} has no INSERT target. Check the destination table."
   | some table =>
     let ctx := Resolved.statementContext now counters parameters db subs
     let collect := Resolved.Statement.collectsSource target q subs returning rules
     if !(Resolved.subqueriesPlain subs && Resolved.cellsReady ctx [Resolved.fixedCells cells] &&
-        upsertJsonReady clauses returning) then .gap "Unsupported INSERT expressions"
+        upsertJsonReady clauses returning) then
+      .gap s!"Statement {key.statement} cannot evaluate this INSERT. Simplify its expressions or subqueries."
     else
       let orders := (attempts ctx q db (!collect)).getD []
       let ids := insertSelectTransferRowids target cells q table db rules db

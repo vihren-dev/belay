@@ -102,8 +102,11 @@ private theorem recover (p : Program Ops (Result × Session)) (a : Reply × Sess
     exact ⟨r, rfl, rfl⟩
   | gap | ask => cases h
 
-/-- Every checked command returns immediately with exactly the specified
-response, successor and index. No branch asks for a decision or stops.
+/-- For either polarity and every cleanup command, start with any rows,
+optional saved image, counters and index in {name}`session`. Under
+{name}`Profile.pinned` with {name}`evaluate`, {name}`step` on the cleanup
+{name}`request` returns immediately. Its result has the reply specified
+by {name}`answer`, and its successor is exactly the session in that pair.
 Proof sketch: erase occurrence keys with the selection law. Split the
 command and snapshot. Reduce preparation and publication for each shape. -/
 theorem exact_step :
@@ -116,8 +119,12 @@ theorem exact_step :
   | purge => exact purge_step b rows saved counters index
   | start | save | undo => cases saved <;> rfl
 
-/-- At every public world and from every such session, the command admits
-precisely its specified reply and joint successor, including control errors.
+/-- For either polarity, every cleanup command and every public world,
+start with any rows, optional saved image, counters and index in
+{name}`session`. With {name}`evaluate` and {name}`Profile.pinned`,
+{name}`admitsWith` for the cleanup {name}`request` holds exactly when
+the observation is {name}`Option.some` of the reply and successor in
+{name}`answer`. This includes control errors and excludes a stop.
 Proof sketch: interpret the returned pair from {name}`exact_step`. -/
 theorem admission (u : World Public) (o : Option (Reply × Session)) :
     admitsWith evaluate .pinned u (session rows saved counters index) (request b cmd) o ↔

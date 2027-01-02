@@ -83,14 +83,14 @@ are read anew on every execution and OFFSET is ignored for LIMIT zero. -/
 def query (key : Decision) (db : Database) (ctx : EvalContext) (q : Query)
     (subs : List Query) : Program Ops Effect :=
   match q.source ctx db with
-  | none => .gap "No supported source for this read"
+  | none => .gap s!"Statement {key.statement} has no supported input. Simplify the FROM clause."
   | some source =>
     let run := q.run ctx source.rows
     if !subqueriesPlain (q.nestedSubqueries subs) ||
         (!q.coveredWith subs && q.refusesDistinct ctx source.rows run) then
-      .gap "Unsettled nested read"
+      .gap s!"Statement {key.statement} has an unsupported query. Simplify its subqueries or DISTINCT."
     else match check ctx q source run with
-      | none => .gap "The outcome depends on an unsupported traversal"
+      | none => .gap s!"Statement {key.statement} depends on scan order. Avoid order-sensitive expressions."
       | some (some reason) => .ret (.error reason db)
       | some none => match q.bindWindow ctx.parameters with
         | none => .ret (.error .datatypeMismatch db)

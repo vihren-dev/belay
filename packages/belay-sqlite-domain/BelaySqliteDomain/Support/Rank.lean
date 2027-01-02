@@ -4,7 +4,10 @@ module
 
 set_option doc.verso true
 
-/-! Stable ranking and class comparisons on ordinary lists. -/
+/-! The evaluator, bag model and certificates share list operations
+that the kernel can evaluate. They compare classes and enumerate
+permutations and fixed-length sublists. The list operation {lit}`rankLists`
+computes the stable ORDER BY groups used by the bag model. -/
 
 namespace Belay.Sqlite.Model
 namespace Bags

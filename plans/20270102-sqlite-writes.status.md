@@ -2,8 +2,10 @@
 
 [Task](20270102-sqlite-writes.task.md). Base P5 at e82cdb29.
 The design record is research_notes/belay-foundations/sqlite-design/Production
-(README, Contracts and scopes) in the shared workspace. The reference
-operations live under Model.Mutation and Model.Execution.Dispatch.
+(README, Contracts and scopes) in the shared workspace.
+`BelaySqliteDomain/Write` owns the shared row, schema and trigger
+operations. The reference retains its effect handler, output and
+statement dispatch.
 The installed path extends BelaySqlite.Execution and BelaySqlite.Read.
 Only SqliteMigration can depend on both execution stacks.
 

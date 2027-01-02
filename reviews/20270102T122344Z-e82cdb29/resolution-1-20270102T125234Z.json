@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-02T12:52:34+00:00",
+  "finding": "20270102T122344Z-e82cdb29#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "Seven read modules have 287 imports. The approved SQLite migration specification retains old import paths while needed. Retarget remaining clients and remove the forwarders with the reference evaluator in P8."
+}

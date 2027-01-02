@@ -26,12 +26,11 @@ open Belay.Sqlite.Model.Certificates
 def isLeastOf (cmp : Value → Value → Ordering) (values : List Value) (value : Value) : Bool :=
   !value.isNull && values.all fun other => other.isNull || (cmp value other).isLE
 
-/-- Whether each least value of the list ({name}`isLeastOf`) is the {name}`extremum`. Under an
-oriented, transitive comparison ({name}`Std.TransCmp`), the test is true exactly when the
-extremum class has one member (the next theorem gives one direction); for another
-comparison the class can be empty while the test is true. Two values that differ but compare
-equal make the test false only when they are least values, such as {lit}`'a'` and {lit}`'A'`
-under {lit}`NOCASE` as the minimum. -/
+/-- Whether every least non-NULL input ({name}`isLeastOf`) equals the
+value that {name}`extremum` selects. The test passes when no input is least,
+including an empty list or a list of NULLs. Different least values that
+compare equal make the test fail, as with {lit}`'a'` and {lit}`'A'` under
+{lit}`NOCASE` when both are minima. -/
 def extremumCertain (cmp : Value → Value → Ordering) (values : List Value) : Bool :=
   values.all fun value =>
     !isLeastOf cmp values value || value == extremum (fun a b => cmp a b == .lt) values

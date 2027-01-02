@@ -7,6 +7,10 @@ public import BelaySqliteDomain.Write.Types -- shake: keep
 
 set_option doc.verso true
 
+/-! The write rules use these INSERT cell values, row constraints and
+unique keys to check a table. The database validity predicates state which
+conditions must hold across tables. -/
+
 namespace Belay.Sqlite.Model
 
 namespace Resolved

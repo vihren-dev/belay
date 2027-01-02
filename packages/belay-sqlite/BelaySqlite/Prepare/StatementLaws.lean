@@ -9,6 +9,9 @@ public section
 
 set_option doc.verso true
 
+/-! Erasure recovers the resolver result and name trace. The reuse laws
+tell clients when a prepared handle still matches the current context and state. -/
+
 namespace BelaySqlite
 open Belay.Sqlite.Model
 
