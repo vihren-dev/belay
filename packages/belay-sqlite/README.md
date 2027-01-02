@@ -49,6 +49,42 @@ failed statement. A modeled preparation error also returns a reply.
 Call `prepare` for the complete prediction and diagnostic trace before a
 restriction. At the connection boundary a gap has no reply or successor.
 
+## Clean up revoked sessions
+
+Use `Cleanup.evaluate` as the extension for a single rowid table
+`sessions(revoked_at INTEGER)`. It recognizes the resolved COUNT and
+DELETE with either IS NULL or IS NOT NULL. It reads the live rows on each
+call and uses [Relational](https://github.com/vihren-dev/belay/tree/1cf1ad162eed4ef49b0aa795ff3049a580f5e115/packages/belay-relational)
+to select occurrences. Two sessions with equal timestamps still count twice.
+
+```lean
+import BelaySqlite
+
+open BelaySqlite.Cleanup Belay.Sqlite.Model
+
+def sessions : List Row := [⟨11, [.integer 100]⟩, ⟨2, [.null]⟩, ⟨8, [.integer 100]⟩]
+
+def history := play true (cleanup false) (initial sessions)
+
+example (rows : List Row) :
+    play true (cleanup false) (initial rows) = expected true false rows :=
+  cleanup_exact true rows _ false
+```
+
+The first flag selects revoked sessions. The second selects a dry run.
+Here the client begins a transaction, counts two revoked sessions,
+deletes them, checks that none remain, commits and reads zero again.
+Rowid 2 survives. With `cleanup true` it rolls back and reads two.
+An initial count of zero skips the write. Use `retry` to see how
+the host continues after three invalid transaction commands.
+
+Every response in `History` carries the next session. The theorems
+`cleanup_exact` and `retry_exact` identify the complete history for any
+initial rows and any schedule. Use `Good` to state the rowid, cell and
+count bounds and `preserve` to carry them through a statement. The
+extension assumes this schema and the pinned profile. It does not
+execute CREATE TABLE or handle general queries and writes.
+
 ## Interpret the same program
 
 * `replay (world visible hidden) program` follows one path. Each decision

@@ -7,10 +7,10 @@ name = "belaySqliteDomain"
 path = "../belay-sqlite-domain"
 
 [[require]]
-name = "belayFoundations"
+name = "belayRelational"
 git = "https://github.com/vihren-dev/belay"
 rev = "1cf1ad162eed4ef49b0aa795ff3049a580f5e115"
-subDir = "packages/belay-foundations"
+subDir = "packages/belay-relational"
 
 [[lean_lib]]
 name = "BelaySqlite"

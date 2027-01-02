@@ -164,8 +164,8 @@ in {
   surfaceSelect = surfaceSuite "surfaceSelect";
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
-    # The ownership test uses the bare compiler on the model and its dependencies.
-    inputs = [ (root + /tests/sqlite/Execution.lean) ] ++ map leanSources [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" ];
+    inputs = [ (root + /tests/sqlite/Execution.lean) (root + /tests/sqlite/Cleanup.lean) ]
+      ++ map leanSources [ "belay-core" "belay-sqlite-domain" "belay-sqlite-model" ];
     runtime = packageRoot;
   };
   migration = import ./migration-tests.nix { inherit pkgs root suite leanSources surfaceRoot leanPackages; };

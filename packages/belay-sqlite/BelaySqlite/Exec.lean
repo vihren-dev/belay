@@ -1,3 +1,3 @@
-import BelaySqlite.Execution
+import BelaySqlite.CleanupClient
 
-/-! Prepare and execute one SQLite statement without the law modules or parser. -/
+/-! Execute checked statements and cleanup clients without the law modules or parser. -/

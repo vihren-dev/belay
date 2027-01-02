@@ -59,7 +59,7 @@ requires an output compiles nothing. The packages are `corePackage`
 (`packages/belay-core`), `domainPackage`
 (`packages/belay-sqlite-domain`: shared SQLite values, syntax, catalog,
 expressions, resolution and optional codecs), `foundationsPackage`
-(the pinned Foundations v2 library), `sqlitePackage`
+(Foundations v2), `relationalPackage` (Relational), `sqlitePackage`
 (`packages/belay-sqlite`: statement preparation, execution and laws), `modelPackage`
 (`packages/belay-sqlite-model`: `Belay.Sqlite.Model` and its codec),
 `verifierConformance` (`packages/verifier-conformance`: the test-only conformance
@@ -69,12 +69,15 @@ the translation of SQL text to domain syntax) and `surfacePackage`
 (`packages/belay`: the surface, which requires the text package).
 
 For development, `lake build BelaySqlite` in `packages/belay-sqlite` fetches
-[Foundations v2](https://github.com/vihren-dev/belay/tree/1cf1ad162eed4ef49b0aa795ff3049a580f5e115/packages/belay-foundations)
-at the revision in the package's Lake manifest. [sqlite.nix](sqlite.nix) verifies
-the package subtree, builds it once and points Lake at the sibling output.
+[Relational](https://github.com/vihren-dev/belay/tree/1cf1ad162eed4ef49b0aa795ff3049a580f5e115/packages/belay-relational)
+at the revision in the package's Lake manifest. Relational uses the sibling
+Foundations package from that checkout. [sqlite.nix](sqlite.nix) verifies
+both source trees together and points Lake at their installed outputs.
 The installed engine can then replay its dependencies without Git or a network.
-Only `tests.migration` compiles the optional comparison sources under
-`packages/belay-sqlite-migration` against both engines.
+`tests.packages` checks `tests/sqlite/Cleanup.lean` with the permanent engine
+and its dependencies. Only `tests.migration` compiles `tests/sqlite/Text.lean`,
+`tests/sqlite/Comparison.lean` and the proofs in `packages/belay-sqlite-migration`
+against both engines.
 
 The text build uses only the domain package and the parser sources.
 It can translate SQL before the model builds.

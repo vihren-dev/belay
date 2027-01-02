@@ -17,6 +17,9 @@ import pytest
 
 from tests.runtime_support import run_command
 
+LOGICAL_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
+"""Logical principles permitted in the checked client theorems."""
+
 pytestmark = [pytest.mark.integration, pytest.mark.environment]
 
 BUILT_MODULE = re.compile(r"Built (\S+)")
@@ -114,7 +117,7 @@ open Belay.Sqlite.Model
 
 
 def test_installed_preparation_consumer(runtime_root: Path, tmp_path: Path) -> None:
-    """Check preparation with only the installed engine, domain and Foundations packages.
+    """Check preparation with only the installed engine and its permanent dependencies.
 
     The same handle must reject surplus bindings and refresh on profile change.
     Without double-quoted strings the name error must win, even with LIMIT zero.
@@ -156,20 +159,30 @@ def checkRequest : Bool := Id.run do
 #guard checkRequest
 ''')
     libraries = [runtime_root / "packages" / name / ".lake/build/lib/lean"
-                 for name in ("belay-sqlite", "belay-sqlite-domain", "belay-foundations")]
+                 for name in ("belay-sqlite", "belay-sqlite-domain", "belay-foundations", "belay-relational")]
     environment = {**os.environ, "LEAN_PATH": os.pathsep.join(map(str, libraries))}
     result = run_command([str(runtime_root / "lean/bin/lean"), str(source)], cwd=tmp_path,
                          environment=environment, timeout=30)
     assert result.returncode == 0, result.diagnostic()
 
 
-def test_execution_consumer(runtime_root: Path, tmp_path: Path) -> None:
-    """Replay the transaction workload and check mixed choices with installed libraries."""
-    source = Path(__file__).parent / "sqlite/Execution.lean"
+@pytest.mark.parametrize("fixture", ["Execution", "Cleanup"])
+def test_execution_consumer(runtime_root: Path, tmp_path: Path, fixture: str) -> None:
+    """Check the transaction and cleanup clients with only the installed permanent libraries."""
+    source = Path(__file__).parent / f"sqlite/{fixture}.lean"
     libraries = [runtime_root / "packages" / name / ".lake/build/lib/lean"
-                 for name in ("belay-sqlite", "belay-sqlite-domain", "belay-foundations")]
+                 for name in ("belay-sqlite", "belay-sqlite-domain", "belay-foundations", "belay-relational")]
     environment = {**os.environ, "LEAN_PATH": os.pathsep.join(map(str, libraries))}
     result = run_command([str(runtime_root / "lean/bin/lean"), "-DwarningAsError=true",
                           "-DmaxHeartbeats=100000", str(source)], cwd=tmp_path,
                          environment=environment, timeout=30)
     assert result.returncode == 0, result.diagnostic()
+    if fixture == "Cleanup":
+        for name in ("cleanup_exact", "retry_exact", "admission", "preserve", "resolve_controls",
+                     "resolve_count", "resolve_purge", "predicate_truth", "predicate_clean"):
+            target = f"'BelaySqlite.Cleanup.{name}'"
+            if f"{target} does not depend on any axioms" in result.stdout:
+                continue
+            used = re.search(rf"{re.escape(target)} depends on axioms: \[([^\]]*)\]", result.stdout)
+            assert used is not None, result.diagnostic()
+            assert set(used[1].split(", ")) <= LOGICAL_AXIOMS, result.diagnostic()

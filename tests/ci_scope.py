@@ -46,7 +46,7 @@ LAKE_FILES = {"lakefile.lean", "lakefile.toml", "lake-manifest.json", "lean-tool
 """Package configuration can change the import graph or how consumers load libraries."""
 
 TOOL_SUITES = {
-    r"packages/belay-sqlite(?:-migration|-domain)?/": "migration",
+    r"packages/belay-sqlite(?:-migration|-domain)?/|tests/sqlite/(?:Comparison|Text)\.lean$": "migration",
     r"packages/belay-sqlite-native/|tests/native-import/|build-support/native-import\.nix$": "nativeImport",
     r"packages/.*ProofCost": "surfaceProofCost",
     r"tools/theorem_dependenc": "theoremDependencies",

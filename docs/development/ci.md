@@ -28,7 +28,8 @@ theorem dependency tools select their suites. Changes under
 `packages/belay-sqlite-native/` or `tests/native-import/` and changes to
 `build-support/native-import.nix` select `nativeImport`. Changes to the
 `belay-sqlite`, `belay-sqlite-domain` or `belay-sqlite-migration` packages
-select `migration` to check the comparison against the reference engine.
+or the `Comparison.lean` and `Text.lean` fixtures in `tests/sqlite` select
+`migration` to compare with the reference.
 Writer tests and Lake configuration changes request full verification.
 Run the affected cases locally as well. A change to a Lean definition
 alone does not select all suites that import it.
@@ -326,6 +327,6 @@ statement interpreter. This runs the Nix suites for SELECT, S6, proof
 costs and migration. Check the original expression completeness,
 table-rebuild and session-preservation examples at their existing limits.
 The comparison compiles each bridge module with at most 100,000
-heartbeats and a 45-second deadline. Check both final claims for logical
-axioms only. The command reuses the same suite results as full verification.
+heartbeats and a 45-second deadline. Check the transaction and cleanup claims
+for logical axioms only. The command reuses the same suite results as full verification.
 A cache hit verifies the same inputs. It provides no new timing sample.
