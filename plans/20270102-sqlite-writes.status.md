@@ -134,3 +134,12 @@ precede this import correction.
 The corrected imports passed the focused Nix selection again, including
 the installed consumer, migration and theorem dependency checks.
 The repeated kernel audit gave the same reuse counts.
+
+## Package input ownership · mtmoztqs
+
+The host input check still classified the installed write example
+as a shared harness file. Include it with the other package consumers
+so the comparison still checks the exact input set of each suite.
+This changes only the host assertion. The Nix PR report passed 385
+cases. The locked verdict is identical to P5 across 62 corpora with
+5,887 agreements and 2,039 unsupported cases.
